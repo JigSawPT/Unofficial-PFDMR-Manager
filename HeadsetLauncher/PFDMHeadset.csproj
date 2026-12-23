@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <PlatformTarget>x64</PlatformTarget>
+    <RollForward>Major</RollForward>
+    <StartupObject>PFDMHeadset.Program</StartupObject>
+    <WarningLevel>4</WarningLevel>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ApplicationManifest>PFDMHeadset.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="'$(IconPath)' != '' and Exists('$(IconPath)')">$(IconPath)</ApplicationIcon>
+    <ApplicationIcon Condition="'$(IconPath)' == '' and Exists('PFDMHeadset.ico')">PFDMHeadset.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="JsonCompat.cs" />
+    <Compile Include="PFDMHeadset.cs" />
+    <Compile Include="RenderSettings.cs" />
+    <Compile Include="FrequencySettings.cs" />
+    <Compile Include="RecenterCommand.cs" />
+    <Compile Include="HelperInspection.cs" />
+    <Compile Include="AppCatalogPanel.cs" />
+    <Compile Include="CloseImmersiveDialog.cs" />
+    <Compile Include="RecoveryPanel.cs" />
+    <Compile Include="RuntimePaths.cs" />
+    <Compile Include="WindowArranger.cs" />
+    <Compile Include="WindowLayout.cs" />
+    <Compile Include="WindowPlacementDialog.cs" />
+    <Compile Include="SessionWarning.cs" />
+    <Compile Include="HoverHelp.cs" />
+    <Compile Include="HoverHelpText.cs" />
+    <Compile Include="Theme.cs" />
+    <Compile Include="HeadsetSettingsDialog.cs" />
+    <Compile Include="HeadsetOptions.cs" />
+    <Compile Include="HubAppDialog.cs" />
+    <Compile Include="UltraEcoDialog.cs" />
+    <Compile Include="CompanionDialog.cs" />
+    <Compile Include="DriverIntegrity.cs" />
+    <Compile Include="CrashGuard.cs" />
+    <Compile Include="ShutdownGuard.cs" />
+    <Compile Include="LeftoverChoiceDialog.cs" />
+    <Compile Include="FixesPanel.cs" />
+    <Compile Include="WifiCodePairingDialog.cs" />
+    <Compile Include="PowerRestartDialog.cs" />
+    <Compile Include="ExtremeSavings.cs" />
+    <Compile Include="AdvancedSettings.cs" />
+    <Compile Include="FirstUseModel.cs" />
+    <Compile Include="FirstUseDialog.cs" />
+    <Compile Include="FirstUseIntegration.cs" />
+    <Compile Include="PortableRuntime.cs" />
+    <Compile Include="PortableSetupDialog.cs" />
+    <Compile Include="PortablePreparationProcess.cs" />
+    <Compile Include="HelperInstallDialog.cs" />
+    <Compile Include="UntestedFirmware.cs" />
+    <Compile Include="TrayPresence.cs" />
+    <Compile Include="PcTraces.cs" />
+    <Compile Include="SupportLog.cs" />
+    <Compile Include="Pcvr\SessionLauncher.cs" />
+    <Compile Include="Pcvr\SessionProtocol.cs" />
+    <Compile Include="Pcvr\Checks.cs" />
+    <Compile Include="Pcvr\Integration.cs" />
+    <Compile Include="Pcvr\GameActivation.cs" />
+    <Compile Include="Pcvr\OpenXrRuntime.cs" />
+    <Compile Include="Pcvr\SteamLocation.cs" />
+  </ItemGroup>
+</Project>

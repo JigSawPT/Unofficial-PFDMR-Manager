@@ -1,0 +1,12 @@
+{
+ "schema": 2,
+ "scope": "firmware-abi",
+ "firmware": "D3_4.7.0.190",
+ "about": "Facts about this firmware that the Manager checks before it acts. The headset is identified separately, from local/config.json.",
+ "namespace": "system",
+ "setting": "xr_display_4k_mode",
+ "current_consumer_validated": true,
+ "classes_dex_equal": true,
+ "target_native_render_mapping_validated": true,
+ "effective_eye_buffer_dimensions_unknown": true
+}

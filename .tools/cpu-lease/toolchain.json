@@ -1,0 +1,17 @@
+{
+  "created_utc": "2026-10-18T10:00:56.731271+00:00",
+  "java": ".tools/cpu-lease/toolchain/jdk-17.0.20.1+1/bin/java.exe",
+  "javac": ".tools/cpu-lease/toolchain/jdk-17.0.20.1+1/bin/javac.exe",
+  "jar": ".tools/cpu-lease/toolchain/jdk-17.0.20.1+1/bin/jar.exe",
+  "jdk_home": ".tools/cpu-lease/toolchain/jdk-17.0.20.1+1",
+  "jdk_version": "17.0.20.1+1",
+  "r8_version": "9.5.26",
+  "r8_jar": ".tools/cpu-lease/toolchain/r8-9.5.26.jar",
+  "jdk_source": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jdk_x64_windows_hotspot_17.0.20.1_1.zip",
+  "jdk_sha256_source": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jdk_x64_windows_hotspot_17.0.20.1_1.zip.sha256.txt",
+  "jdk_sha256": "e53a79c3c3d86865bd7e787903884331068e71321714ffd44f145785affc7cb0",
+  "r8_source": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.5.26/r8-9.5.26.jar",
+  "r8_sha256_source": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.5.26/r8-9.5.26.jar.sha256",
+  "r8_sha256": "3502f087388ce95bbf5254555927f09385dc2636873964d0bd53f3eaf4fb49ad",
+  "selection": "Official Temurin17 release metadata; stable numeric Google Maven R8 version, excluding alpha/dev releases."
+}

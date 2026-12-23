@@ -1,0 +1,1 @@
+<keyboard-layouts xmlns:android="http://schemas.android.com/apk/res/android" xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"><keyboard-layout android:name="pfdm_unicode_probe" android:label="PFDM Unicode Probe" android:keyboardLayout="@raw/pfdm_unicode" androidprv:vendorId="4617" androidprv:productId="20550"/></keyboard-layouts>

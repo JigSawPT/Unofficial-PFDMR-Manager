@@ -1,0 +1,6 @@
+{
+  "sha256": "9BA7948CAD5CDD8A9A1A826605D739C7F41868D8F74EB158F963B7C1044032CE",
+  "path_from_workspace": ".tools\\pcvr-stereo-probe\\candidate-session\\build\\stereo-probe.exe",
+  "backend_manifest_sha256": "2A519CA20D6A0C0C81FD3A5F50BD9DE8BE5492B4C62255C9EED1428D6060DD56",
+  "status": "Shows the PC VR game on a monitor."
+}

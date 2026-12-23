@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pt.pfdm.systemdialogs" android:versionCode="1" android:versionName="1.0">
+ <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="34"/>
+ <application android:debuggable="true" android:allowBackup="false" android:label="PFDM System Dialogs"/>
+ <instrumentation android:name=".SystemDialogInstrumentation" android:targetPackage="pt.pfdm.systemdialogs" android:label="PFDM system dialog control"/>
+</manifest>

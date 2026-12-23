@@ -1,0 +1,26 @@
+{
+  "repository": "https://dl.google.com/android/repository/repository2-1.xml",
+  "repository_sha256": "9c6014fd13f460b2eff2a241f1fa4f8881a8a2c4ed8c2a6a2886697c660b4af8",
+  "packages": [
+    {
+      "package": "platforms;android-34",
+      "url": "https://dl.google.com/android/repository/platform-34-ext7_r03.zip",
+      "published_checksum_algorithm": "sha1",
+      "published_checksum": "1f2e9478d6a7601425ceaa553311dc43191f103d",
+      "published_size": 63180081,
+      "sha256": "16fdb74c55e59ae3ef52def135aec713508467bd56d7dabcd8c9be31fa8b20f3",
+      "archive": ".tools/wifi-auto/sdk-downloads/platform-34-ext7_r03.zip"
+    },
+    {
+      "package": "build-tools;34.0.0",
+      "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
+      "published_checksum_algorithm": "sha1",
+      "published_checksum": "62cfde1b6fcc3ad12a4d2ba1b537e752768bfd47",
+      "published_size": 58253258,
+      "sha256": "9be665ad74ef22bf0e489b37db465074484df79b95f26d759945d5c25a47b326",
+      "archive": ".tools/wifi-auto/sdk-downloads/build-tools_r34-windows.zip"
+    }
+  ],
+  "android_jar": ".tools/wifi-auto/sdk/platforms/android-34/android.jar",
+  "build_tools": ".tools/wifi-auto/sdk/build-tools/android-14"
+}

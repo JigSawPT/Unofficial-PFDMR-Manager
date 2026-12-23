@@ -1,0 +1,43 @@
+{
+ "schema": 2,
+ "scope": "firmware-abi",
+ "firmware": "D3_4.7.0.190",
+ "about": "Facts about this firmware that the Manager checks before it acts. The headset is identified separately, from local/config.json.",
+ "service": "yvr_runtime",
+ "descriptor": "android.os.IYvrRuntimeManager",
+ "static_contract_validated": true,
+ "system_jar_bytes_equal_to_reviewed_old_cache": true,
+ "get": {
+  "transaction": 14,
+  "method": "getPSensorEnable",
+  "arguments": [],
+  "returns": "boolean"
+ },
+ "set": {
+  "transaction": 13,
+  "method": "setPSensorEnable",
+  "arguments": [
+   "boolean"
+  ],
+  "returns": "void",
+  "service_call_canonical_i32_values": [
+   0,
+   1
+  ]
+ },
+ "restoration": {
+  "requires_fresh_original_GET14": true,
+  "restore_original_boolean_in_finally": true,
+  "verify_GET14_equals_original": true
+ },
+ "jars": [
+  {
+   "remote": "/system/framework/framework.jar",
+   "remote_sha256": "06AF8A49F7B7AAB9EEE624D77FF68A0AC48353B64AEFFADC5A21E4CAC4967607"
+  },
+  {
+   "remote": "/system/framework/services.jar",
+   "remote_sha256": "D82EB54BFBE84A46E7AEE6AEC4B4706735F446F1C58791A24B20050006CE7F59"
+  }
+ ]
+}

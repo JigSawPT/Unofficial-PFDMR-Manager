@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "archives": [
+    {
+      "name": "adb",
+      "version": "37.0.1",
+      "note": "The adb that scrcpy 5.0.1 ships (Apache-2.0). Only adb.exe and its two USB DLLs are taken, from the scrcpy archive.",
+      "url": "https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip",
+      "source": "https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/windows.md",
+      "sha256": "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5",
+      "cache_name": "scrcpy-5.0.1",
+      "prefix": "scrcpy-win64-v5.0.1/",
+      "include": ["adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll"],
+      "destination": ".tools/android/platform-tools",
+      "required": ["adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll"]
+    },
+    {
+      "name": "scrcpy",
+      "version": "5.0.1",
+      "url": "https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip",
+      "source": "https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/windows.md",
+      "sha256": "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5",
+      "destination": ".tools",
+      "required": ["scrcpy-win64-v5.0.1/scrcpy.exe", "scrcpy-win64-v5.0.1/scrcpy-server"]
+    }
+  ]
+}

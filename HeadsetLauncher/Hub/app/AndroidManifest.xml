@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PFDM Manager app inside the headset (hub). Every change goes through the shell-user helper the PC starts
+     (HubShell); the app only reads, lists apps and opens them. INTERNET is only for the helper's second door,
+     TCP on 127.0.0.1, used when SELinux refuses the local socket; nothing leaves the headset. Target 30 keeps
+     the headset's own settings readable (apps targeting 31+ cannot read non-public settings). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="pt.pfdm.hub"
+    android:versionCode="4"
+    android:versionName="1.3">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <provider android:authorities="com.yvr.downloadmanager.service" />
+    </queries>
+    <application
+        android:label="Unofficial PFDMR Manager"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity
+            android:name=".HubActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The secret the app proves to the helper: only holders of DUMP (the shell user, the system) may set or
+             clear it; no ordinary app holds DUMP. -->
+        <provider
+            android:name=".SecretProvider"
+            android:authorities="pt.pfdm.hub.secret"
+            android:exported="true"
+            android:readPermission="android.permission.DUMP"
+            android:writePermission="android.permission.DUMP" />
+    </application>
+</manifest>

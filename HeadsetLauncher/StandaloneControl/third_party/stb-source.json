@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/nothings/stb",
+  "commit": "4e9b368bfc071e97206ea5c6adba68dd0cbf8897",
+  "url": "https://raw.githubusercontent.com/nothings/stb/4e9b368bfc071e97206ea5c6adba68dd0cbf8897/stb_image_write.h",
+  "sha256": "cbd5f0ad7a9cf4468affb36354a1d2338034f2c12473cf1a8e32053cb6914a05",
+  "license": "MIT option of the dual MIT/public-domain license retained in header"
+}

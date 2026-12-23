@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "built_utc": "2026-11-16T14:26:35.388891+00:00",
+  "java_class": "pfdm.net.WifiLowLatency",
+  "lease": "ends with its standard input or its seconds argument",
+  "runtime_requires_java": false,
+  "scope": "One Wi-Fi low-latency lock held by a shell process; no APK installation, no setting written",
+  "files": {
+    "wifi_java/pfdm/net/WifiLowLatency.java": "317edc1bee1593fc7d73a16b37e0e240a2103f9829339994e7437955cc927454",
+    "build_wifi.py": "1f2bac7bc17192171d576a17f9b529dee1f8335ddb8ef2f165c961b58b8b64b1",
+    "build/wifi-low-latency.dex": "7ffa936c265a7805b94ef99f56c8ee9423775c3cdf34abdeae0f60197cffe706"
+  },
+  "tool_hashes": {
+    "javac": "9c71eee841aeebb723bfc2cceca7d72c6c1988fb679402f4123aa4d0e86aa549",
+    "java": "1977f302375adbb920d41dac65c7e22eb9c2ed8e1e8d6258964154ff16f14406",
+    "r8_jar": "3502f087388ce95bbf5254555927f09385dc2636873964d0bd53f3eaf4fb49ad"
+  },
+  "android_jar_sha256": "6cea1df3efb77103ac3e2beb9bf4718964b0e0869ab16d39d29d5cbae1c147ad"
+}

@@ -1,0 +1,2 @@
+using System; using System.Reflection; [assembly: AssemblyVersion("0.0.0.0")]
+namespace UnityEngine { public enum RenderMode { ScreenSpaceOverlay=0, ScreenSpaceCamera=1, WorldSpace=2 } public class Canvas : Behaviour { public Camera worldCamera {get {throw new NotSupportedException();}} public RenderMode renderMode {get {throw new NotSupportedException();} set {throw new NotSupportedException();}} public int sortingOrder {get {throw new NotSupportedException();} set {throw new NotSupportedException();}} }}

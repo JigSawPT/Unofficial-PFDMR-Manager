@@ -1,0 +1,13 @@
+{
+  "firmware": "D3_4.7.0.190",
+  "abi": "arm64-v8a",
+  "sha256": {
+    "build_simulated.py": "05f822ad92b0d2fe4c7894ac69660f63901e05e5523d5628425bcba8a9b46a51",
+    "native/controller_state.h": "3fcaf822d9fae2bb738a78f98186363f40eb39c1311c0e7a1dbbc58eeda2201a",
+    "native/controller_charge.h": "e1ee7becb05685e0ee348fd839d0dc267369e56eb971fffb6813a2ff4148cad3",
+    "native/simulated_connection.cpp": "ec8280ddbeb42a5150cf586d5c2aa3fe5ccf69af69be8986645d96f3154b52bf",
+    "build/simulated-connection": "cbf0ed596b1e36fe1fe3f4489491f88c2dad7d00ded6d4e040dad14bf44008bf",
+    "native/simulated_payload.cpp": "36b2bc20fc33f07d84f2f9239d8989d88ca4a486cbf300e01d6ad23cc7dfaef1",
+    "build/simulated-payload": "69efc1d12d7913ba050a677c0decf650fbe52d6409f59ba0a44b5bd22b6e1828"
+  }
+}

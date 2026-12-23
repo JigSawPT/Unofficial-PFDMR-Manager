@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "about": "Identity of the headset's VR runtime service (Binder service yvr_runtime, interface android.os.IYvrRuntimeManager) per tested firmware. Its transaction numbers (13 setPSensorEnable, 14 getPSensorEnable) are compiled into framework.jar (the interface stub) and served by services.jar (com.yvrruntime.YvrRuntimeService in system_server). The identity is the SHA-256 of those two files, read without root with: sha256sum /system/framework/framework.jar /system/framework/services.jar. UNRECORDED means nobody has read the value yet; such an entry never matches. Record a value with: python -B HeadsetLauncher/StandaloneControl/firmware_identity.py --action read",
+  "firmwares": {
+    "D3_4.7.0.190": {
+      "framework.jar": "06af8a49f7b7aab9eee624d77ff68a0ac48353b64aeffadc5a21e4cac4967607",
+      "services.jar": "d82eb54bfbe84a46e7aee6aec4b4706735f446f1c58791a24b20050006ce7f59",
+      "source": "Read on the headset with sha256sum; also in .tools/firmware-contracts/fw190/contract.json"
+    },
+    "D3_4.7.0.191": {
+      "framework.jar": "06af8a49f7b7aab9eee624d77ff68a0ac48353b64aeffadc5a21e4cac4967607",
+      "services.jar": "d82eb54bfbe84a46e7aee6aec4b4706735f446f1c58791a24b20050006ce7f59",
+      "source": "Read on the headset with firmware_identity.py --action read; the same as 190"
+    }
+  }
+}

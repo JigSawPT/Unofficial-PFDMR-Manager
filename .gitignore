@@ -1,0 +1,40 @@
+# This PC's headset profile, session logs and saved settings
+local/*
+.backups/
+logs/
+HeadsetLauncher/state/
+HeadsetLauncher/backups/
+.tools/headset-wifi.json
+.tools/headset-wifi-*.bak
+HeadsetLauncher/StandaloneControl/extra_apps.json
+.tools/headset-tracking-original.json
+.tools/pcvr-session-launcher-candidate/candidate-oem/oem-reference.json
+
+# Tools downloaded on first use
+.tools/python/
+.tools/ffmpeg/
+.tools/android/
+.tools/scrcpy-win64-v5.0.1/
+.tools/cpu-lease/downloads/
+.tools/cpu-lease/toolchain/
+.tools/dl-r8/
+.tools/wifi-auto/sdk/
+.tools/wifi-auto/sdk-downloads/
+.tools/install-cache/
+.tools/portable-cache/
+.tools/portable-stage/
+.tools/portable-runtime-state.json
+.tools/portable-runtime-ready.json
+.tools/pfdm-driver/install-result.log
+
+# Signing keys
+.tools/wifi-auto/signing/
+.tools/hub-signing/
+
+# Build and run leftovers
+__pycache__/
+runs/
+*.obj
+*.exp
+*.pdb
+*.zip

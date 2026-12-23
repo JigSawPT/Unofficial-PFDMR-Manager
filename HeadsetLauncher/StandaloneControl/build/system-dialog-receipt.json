@@ -1,0 +1,9 @@
+{
+  "package": "pt.pfdm.systemdialogs",
+  "sha256": {
+    "SystemDialogInstrumentation.java": "6cdd792d5caa67bd981168808d1793dd0031d7a55c5ac5a5bfba06f5732eae40",
+    "SystemDialogManifest.xml": "44fbb8f79c3878832fcc876cfa64e2a6a66a119e1e6f854293097f72984b0e34",
+    "build_system_dialog.py": "24910efde16ddb423180cefabcd1d2f5cabbb8a4971c436e910d79d78a9a6003",
+    "build\\system-dialog.apk": "4bad2f7eb4df1b7e34c0ca930053488f8954a7305d2e58bd5422fb63e7897ac5"
+  }
+}

@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "layout": {
+    "width": 800,
+    "height": 600,
+    "padding": 24,
+    "title": 72,
+    "progress": 26,
+    "body": 192,
+    "status": 110,
+    "actions": 56,
+    "note": 36,
+    "footer": 60
+  },
+  "common": {
+    "window": {
+      "en": "Setup guide"
+    },
+    "back": {
+      "en": "Back"
+    },
+    "continue": {
+      "en": "Continue"
+    },
+    "check": {
+      "en": "Check again"
+    },
+    "pair": {
+      "en": "Pair Wi-Fi by USB"
+    },
+    "mirror": {
+      "en": "Open Wi-Fi mirror"
+    },
+    "yes": {
+      "en": "Yes"
+    },
+    "no": {
+      "en": "No"
+    },
+    "unsure": {
+      "en": "Not sure"
+    },
+    "menu": {
+      "en": "Setup guide…"
+    },
+    "menu_help": {
+      "en": "Reopens the connection guide."
+    },
+    "checking": {
+      "en": "Checking…"
+    },
+    "waiting": {
+      "en": "Not confirmed yet. Check the cable, keep the headset awake and look for a request in the headset."
+    },
+    "verified": {
+      "en": "✓ Confirmed."
+    },
+    "driver": {
+      "en": "Install USB driver"
+    },
+    "driver_help": {
+      "en": "Installs the headset's USB driver included with this app. Windows asks for administrator permission first. This stays on your PC until you press Remove everything the Manager added, in the Manager menu."
+    },
+    "driver_started": {
+      "en": "Driver installation started. When Windows finishes, press Check again."
+    },
+    "driver_failed": {
+      "en": "The USB driver was not installed."
+    },
+    "driver_changed": {
+      "en": "The USB driver files here are not the ones this version came with, so Windows was not asked to install them. Download the Manager again."
+    },
+    "not_detected": {
+      "en": "Not detected yet. A charging-only cable cannot carry data. A request may be waiting in the headset. The headset may be asleep."
+    },
+    "restoring": {
+      "en": "Closing the test and restoring headset settings…"
+    },
+    "restore_failed": {
+      "en": "The headset settings may not be restored. Use Take back headset control in the main window and check the headset."
+    },
+    "back_help": {
+      "en": "Goes back one screen."
+    },
+    "check_help": {
+      "en": "Repeats this check. It does not authorise this PC."
+    },
+    "continue_help": {
+      "en": "Goes to the next screen."
+    },
+    "choice_help": {
+      "en": "Yes and Not sure are checked before any step is skipped."
+    },
+    "pair_help": {
+      "en": "Sets up Wi-Fi through the USB cable. Keep the cable connected."
+    },
+    "pair_code": {
+      "en": "No cable? Pair by code"
+    },
+    "new_copy": {"en": "This copy of the Manager does not know your headset yet, so it cannot use the connection you set up before. Plug the USB cable once and follow these steps, or go Back and choose No cable? Pair by code."},
+    "another": {"en": "Use this headset instead"},
+    "another_help": {"en": "Sets up the headset on the USB cable in place of the one this Manager knows. You see its serial number and confirm it before anything is saved."},
+    "pair_code_help": {
+      "en": "Pairs this PC with the headset over Wi-Fi with the code the headset shows, so no USB cable is needed. When it works, the guide goes on to the picture check."
+    },
+    "mirror_help": {
+      "en": "Opens a view-only picture of the headset over Wi-Fi."
+    },
+    "progress": {
+      "en": "Setup {step} of 10"
+    },
+    "developer_gap": {
+      "en": ""
+    },
+    "permission_note": {
+      "en": "You may have to put the headset on to approve a permission."
+    },
+    "busy": {
+      "en": "Finish the current session before opening the setup guide."
+    },
+    "image_waiting": {
+      "en": "Waiting for the headset picture."
+    },
+    "wifi_waiting": {
+      "en": "Keep the USB cable connected and press Pair Wi-Fi by USB."
+    },
+    "disconnect_waiting": {
+      "en": "Wi-Fi is confirmed. Waiting for you to unplug the USB cable."
+    },
+    "authorization_waiting": {
+      "en": "Waiting for you to accept USB debugging in the headset."
+    },
+    "runtime_ready": {
+      "en": "Runtime setup is ready. Open HeadsetLauncher/PFDMHeadset.exe for the first-use guide. Headset connection and authorisation have not been checked yet."
+    },
+    "progress_issue": {
+      "en": "Setup needs checking"
+    }
+  },
+  "screens": {
+    "welcome": {
+      "en": {
+        "title": "Have you connected this headset to this PC before?",
+        "lines": [
+          "We will check the connection before skipping anything.",
+          "You choose every authorisation in the headset."
+        ]
+      }
+    },
+    "checking": {
+      "en": {
+        "title": "Check the existing connection",
+        "lines": [
+          "We are checking USB and Wi-Fi.",
+          "No headset settings are changed."
+        ]
+      }
+    },
+    "developer": {
+      "en": {
+        "title": "Find USB Debugging on the headset",
+        "lines": [
+          "Settings → General → About → Developer Mode → USB Debugging.",
+          "Turn USB Debugging on."
+        ]
+      }
+    },
+    "usb": {
+      "en": {
+        "title": "Connect a USB data cable",
+        "lines": [
+          "Connect the headset directly to this PC with a USB data cable.",
+          "Keep the headset powered on.",
+          "A check mark appears when the cable is detected.",
+          "If Windows does not recognise the headset, press Install USB driver."
+        ]
+      }
+    },
+    "authorization": {
+      "en": {
+        "title": "Allow this PC in the headset",
+        "lines": [
+          "In the headset, read the USB debugging request.",
+          "If you trust this PC, choose Allow USB debugging.",
+          "Choose always allow this PC if that option is shown.",
+          "This app cannot accept the request for you."
+        ]
+      }
+    },
+    "serial": {
+      "en": {
+        "title": "Confirm your headset",
+        "lines": [
+          "Serial: {serial}",
+          "Firmware: {firmware}",
+          "Check that this is your headset.",
+          "Continue saves it on this PC."
+        ]
+      }
+    },
+    "wifi": {
+      "en": {
+        "title": "Set up Wi-Fi through the USB cable",
+        "lines": [
+          "Keep the USB cable connected.",
+          "Press Pair Wi-Fi by USB.",
+          "We will confirm the same headset over Wi-Fi.",
+          "If the headset asks and you trust this network, choose Always allow on this network."
+        ]
+      }
+    },
+    "disconnect": {
+      "en": {
+        "title": "You can unplug the USB cable",
+        "lines": [
+          "The same headset answered over Wi-Fi.",
+          "Unplug the USB data cable. You can use the wall charger instead.",
+          "Continue becomes available once the cable is unplugged."
+        ]
+      }
+    },
+    "wifi_check": {
+      "en": {
+        "title": "Check Wi-Fi without the cable",
+        "lines": [
+          "We are checking the headset over Wi-Fi again.",
+          "Keep the USB data cable unplugged."
+        ]
+      }
+    },
+    "image": {
+      "en": {
+        "title": "See your headset on this PC",
+        "lines": [
+          "Press Open Wi-Fi mirror for a view-only test.",
+          "When your headset's view appears in the window, Continue becomes available.",
+          "Continue closes the test and restores its settings."
+        ]
+      }
+    },
+    "finish": {
+      "en": {
+        "title": "Connection setup is complete",
+        "lines": [
+          "Wi-Fi and the headset picture were confirmed.",
+          "The test has ended.",
+          "You can reopen this guide with Setup guide in the main window."
+        ]
+      }
+    },
+    "issue": {
+      "en": {
+        "title": "The check needs your attention",
+        "lines": [
+          "{issue}",
+          "Nothing was authorised automatically.",
+          "Use Back or Check again after fixing the cause."
+        ]
+      }
+    }
+  },
+  "issues": {
+    "multiple_usb": {
+      "en": "More than one USB device is connected. Leave only the headset connected."
+    },
+    "wrong_usb": {
+      "en": "The device on the USB cable is not the headset this Manager was set up with. Nothing was changed. If it is your new headset, press Use this headset instead."
+    },
+    "unsupported_firmware": {
+      "en": "The headset did not report its firmware version. Nothing was saved."
+    },
+    "identity_failed": {
+      "en": "The headset did not return a valid serial number."
+    },
+    "probe_failed": {
+      "en": "The check did not finish. See the details below."
+    },
+    "wifi_failed": {
+      "en": "Wi-Fi did not confirm this headset. Keep the USB cable connected and use Pair Wi-Fi by USB."
+    },
+    "config_failed": {
+      "en": "The settings of this installation could not be read. Nothing was changed."
+    }
+  },
+  "stages": {
+    "welcome": 1,
+    "checking": 2,
+    "developer": 2,
+    "usb": 3,
+    "authorization": 4,
+    "serial": 5,
+    "wifi": 6,
+    "disconnect": 7,
+    "wifi_check": 8,
+    "image": 9,
+    "finish": 10
+  }
+}

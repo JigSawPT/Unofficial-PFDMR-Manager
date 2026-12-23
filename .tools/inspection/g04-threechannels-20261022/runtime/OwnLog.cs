@@ -1,0 +1,2 @@
+using System;using System.Globalization;using UnityEngine;
+namespace Pdfm.Pointer.Ead06388 {internal static class OwnLog {public static void Write(object value){IFormattable f=value as IFormattable;string text=value==null?"Null":f==null?value.ToString():f.ToString(null,CultureInfo.InvariantCulture);HomeTcpInputReader.Record(text);Debug.LogFormat(LogType.Log,LogOption.NoStacktrace,null,"{0}",new object[]{text});}}}

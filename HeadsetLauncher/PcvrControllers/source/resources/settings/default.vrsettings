@@ -1,0 +1,6 @@
+{
+   "driver_pfdm_hidmaestro" : {
+      "enable" : true,
+      "hand_selection_priority" : 1000
+   }
+}

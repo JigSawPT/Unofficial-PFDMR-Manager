@@ -1,0 +1,1 @@
+namespace YVR.Core {public enum ControllerType:int{ReferenceOnly=0}}

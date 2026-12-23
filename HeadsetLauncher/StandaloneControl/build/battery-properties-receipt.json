@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "built_utc": "2026-11-14T06:02:11.296635+00:00",
+  "java_class": "pfdm.probe.BatteryPropertiesSnapshot",
+  "native_deadline_ms": 30000,
+  "runtime_requires_java": false,
+  "scope": "Read-only BatteryManager; no APK installation",
+  "files": {
+    "telemetry_java/pfdm/probe/BatteryPropertiesSnapshot.java": "81f82861b3b14a6e99f88ea0cea030271c9b032f9dd4f02ace1049aeecc48a7a",
+    "build_telemetry.py": "7d9ec50d8b3f59f4a7f25c4a8d759b28941fd9536a7c4106116c5e98cbd0b443",
+    "build/battery-properties.dex": "8e6f72fc8346596592fc375eee0c63cc20019247c26bebacb9123925a1a5e006"
+  },
+  "tool_hashes": {
+    "javac": "9c71eee841aeebb723bfc2cceca7d72c6c1988fb679402f4123aa4d0e86aa549",
+    "java": "1977f302375adbb920d41dac65c7e22eb9c2ed8e1e8d6258964154ff16f14406",
+    "r8_jar": "3502f087388ce95bbf5254555927f09385dc2636873964d0bd53f3eaf4fb49ad"
+  },
+  "android_jar_sha256": "6cea1df3efb77103ac3e2beb9bf4718964b0e0869ab16d39d29d5cbae1c147ad"
+}

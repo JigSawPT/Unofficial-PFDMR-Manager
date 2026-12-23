@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "platform": "windows-x64",
+  "python": ".tools/python/python.exe",
+  "archives": [
+    {
+      "name": "python",
+      "version": "3.12.10",
+      "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.zip",
+      "source": "https://www.python.org/ftp/python/3.12.10/windows-3.12.10.json",
+      "sha256": "8649692de846c56a7189d6dae5c322ab20deb1b5908b6f39426b62a36f39415d",
+      "destination": ".tools/python",
+      "required": ["python.exe", "python312.dll", "DLLs/_tkinter.pyd", "Lib/tkinter/__init__.py", "tcl/tcl8.6/init.tcl"]
+    },
+    {
+      "name": "pillow",
+      "version": "12.3.0",
+      "url": "https://files.pythonhosted.org/packages/45/89/da2f7971a317f83d807fdd4065c0af40208e59e692cc43d315a71a0e96d1/pillow-12.3.0-cp312-cp312-win_amd64.whl",
+      "source": "https://pypi.org/pypi/Pillow/12.3.0/json",
+      "sha256": "a2b55dd6b2a4c4b7d87ffa56bdb33fdc5fdb9a462173861a7bc097f17d91cb09",
+      "destination": ".tools/python/Lib/site-packages",
+      "required": ["PIL/Image.py", "PIL/ImageTk.py", "PIL/_imaging.cp312-win_amd64.pyd"]
+    },
+    {
+      "name": "av",
+      "version": "18.0.0",
+      "url": "https://files.pythonhosted.org/packages/11/85/0f121ff43dc5a70696676c98a8f1674e2fa787614c2abaacb15fa1a9bc99/av-18.0.0-cp311-abi3-win_amd64.whl",
+      "source": "https://pypi.org/pypi/av/18.0.0/json",
+      "download_on_first_use": true,
+      "sha256": "aaf4d354d2beaa6651e4f92e54409a578bde64f79c0beef9a30b388d06f7c629",
+      "destination": ".tools/python/Lib/site-packages",
+      "required": ["av/__init__.py", "av/_core.pyd"]
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.6",
+      "url": "https://files.pythonhosted.org/packages/ab/ca/feab00bd44aa5fe1ad2c18f08b4d3bb92e26484b0b1d1443897809ed528c/numpy-2.4.6-cp312-cp312-win_amd64.whl",
+      "source": "https://pypi.org/pypi/numpy/2.4.6/json",
+      "sha256": "d8e8286dd7cea7895157318d1b91cdacac64c479f3cbc8dce548331728484751",
+      "destination": ".tools/python/Lib/site-packages",
+      "required": ["numpy/__init__.py", "numpy/_core/_multiarray_umath.cp312-win_amd64.pyd"]
+    },
+    {
+      "name": "adb",
+      "version": "37.0.1",
+      "note": "The adb that scrcpy 5.0.1 ships (Apache-2.0). Only adb.exe and its two USB DLLs are taken, from the scrcpy archive.",
+      "url": "https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip",
+      "source": "https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/windows.md",
+      "sha256": "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5",
+      "cache_name": "scrcpy-5.0.1",
+      "prefix": "scrcpy-win64-v5.0.1/",
+      "include": ["adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll"],
+      "destination": ".tools/android/platform-tools",
+      "required": ["adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll"]
+    },
+    {
+      "name": "scrcpy",
+      "version": "5.0.1",
+      "url": "https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip",
+      "source": "https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/windows.md",
+      "sha256": "b12a2c4ee8be317422451fc7dcf8ee20a71b5ea7ef9ad73ddd825a25316227a5",
+      "prefix": "scrcpy-win64-v5.0.1/",
+      "destination": ".tools/scrcpy-win64-v5.0.1",
+      "required": ["scrcpy.exe", "scrcpy-server"]
+    },
+    {
+      "name": "ffmpeg",
+      "version": "9.0.2",
+      "url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.2-essentials_build.zip",
+      "source": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.2-essentials_build.zip.sha256",
+      "provider_reference": "https://ffmpeg.org/download.html#build-windows",
+      "download_on_first_use": true,
+      "sha256": "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba",
+      "prefix": "ffmpeg-9.0.2-essentials_build/",
+      "destination": ".tools/ffmpeg",
+      "required": ["bin/ffmpeg.exe", "bin/ffplay.exe", "bin/ffprobe.exe", "LICENSE"]
+    },
+    {
+      "name": "java",
+      "version": "17.0.20.1+1",
+      "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jdk_x64_windows_hotspot_17.0.20.1_1.zip",
+      "source": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jdk_x64_windows_hotspot_17.0.20.1_1.zip.sha256.txt",
+      "sha256": "e53a79c3c3d86865bd7e787903884331068e71321714ffd44f145785affc7cb0",
+      "prefix": "jdk-17.0.20.1+1/",
+      "destination": ".tools/cpu-lease/toolchain/jdk-17.0.20.1+1",
+      "required": ["bin/java.exe", "lib/modules", "legal/java.base/LICENSE"]
+    },
+    {
+      "name": "apk-tools",
+      "version": "34.0.0",
+      "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
+      "source": "https://dl.google.com/android/repository/repository2-1.xml",
+      "download_on_first_use": true,
+      "sha256": "9be665ad74ef22bf0e489b37db465074484df79b95f26d759945d5c25a47b326",
+      "prefix": "android-14/",
+      "destination": ".tools/wifi-auto/sdk/build-tools/android-14",
+      "include": ["aapt2.exe", "lib/apksigner.jar", "libwinpthread-1.dll", "NOTICE.txt", "source.properties", "runtime.properties"],
+      "required": ["aapt2.exe", "lib/apksigner.jar", "NOTICE.txt"]
+    }
+  ]
+}

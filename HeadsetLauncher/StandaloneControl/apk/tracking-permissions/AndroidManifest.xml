@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PFDM Manager: defines the eye, face and hand permissions that Steam Link asks for
+     at every start and that Dream OS D3_4.7.0.191 does not define, so Android grants them at install and the request
+     never opens over VR. No code, no activity, nothing runs. Remove the package to undo. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="pt.pfdm.trackingpermissions" android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="32" />
+    <permission android:name="com.oculus.permission.EYE_TRACKING" android:protectionLevel="normal" />
+    <permission android:name="com.oculus.permission.FACE_TRACKING" android:protectionLevel="normal" />
+    <permission android:name="com.oculus.permission.HAND_TRACKING" android:protectionLevel="normal" />
+    <permission android:name="com.picovr.permission.EYE_TRACKING" android:protectionLevel="normal" />
+    <permission android:name="com.picovr.permission.FACE_TRACKING" android:protectionLevel="normal" />
+    <permission android:name="com.picovr.permission.HAND_TRACKING" android:protectionLevel="normal" />
+    <permission android:name="android.permission.EYE_TRACKING_FINE" android:protectionLevel="normal" />
+    <permission android:name="android.permission.FACE_TRACKING" android:protectionLevel="normal" />
+    <permission android:name="android.permission.HAND_TRACKING" android:protectionLevel="normal" />
+    <application android:hasCode="false" android:label="PFDM tracking permissions" />
+</manifest>

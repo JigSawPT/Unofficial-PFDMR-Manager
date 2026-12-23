@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "sha256": "09b6a50da08b7f018730e764918a8b9de2f027c1b85cc3fa65f56507ff378635",
+  "members": [
+    "Manifest.xml",
+    "assets/catalog_widget.json",
+    "assets/pdfm_pointer_ead063888d4d4573a211f11de849b289_v2.bundle",
+    "lib/AssemblyDependence.json"
+  ],
+  "origin": "Own passive Home bootstrap resources; compiled reference DLL excluded."
+}

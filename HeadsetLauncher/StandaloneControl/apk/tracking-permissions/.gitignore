@@ -1,0 +1,4 @@
+*.apk
+*.idsig
+*-permissions.txt
+AndroidManifest-noandroid.xml

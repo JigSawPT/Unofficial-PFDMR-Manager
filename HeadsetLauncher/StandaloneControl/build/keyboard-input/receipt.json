@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "package": "pt.pfdm.kcmprobe",
+  "min_api": 34,
+  "firmware": "D3_4.7.0.190",
+  "sha256": {
+    "keyboard_input/KeyboardProbe.java": "220587f09bcbab98a333e1d054dbfa9c90d379160b6815d730940ccbb401d6b9",
+    "keyboard_input/UhidKeyboard.java": "8686b322ac579b928d171a98eb6325e8455de7cb1b9b3999458c1a348938c6b1",
+    "keyboard_input/KeyboardReportPlan.java": "509b6d3cb10c83b17653a03d3ad1f9653761bbef4d6e9230e6b0b67844dd552e",
+    "keyboard_input/LayoutsReceiver.java": "2059b727a742712d030f609c82bc2d74d4f5bffb17975d0c33249314386cdb6d",
+    "keyboard_input/AndroidManifest.xml": "357a25e8fcaba0170a7ab26964fdd85ef6d68e61ac5ce789dc4610a5c73d5490",
+    "keyboard_input/res/xml/layouts.xml": "dedf15b2ca7cbf19c1b3665202f0e2c142c1dba976a7c59165663e729f948064",
+    "keyboard_input/res/raw/pfdm_unicode.kcm": "44e99f65050fc24f8b1b93f2c8828776e7143a9635b52324be218ce483506dbb",
+    "keyboard_input/lease.sh": "8c34b708bf53e23dfa8cd6bf4ae64018511f6d38ba7f7ddb12c5619ca44b8043",
+    "build_keyboard.py": "e48bdc751416cd58b8b131ecf7566c188a85d2ecfc1c0a15b6ff79cd50c4fe0d",
+    "build/keyboard-input/keyboard.jar": "4d835ad47e0d6fbfa90ee9e70cead2dcb9bd389e8bd543aa5c82da7554a89604",
+    "build/keyboard-input/layout.apk": "3ca653c86dbe131487d339564cc65d2f865a5fcac3d355f69d462c3e67df7448"
+  }
+}

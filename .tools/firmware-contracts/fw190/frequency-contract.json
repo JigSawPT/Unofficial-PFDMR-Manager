@@ -1,0 +1,19 @@
+{
+ "schema": 2,
+ "scope": "firmware-abi",
+ "firmware": "D3_4.7.0.190",
+ "about": "Facts about this firmware that the Manager checks before it acts. The headset is identified separately, from local/config.json.",
+ "namespace": "system",
+ "setting": "SpatialHome_SystemFrequencyMode",
+ "current_frequency_chain_static_validated": true,
+ "supported_candidate_values": [
+  72,
+  80
+ ],
+ "default_hz": 72,
+ "enum_values": {
+  "Hz72": 72,
+  "Hz80": 80,
+  "Hz90": 90
+ }
+}

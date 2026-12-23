@@ -1,0 +1,8 @@
+{
+	"alwaysActivate": true,
+	"name" : "pfdm_hidmaestro",
+	"directory" : "",
+	"resourceOnly" : false,
+
+	"hmd_presence" : []
+}

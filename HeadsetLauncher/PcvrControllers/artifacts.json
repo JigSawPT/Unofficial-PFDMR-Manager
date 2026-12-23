@@ -1,0 +1,8 @@
+{
+  "upstream": "https://github.com/hifihedgehog/HIDMaestro",
+  "upstream_commit": "b4d29d9f4b1b91ced6b4755f095184b66339b8be",
+  "sha256": {
+    "pfdm_ipc_atomic.dll": "dc0f6a74a5eb3073c702318f03ff9d44b69cf67525f998c7929812aefc128718",
+    "package/pfdm_hidmaestro/bin/win64/driver_pfdm_hidmaestro.dll": "d8013aeabb863b67c0221d04799694d6e6b8d69dad59b1eaf260ad75327ef42e"
+  }
+}

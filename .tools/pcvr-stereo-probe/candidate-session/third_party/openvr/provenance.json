@@ -1,0 +1,18 @@
+{
+  "repository": "ValveSoftware/openvr",
+  "commit": "0924064316de3effbcd1acf1e309182a2deb1c05",
+  "sources": [
+    {
+      "file": "openvr.h",
+      "url": "https://raw.githubusercontent.com/ValveSoftware/openvr/0924064316de3effbcd1acf1e309182a2deb1c05/headers/openvr.h",
+      "sha256": "1e6ed57199896cc1f7c5484e50fa18955e97be15be690beb28d998c877ead7fd",
+      "bytes": 296217
+    },
+    {
+      "file": "openvr_capi.h",
+      "url": "https://raw.githubusercontent.com/ValveSoftware/openvr/0924064316de3effbcd1acf1e309182a2deb1c05/headers/openvr_capi.h",
+      "sha256": "3d32d8eb5bcbe2e250610123aee8142c68f0e7d4da823f87513b6a2a333078d7",
+      "bytes": 180293
+    }
+  ]
+}
