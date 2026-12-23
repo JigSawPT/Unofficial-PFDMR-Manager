@@ -45,6 +45,9 @@ USB_NOT_ALLOWED = ('The headset is on the USB cable, but this PC is not allowed 
                    '"Allow USB debugging" and choose to always allow this PC, then ' + PRESS + ' again.')
 IP_ENDPOINT = re.compile(r'^\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}$')
 PAIR_CODE_RE = re.compile(r'^\d{6}$')
+APPROVAL_SECONDS = 90       # time to find the headset, put it on and answer its question
+ASKING = ('The headset is asking about this Wi-Fi network. Put the headset on and, if you trust this network, choose '
+          'Always allow on this network. The Manager waits up to 90 seconds for your answer.')
 
 
 
@@ -103,6 +106,38 @@ def identity(adb, transport):
 def read_setting(adb, serial):
     code, out = adb('-s', serial, 'shell', 'settings', 'get', 'global', SETTING, timeout=5)
     return out.strip() if code == 0 and out.strip() else None
+
+
+def wait_until_on(adb, serial, progress, stopped=lambda: False):
+    """After 1 was written to adb_wifi_enabled: return once it stays 1, or raise with what the person can do.
+
+    On a network the headset does not know yet, Android opens its question inside the headset, writes 0 back at once and
+    writes 1 only when the person allows the network. Without Wi-Fi it also writes 0 back, with no question. The setting is
+    not written again while waiting: each write would open the question again."""
+    now = read_setting(adb, serial)
+    if now == '1':
+        time.sleep(1)               # Android may still be about to write 0 back
+        now = read_setting(adb, serial)
+        if now == '1':
+            return
+    code, wifi = adb('-s', serial, 'shell', 'cmd', 'wifi', 'status', timeout=5)
+    if code == 0 and 'Wifi is connected to' not in wifi and re.search(r'Wifi is (not connected|disabled)', wifi):
+        raise RuntimeError('The headset is not connected to Wi-Fi. Connect it to the same network as this PC, then ' + PRESS + ' again.')
+    progress(ASKING)
+    deadline = time.monotonic() + APPROVAL_SECONDS
+    silent = 0
+    while time.monotonic() < deadline:
+        time.sleep(1.5)
+        if stopped():
+            raise RuntimeError('The Manager stopped waiting for your answer in the headset.')
+        now = read_setting(adb, serial)
+        if now == '1':
+            return
+        silent = silent + 1 if now is None else 0
+        if silent == 3:
+            raise RuntimeError('The headset stopped answering on the USB cable. Check the cable, then ' + PRESS + ' again.')
+    raise RuntimeError('The headset did not turn on wireless debugging, because its question about this Wi-Fi network was not '
+                       'accepted in time. The question opens inside the headset: put it on, choose Always allow on this network, then ' + PRESS + ' again.')
 
 
 def helper_active(adb, serial):
@@ -177,7 +212,7 @@ def status_message(r):
     return text + 'Connect the USB cable and ' + PRESS + ', or use Pair by code.'
 
 
-def pair(adb, serial, resolve, cache, progress=lambda text: None):
+def pair(adb, serial, resolve, cache, progress=lambda text: None, stopped=lambda: False):
     progress('Checking the headset on the USB cable…')
     found = devices(adb)
     usb = usb_state(found, serial)
@@ -209,9 +244,7 @@ def pair(adb, serial, resolve, cache, progress=lambda text: None):
             progress('Turning on wireless debugging. If the headset asks, choose Always allow on this network and accept.')
             attempted = True
             adb('-s', serial, 'shell', 'settings', 'put', 'global', SETTING, '1', timeout=5)
-            now = read_setting(adb, serial)
-            if now != '1':
-                raise RuntimeError('The headset did not turn on wireless debugging (it reads ' + str(now) + ').')
+            wait_until_on(adb, serial, progress, stopped)
         progress('Finding the headset on the network and connecting; this can take up to 45 seconds…')
         try:
             reply = resolve(serial)
@@ -455,7 +488,7 @@ def _release(path, session):
     return None
 
 
-def execute(action, progress, endpoint=None, code=None):
+def execute(action, progress, endpoint=None, code=None, stopped=lambda: False):
     from installation_config import load as load_installation_config
     if action == 'discover-pairing':
         return discover_pairing(run_adb)
@@ -493,7 +526,7 @@ def execute(action, progress, endpoint=None, code=None):
         write_reservation(RESERVATION, {'sessao': session, 'projeto': 'PDFM_MANAGER', 'o_que_vai_mudar': desc})
         try:
             if action == 'pair':
-                result = pair(run_adb, serial, resolve, CACHE, progress)
+                result = pair(run_adb, serial, resolve, CACHE, progress, stopped)
             else:
                 result = pair_by_code(run_adb, serial, endpoint, code, resolve, CACHE, progress)
         finally:
@@ -512,6 +545,7 @@ def main(argv=None):
     parser.add_argument('--endpoint', help='pair-code: pairing IP:port shown on the headset (or detected via discover-pairing).')
     parser.add_argument('--code', help='pair-code: 6-digit pairing code shown on the headset.')
     parser.add_argument('--code-stdin', action='store_true', help='pair-code: read the 6-digit pairing code from stdin.')
+    parser.add_argument('--stop-file', help='pair: when this file appears, stop waiting for the answer in the headset.')
     args = parser.parse_args(argv)
 
     def progress(text):
@@ -523,7 +557,8 @@ def main(argv=None):
 
     try:
         res = (execute(args.action, progress, endpoint=args.endpoint, code=code_val)
-               if args.action == 'pair-code' else execute(args.action, progress))
+               if args.action == 'pair-code' else
+               execute(args.action, progress, stopped=Path(args.stop_file).exists) if args.stop_file else execute(args.action, progress))
         print(json.dumps({'success': True, 'result': res}, ensure_ascii=False), flush=True)
         return 0
     except Exception as exc:

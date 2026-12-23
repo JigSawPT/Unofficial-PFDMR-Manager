@@ -73,6 +73,12 @@
     "not_detected": {
       "en": "Not detected yet. A charging-only cable cannot carry data. A request may be waiting in the headset. The headset may be asleep."
     },
+    "still_checking": {
+      "en": "Still checking. This can take up to a minute."
+    },
+    "wifi_not_detected": {
+      "en": "The headset has not answered over Wi-Fi yet. It may be asleep, or its Wi-Fi may be off."
+    },
     "restoring": {
       "en": "Closing the test and restoring headset settings…"
     },
@@ -204,8 +210,8 @@
         "lines": [
           "Keep the USB cable connected.",
           "Press Pair Wi-Fi by USB.",
-          "We will confirm the same headset over Wi-Fi.",
-          "If the headset asks and you trust this network, choose Always allow on this network."
+          "The first time on a Wi-Fi network, a question opens inside the headset.",
+          "Put the headset on and, if you trust this network, choose Always allow on this network."
         ]
       }
     },
@@ -276,7 +282,7 @@
       "en": "The check did not finish. See the details below."
     },
     "wifi_failed": {
-      "en": "Wi-Fi did not confirm this headset. Keep the USB cable connected and use Pair Wi-Fi by USB."
+      "en": "Wi-Fi did not confirm this headset. Keep the USB cable connected, choose Back and press Pair Wi-Fi by USB again."
     },
     "config_failed": {
       "en": "The settings of this installation could not be read. Nothing was changed."

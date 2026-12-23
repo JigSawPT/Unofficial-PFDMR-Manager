@@ -1424,6 +1424,8 @@ try {
             } elseif ($sub -eq 'usb') {
                 Assert-NoExtraArgs -Context 'pair usb'
                 $argsList = @('-B', $pairScript, '--action', 'pair')
+                # The answers are printed only at the end, and the first time on a network the headset waits for the person.
+                if (-not $Json) { Write-Host 'If the headset asks about this Wi-Fi network, put it on and choose Always allow on this network. This can take up to three minutes.' }
             } elseif ($sub -eq 'discover') {
                 Assert-NoExtraArgs -Context 'pair discover'
                 $argsList = @('-B', $pairScript, '--action', 'discover-pairing')

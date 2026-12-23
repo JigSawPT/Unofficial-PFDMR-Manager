@@ -76,7 +76,7 @@ namespace PFDMHeadset {
             SetHelp(next,model.Common("continue_help","en"));
             back.Click+=async delegate {if(busy||stopDestination!=null)return;if(!StopFor("back"))return;model.Back();waitingSince=DateTime.UtcNow;Render();await Check();};
             check.Click+=async delegate {if(busy||stopDestination!=null)return;if(!model.CanUseAnother)model.LeaveIssue();await Check();};next.Click+=async delegate {await Continue();};
-            timer.Tick+=async delegate {if(busy||reading) {if(busy&&reading&&DateTime.UtcNow-waitingSince>TimeSpan.FromSeconds(12))state.Text=model.Common("not_detected","en");return;}await Check(true);};Shown+=delegate {Render();timer.Start();};
+            timer.Tick+=async delegate {if(busy||reading) {if(busy&&reading&&DateTime.UtcNow-waitingSince>TimeSpan.FromSeconds(12))state.Text=model.LongCheck("en");return;}await Check(true);};Shown+=delegate {Render();timer.Start();};
             FormClosing+=delegate(object sender,FormClosingEventArgs e) {
                 if(allowClose)return;timer.Stop();
                 // Cancellation never marks setup complete. The launcher retains its session and RESET/SOS,
@@ -187,12 +187,15 @@ namespace PFDMHeadset {
             }catch(Exception error){if(!allowClose&&model.Screen==asked)model.Fail("probe_failed",error.Message);}
             finally{reading=false;if(!background)busy=false;if(!allowClose&&!IsDisposed)Render();}
         }
+        // How wifi_pairing.py begins the one line that asks for something now (ASKING); it stands out until the answer comes.
+        internal const string HeadsetAsks="The headset is asking";
+        void ShowStep(string message) {state.Text=message;state.ForeColor=message.StartsWith(HeadsetAsks,StringComparison.Ordinal)?Theme.Accent:Theme.Muted;}
         async Task Pair() {
             if(allowClose||IsDisposed||busy||!model.UsbVerified)return;busy=true;Render();
             await Settle();
             if(allowClose||IsDisposed)return;
             try {
-                var reply=await TrackOperation(pair(delegate(string message){try{BeginInvoke((Action)delegate {if(!allowClose&&!IsDisposed)state.Text=message;});}catch(InvalidOperationException){}}),"pair");
+                var reply=await TrackOperation(pair(delegate(string message){try{BeginInvoke((Action)delegate {if(!allowClose&&!IsDisposed)ShowStep(message);});}catch(InvalidOperationException){}}),"pair");
                 if(allowClose)return;
                 var result=Result(reply);
                 if(FirstUseModel.Text(result,"serial")!=model.Serial||FirstUseModel.Text(result,"endpoint").Length==0)throw new InvalidOperationException("Wi-Fi did not confirm the expected serial.");

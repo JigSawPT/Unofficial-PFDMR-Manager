@@ -126,10 +126,14 @@ namespace PFDMHeadset {
             if(CanContinue)return Common("verified",language);
             if(Screen=="image")return Common("image_waiting",language);
             if(Screen=="wifi"&&UsbVerified)return Common("wifi_waiting",language);
-            if(Screen=="disconnect"&&WifiVerified)return Common("disconnect_waiting",language);
-            if(Screen=="authorization"&&!delayed)return Common("authorization_waiting",language);
+            // These two pages come after the cable has done its work: what can be missing here is Wi-Fi, or unplugging the cable.
+            if(Screen=="disconnect"||Screen=="wifi_check")return Common(WifiVerified?"disconnect_waiting":"wifi_not_detected",language);
+            // The headset is on the cable and its question is open inside it: the cable is fine.
+            if(Screen=="authorization"&&(!delayed||Text(Facts,"usb")=="unauthorized"))return Common("authorization_waiting",language);
             return Common(delayed?"not_detected":"waiting",language);
         }
+        // The line while a check goes on for long. Only the cable page is about the cable.
+        internal string LongCheck(string language) { return Common(Screen=="usb"?"not_detected":"still_checking",language); }
         internal string Progress(string language) {
             return Common(Screen=="issue"?"progress_issue":"progress",language).Replace("{step}",Text(Map(Content["stages"]),Screen));
         }

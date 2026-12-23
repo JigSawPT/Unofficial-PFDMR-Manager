@@ -86,6 +86,7 @@ namespace PFDMHeadset
                     using (UltraEcoDialog eco = new UltraEcoDialog("Eco", false, false, true)) rows.AddRange(HoverHelp.Inventory(eco, "Eco"));
                     using (UltraEcoDialog back = new UltraEcoDialog(new ModeChanges { Rendering = "4K", HomeHz = 80, Immersion = 0 })) rows.AddRange(HoverHelp.Inventory(back, "Default"));
                     using (PowerRestartDialog asked = new PowerRestartDialog("Power mode Ultra eco")) rows.AddRange(HoverHelp.Inventory(asked, "Power mode after a restart"));
+                    using (SteamLinkPermissionDialog permission = new SteamLinkPermissionDialog()) rows.AddRange(HoverHelp.Inventory(permission, SteamLinkPermissionDialog.Title));
                     using (LeftoverChoiceDialog leftover = new LeftoverChoiceDialog(true)) rows.AddRange(HoverHelp.Inventory(leftover, LeftoverChoiceDialog.Title));
                     using (CompanionDialog companion = new CompanionDialog(appFolder)) { companion.LoadFixesNow(); rows.AddRange(HoverHelp.Inventory(companion, CompanionDialog.Title)); }
                     using (WifiCodePairingDialog pairCode = new WifiCodePairingDialog(appFolder)) rows.AddRange(HoverHelp.Inventory(pairCode, "Pair Wi-Fi by 6-digit code"));
@@ -2485,7 +2486,7 @@ namespace PFDMHeadset
         {
             if (e.CloseReason == CloseReason.WindowsShutDown && !testInput)
                 LogShutdown(shutdownGuard.Begin(Handle, ShutdownGuard.Needed(session != null, pcDialog != null, ExtremeSavings.Active(stateFolder), wifiHold.IsActive, steamLinkGuard.IsActive, ShutdownGuard.ExternalPcvrActive(stateFolder)), DateTime.UtcNow), false);
-            if (pairBusy) { e.Cancel = true; detail.Text = firstUseDialog != null ? "Wait for the first-use operation to finish before closing." : "Wait for Wi-Fi pairing to finish before closing."; return; }
+            if (pairBusy) { e.Cancel = true; StopPairWait(); detail.Text = firstUseDialog != null ? "Wait for the first-use operation to finish before closing." : "Wait for Wi-Fi pairing to finish before closing."; return; }
             if (recenterBusy || (settingsDialog != null && settingsDialog.IsOperationRunning))
             {
                 e.Cancel = true;
@@ -2739,7 +2740,7 @@ namespace PFDMHeadset
             string failure = null;
             try {
                 reply = await Task.Run(delegate { return RunPairing(helper, delegate(string step) {
-                    try { BeginInvoke((Action)delegate { if (!IsDisposed && pairBusy) detail.Text = step; }); } catch (InvalidOperationException) { }
+                    try { BeginInvoke((Action)delegate { if (IsDisposed || !pairBusy) return; detail.Text = step; SetPairFeedback(step.StartsWith(FirstUseDialog.HeadsetAsks, StringComparison.Ordinal) ? "asking" : "pairing"); }); } catch (InvalidOperationException) { }
                 }); });
             } catch (Exception ex) { failure = ex.Message; }
             finally { pairBusy = false; SyncPanelsOffGuard(); }
@@ -2936,18 +2937,37 @@ namespace PFDMHeadset
             pairFeedback.AccessibleDescription = pairFeedback.Text;
         }
 
+        private volatile string pairStopFile;
+
+        /// <summary>The person closed the guide or the Manager: end the wait for the answer in the headset. Every other step still finishes on its own.</summary>
+        private void StopPairWait()
+        {
+            string file = pairStopFile;
+            if (file == null) return;
+            try { Directory.CreateDirectory(stateFolder); File.WriteAllText(file, ""); }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+
         private Dictionary<string, object> RunPairing(string helper, Action<string> progress)
         {
+            string stop = Path.Combine(stateFolder, "wifi-pairing-" + Guid.NewGuid().ToString("N") + ".stop");
+            pairStopFile = stop;
+            try { return RunPairing(helper, stop, progress); }
+            finally { pairStopFile = null; try { File.Delete(stop); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        }
+
+        private Dictionary<string, object> RunPairing(string helper, string stop, Action<string> progress)
+        {
             ProcessStartInfo info = new ProcessStartInfo {
-                FileName = RuntimePaths.PythonExecutable, Arguments = "-B " + Quote(helper) + " --action pair",
+                FileName = RuntimePaths.PythonExecutable, Arguments = "-B " + Quote(helper) + " --action pair --stop-file " + Quote(stop),
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                 StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = appFolder };
             JavaScriptSerializer json = new JavaScriptSerializer();
             StringBuilder log = new StringBuilder("Wi-Fi pairing by USB: " + DateTimeOffset.Now.ToString("o") + Environment.NewLine);
             Dictionary<string, object> last = null;
             using (Process process = Process.Start(info))
-            // The helper bounds every ADB call and the resolver itself; this only stops a helper that hangs.
-            using (new System.Threading.Timer(delegate { try { process.Kill(); } catch (Exception) { } }, null, 180000, Timeout.Infinite))
+            // The helper bounds every ADB call, its wait for the answer in the headset (90 s) and the resolver (55 s); this only stops a helper that hangs.
+            using (new System.Threading.Timer(delegate { try { process.Kill(); } catch (Exception) { } }, null, 270000, Timeout.Infinite))
             {
                 Task<string> errors = process.StandardError.ReadToEndAsync();
                 string line;
@@ -3650,6 +3670,7 @@ namespace PFDMHeadset
                 else ScheduleTrackingAutoTimer(TrackingLostKey(result), trackingDelay.Value);
             }
             else if (trackingAutoTimer != null) trackingAutoTimer.Stop();
+            if (key != null && !result.ContainsKey("busy")) await OfferSteamLinkPermissionAsync();
         }
 
         internal const string StaysWorking = "Setting up the headset\u2026";
@@ -3975,6 +3996,7 @@ namespace PFDMHeadset
         {
             switch (reason) {
                 case "pairing": return "Pairing Wi-Fi. Keep USB connected.";
+                case "asking": return "Put the headset on and answer\nits question about this network.";
                 case "ready": return "Wi-Fi confirmed. You can unplug USB.";
                 case "code_ready": return "Wi-Fi paired by code and confirmed.";
                 case "busy": return "Headset busy with another session.\nWait for it to finish, then try again.";

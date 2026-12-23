@@ -216,7 +216,7 @@ namespace PFDMHeadset
                     AudioOptionsDialog => 500,
                     SessionWarning or OpenXrPathDialog => 450,
                     HelperInstallDialog or HubAppDialog or LeftoverChoiceDialog or
-                    PcTracesDialog or PowerRestartDialog or UltraEcoDialog or
+                    PcTracesDialog or PowerRestartDialog or SteamLinkPermissionDialog or UltraEcoDialog or
                     UntestedFirmwareDialog or UntestedRuntimeDialog or
                     WifiCodePairingDialog or WifiCodeTutorialDialog => 550,
                     _ => 0

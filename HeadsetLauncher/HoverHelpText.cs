@@ -98,6 +98,8 @@ namespace PFDMHeadset
             t["leftoverStartAnyway"] = "Starts what you asked for now, without putting the headset back first. What the last session left on the headset, such as hand tracking switched off, stays as it is.";
             t["powerAskYes"] = "The Manager applies your power mode again after each headset restart. If the headset has just restarted, it applies it now.";
             t["powerAskNo"] = "The headset stays in Default after a restart until you apply a mode yourself. Nothing is applied now.";
+            t["steamLinkPermissionAllow"] = "Sets Windows Firewall so Steam Link's picture can reach your headset, from PC VR Direct or opened in the headset. Windows asks you to confirm.";
+            t["steamLinkPermissionLater"] = "Nothing changes and this question does not come back. PC VR Direct asks when it connects.";
             t["optEnergyState"] = "The mode the headset reports now. It is read when this window opens and after each apply.";
             t["Reapply the power mode after the headset restarts"] = "Off by default (same shared setting as in Manager → Manager functions and fixes). When on, after each headset restart that happens while this Manager is open, the last power mode you applied in Power & Performance is applied again once. It waits until no session is running, Headset settings is closed, and the headset is on external power with enough battery and a normal temperature. You will see the headset wake up and Home may restart; it takes up to a minute and a half, and the main window says whether it worked. If it fails, it is not tried again until the next restart.";
             t["optBrightness"] = "Brightness of the headset's own screens.";

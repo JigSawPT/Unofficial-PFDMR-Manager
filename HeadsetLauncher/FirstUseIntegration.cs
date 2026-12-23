@@ -86,6 +86,7 @@ namespace PFDMHeadset {
                 pairBusy=true;SetActive(session!=null);
                 statusBadge.Text="CHECKING";status.Text="Finishing first-use checks…";
                 detail.Text="The guide is closed. Waiting for its current operation to finish.";
+                if(guide.LastOperation=="pair")StopPairWait();
                 string failure=null;
                 try {await pending;}catch(Exception error){failure=error.Message;}
                 var reply=guide.LastOperationReply;

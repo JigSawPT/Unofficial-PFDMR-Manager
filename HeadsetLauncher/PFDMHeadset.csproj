@@ -43,6 +43,7 @@
     <Compile Include="FixesPanel.cs" />
     <Compile Include="WifiCodePairingDialog.cs" />
     <Compile Include="PowerRestartDialog.cs" />
+    <Compile Include="SteamLinkPermission.cs" />
     <Compile Include="ExtremeSavings.cs" />
     <Compile Include="AdvancedSettings.cs" />
     <Compile Include="FirstUseModel.cs" />
