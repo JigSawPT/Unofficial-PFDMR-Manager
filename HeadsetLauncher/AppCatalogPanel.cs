@@ -737,11 +737,11 @@ namespace PFDMHeadset {
                 string prefix=root.EndsWith(Path.DirectorySeparatorChar.ToString(),StringComparison.Ordinal)?root:root+Path.DirectorySeparatorChar;
                 string fullDir=Path.GetFullPath(backupDir);
                 if(!fullDir.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return null;
-                if(!Directory.Exists(fullDir)||(File.GetAttributes(fullDir)&FileAttributes.ReparsePoint)!=0)return null;
+                if(!Directory.Exists(fullDir)||new DirectoryInfo(fullDir).LinkTarget!=null)return null;
                 string apkPath=Path.GetFullPath(Path.Combine(fullDir,"before.apk"));
                 if(!apkPath.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return null;
                 if(!string.Equals(Path.GetFileName(apkPath),"before.apk",StringComparison.OrdinalIgnoreCase))return null;
-                if(!File.Exists(apkPath)||(File.GetAttributes(apkPath)&FileAttributes.ReparsePoint)!=0)return null;
+                if(!File.Exists(apkPath)||new FileInfo(apkPath).LinkTarget!=null)return null;
                 if(apkPath.IndexOf('"')>=0)return null;
                 if(!string.Equals(Sha256File(apkPath),expectedHash,StringComparison.OrdinalIgnoreCase))return null;
                 return apkPath;

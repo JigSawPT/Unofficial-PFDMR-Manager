@@ -47,7 +47,8 @@ PATTERNS = (
     (re.compile(r'(?<![\w.])(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w\.\d)'), '<ip>'),
     (re.compile(r'(?i)(\bb?ssid\b["\']?\s*[:=]\s*)("[^"]*"|\'[^\']*\'|[^\s,;}]+)'), r'\1<wi-fi name>'),
     (re.compile(r'(?i)(\b\w{0,40}(?:token|secret|password|passphrase|pairing_code)\b["\']?\s*[:=]\s*)("[^"]*"|\'[^\']*\'|[^\s,;}]+)'), r'\1<removed>'),
-    (re.compile(r'(?i)([a-z]:(?:\\\\|[\\/])Users(?:\\\\|[\\/]))[^\\/"\'<>|\r\n]+'), r'\1<user>'),
+    # A name with letters outside English is written as \uXXXX in the JSON files.
+    (re.compile(r'(?i)([a-z]:(?:\\{4}|\\{2}|[\\/])Users(?:\\{4}|\\{2}|[\\/]))(?:[^\\/"\'<>|\r\n]|\\{1,2}u[0-9a-f]{4})+'), r'\1<user>'),
 )
 
 
@@ -62,7 +63,7 @@ def read_json(path):
 def wifi_name(run=subprocess.run):
     """This PC's Wi-Fi name, which the headset usually shares, or ''."""
     try:
-        reply = run(['netsh', 'wlan', 'show', 'interfaces'], capture_output=True, text=True, encoding='utf-8', errors='replace',
+        reply = run(['netsh', 'wlan', 'show', 'interfaces'], capture_output=True, text=True, encoding='oem' if os.name == 'nt' else 'utf-8', errors='replace',
                     timeout=10, creationflags=NO_WINDOW).stdout or ''
     except (OSError, subprocess.SubprocessError):
         return ''
@@ -83,7 +84,10 @@ def known_values(root=ROOT, environ=os.environ, host=None, ssid=None):
                         (host or socket.gethostname(), '<computer>'), (wifi_name() if ssid is None else ssid, '<wi-fi name>')):
         value = str(value or '').strip()
         if len(value) >= 3 and value.lower() not in ('user', 'users', 'admin', 'desktop', 'home', 'windows'):
-            values.setdefault(value, mask)
+            # The JSON files write other letters as \uXXXX, and a JSON text kept inside another writes them twice escaped.
+            once = json.dumps(value)[1:-1]
+            for written in (value, once, json.dumps(once)[1:-1]):
+                values.setdefault(written, mask)
     return sorted(values.items(), key=lambda item: -len(item[0]))
 
 
@@ -104,9 +108,12 @@ class Cleaner:
         return self.apps.setdefault(package, 'app-' + str(len(self.apps) + 1))
 
     def clean(self, text):
-        for pattern, mask in PATTERNS:
-            text = pattern.sub(mask, text)
+        # Whole e-mail addresses, then the known names, then the rest: a pattern that stops in the middle of a name (an
+        # apostrophe, a \uXXXX) would leave the rest of it.
+        text = PATTERNS[0][0].sub(PATTERNS[0][1], text)
         for pattern, mask, _ in self.known:
+            text = pattern.sub(lambda m, mask=mask: mask, text)
+        for pattern, mask in PATTERNS[1:]:
             text = pattern.sub(mask, text)
         for package in sorted(self.apps, key=len, reverse=True):
             text = text.replace(package, self.apps[package])
@@ -168,7 +175,7 @@ def about(state=STATE, root=ROOT):
                      + hashlib.sha256(exe.read_bytes()).hexdigest()[:16])
     try:
         reply = subprocess.run(['nvidia-smi', '--query-gpu=name,driver_version', '--format=csv,noheader'], capture_output=True,
-                               text=True, timeout=8, creationflags=NO_WINDOW).stdout.strip()
+                               text=True, errors='replace', timeout=8, creationflags=NO_WINDOW).stdout.strip()
         if reply:
             lines.append('Graphics: ' + reply.splitlines()[0])
     except (OSError, subprocess.SubprocessError):

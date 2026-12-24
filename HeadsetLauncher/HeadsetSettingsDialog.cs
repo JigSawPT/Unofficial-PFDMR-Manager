@@ -762,7 +762,7 @@ namespace PFDMHeadset
             cpuLevel.Dock = DockStyle.Fill; gpuLevel.Dock = DockStyle.Fill; cpuLevel.Margin = new Padding(0, 6, 8, 0); gpuLevel.Margin = new Padding(0, 6, 0, 0);
             levels.Controls.Add(cpuLevel, 0, 0); levels.Controls.Add(gpuLevel, 1, 0);
             sTable.Controls.Add(Caption("Performance level"), 0, 2); sTable.Controls.Add(levels, 1, 2); sTable.Controls.Add(levelTag, 2, 2);
-            Label speedNote = Note("Stops on speeds this headset accepts. Applying custom limits replaces the Power mode preset on the left.");
+            Label speedNote = Note("Never above the headset's own maximum: this is not overclocking. Applying custom limits replaces the Power mode preset on the left.");
             sTable.Controls.Add(speedNote, 0, 3); sTable.SetColumnSpan(speedNote, 3);
             speedCard.Controls.Add(sTable);
             outer.Controls.Add(speedCard, 1, 0);

@@ -197,6 +197,11 @@ def remove_ipv6_script():
             ' -ErrorAction SilentlyContinue | Remove-NetFirewallRule')
 
 
+# Windows PowerShell writes in the console's code page: a folder with an accent or in another alphabet came back changed, and a
+# rule that was right never looked right.
+UTF8_OUTPUT = 'try { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) } catch { }; '
+
+
 def _encoded(script):
     return base64.b64encode(script.encode('utf-16-le')).decode('ascii')
 
@@ -208,11 +213,13 @@ def powershell(script, timeout=60, stop=None):
     if _under_tests() and ('-Verb RunAs' in script or any(cmd in script for cmd in ('New-NetFirewallRule', 'Remove-NetFirewallRule', 'Set-NetFirewallRule'))):
         raise RuntimeError('Refused to modify the real Windows Firewall under a test runner.')
     command = [powershell_exe(), '-NoProfile', '-NonInteractive', '-EncodedCommand',
-               _encoded('$ProgressPreference = "SilentlyContinue"; ' + script)]
+               _encoded(UTF8_OUTPUT + '$ProgressPreference = "SilentlyContinue"; ' + script)]
     if stop is None:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, creationflags=NO_WINDOW)
+        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout,
+                                creationflags=NO_WINDOW)
         return result.returncode, (result.stdout or '').strip() or (result.stderr or '')
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, creationflags=NO_WINDOW)
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace',
+                               creationflags=NO_WINDOW)
     started = time.monotonic()
     while True:
         try:

@@ -1,6 +1,7 @@
 """Explicit human takeover. Signals owned workers before resolving the headset."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -136,6 +137,21 @@ def remove_leftover_files(s):
         if s.shell(f'if [ -e {path} ]; then echo PRESENT; fi',timeout=5).strip():raise RuntimeError('Removal was not confirmed: '+path)
         removed.append(path)
     return removed
+
+def remove_home_mode_file(s,own):
+    """The file that tells Home which control mode to be in, left by a session of any age or of another Manager folder: while it is
+    there no control mode starts. Only while this Take back holds the headset, so never under a running session; True when it went."""
+    import state_files
+    from home_widget import CONFIG
+    reservation=Path(getattr(s,'reservation',None) or STATE/'headset-reserva.json')
+    try:held=json.loads(reservation.read_text(encoding='utf-8-sig')).get('sessao')
+    except (OSError,ValueError,AttributeError):held=None
+    if held!=own or state_files.held_elsewhere(reservation.resolve().parents[2]) is not None:return False
+    test=f'if [ -e {CONFIG} ]; then echo PRESENT; fi'
+    if not (s.shell(test,timeout=5) or '').strip():return False
+    s.shell('rm','-f',CONFIG,timeout=5)
+    if (s.shell(test,timeout=5) or '').strip():raise RuntimeError('Removal was not confirmed: '+CONFIG)
+    return True
 
 def stop_orphan_controllers(s):
     """End controller helpers that a crashed session left running on the headset. They are our own shell processes
@@ -482,8 +498,31 @@ def finished(folder):
         return (folder/'result.json').exists()
     except (OSError,ValueError):return False
 
+TAKE_BACK_MOST = 900     # seconds: no Take back lasts this long; one that did not say its process is over by then
+
+
+def unreadable_reservation(state, wait=2.0):
+    """The lock file is there but holds no record: the PC lost power while Windows was writing it. A file that is being written now
+    is empty only for a moment, so it is read again for up to `wait` seconds."""
+    path = Path(state) / 'headset-reserva.json'
+    deadline = time.monotonic() + wait
+    while path.is_file():
+        try:
+            if isinstance(json.loads(path.read_text(encoding='utf-8-sig')), dict):
+                return False
+        except FileNotFoundError:
+            return False
+        except (OSError, ValueError):
+            pass
+        if time.monotonic() >= deadline:
+            return True
+        time.sleep(.1)
+    return False
+
+
 def dead_reserved_session(state):
-    """Return the reserved PDFM_MANAGER standalone session id only when its recorded session and owner processes are gone."""
+    """Return the reserved PDFM_MANAGER session id only when its recorded session and owner processes are gone. A Take back that was
+    cut short (its window closed, the PC restarted) leaves its own; one of an earlier version has no process number."""
     reservation = Path(state) / 'headset-reserva.json'
     if not reservation.is_file():
         return None
@@ -493,8 +532,14 @@ def dead_reserved_session(state):
         return None
     sid = data.get('sessao')
     pid, created = data.get('pid'), data.get('created_ticks')
+    if (data.get('projeto') == 'PDFM_MANAGER' and isinstance(sid, str) and pid is None and created is None
+            and re.fullmatch(r'reset-[0-9a-f]{32}', sid)):
+        try:
+            return sid if time.time() - reservation.stat().st_mtime > TAKE_BACK_MOST else None
+        except OSError:
+            return None
     if (data.get('projeto') != 'PDFM_MANAGER' or not isinstance(sid, str)
-            or not re.fullmatch(r'(?:standalone|wifi-pairing)-[0-9a-f]{32}', sid)   # a Wi-Fi pairing's own leftover too
+            or not re.fullmatch(r'(?:standalone|wifi-pairing|reset)-[0-9a-f]{32}', sid)   # a Wi-Fi pairing's own leftover too
             or type(pid) is not int or type(created) is not int):
         return None
     from parent_process import is_instance_alive
@@ -521,7 +566,7 @@ def leftover_warning(state):
     sentence the command line refuses to start a session with, or None. A lock whose session is alive is not this warning: the
     command line already says the headset is in use."""
     if (Path(state)/'headset-reserva.json').is_file():
-        return LEFTOVER_REFUSAL if dead_reserved_session(state) is not None else None
+        return LEFTOVER_REFUSAL if dead_reserved_session(state) is not None or unreadable_reservation(state) else None
     return LEFTOVER_REFUSAL if unconfirmed_sessions(state) else None
 
 
@@ -634,8 +679,15 @@ def main():
     output=inside(a.result_file,STATE);output.parent.mkdir(parents=True,exist_ok=True)
     reservation=STATE/'headset-reserva.json';own_reservation='reset-'+uuid.uuid4().hex
     def reserve_if_free():
+        record={'sessao':own_reservation,'projeto':'PDFM_MANAGER','inicio_utc':utc(),'o_que_vai_mudar':'Explicit human RESET: restore normal input and Home'}
         try:
-            with reservation.open('x',encoding='utf-8') as f:json.dump({'sessao':own_reservation,'projeto':'PDFM_MANAGER','inicio_utc':utc(),'o_que_vai_mudar':'Explicit human RESET: restore normal input and Home'},f)
+            # Which process this is, so that a Take back cut short is not taken for one that still runs.
+            from parent_process import current_creation_ticks
+            record.update(pid=os.getpid(),created_ticks=current_creation_ticks())
+        except OSError:pass
+        try:
+            with reservation.open('x',encoding='utf-8') as f:
+                json.dump(record,f);f.flush();os.fsync(f.fileno())
         except FileExistsError:pass
     def save():output.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')
     def finish_report():
@@ -644,6 +696,9 @@ def main():
         print(json.dumps(report,ensure_ascii=False))
         return 0 if report['success'] else 1
     try:
+        if unreadable_reservation(STATE):
+            reservation.unlink(missing_ok=True)
+            report['unreadable_reservation_cleared'] = True
         interrupted = a.recover_session or interrupted_session(STATE)
         if interrupted:
             report['interrupted_session'] = interrupted
@@ -774,6 +829,8 @@ def main():
             except Exception as e:report['errors'].append(str(e))
             try:report['leftover_files']=remove_leftover_files(s)
             except Exception as e:report['errors'].append('Leftover files: '+str(e))
+            try:report['home_mode_file_removed']=remove_home_mode_file(s,own_reservation)
+            except Exception as e:report['errors'].append('Home mode file: '+str(e))
         pending, sessions, mirror_pending = pending_receipts()
         report.update(owners_pending=pending, sessions_pending=sessions, mirror_pending=mirror_pending)
         if mirror and not report['mirror_pending']:

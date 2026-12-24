@@ -188,6 +188,6 @@ def tcp_connections():
                "Select-Object LocalPort,RemoteAddress,OwningProcess | ConvertTo-Json -Compress")
     ps = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
     result = subprocess.run([ps, '-NoProfile', '-Command', command],
-                            capture_output=True, text=True, creationflags=NO_WINDOW, timeout=30)
+                            capture_output=True, text=True, errors='replace', creationflags=NO_WINDOW, timeout=30)
     data = json.loads(result.stdout) if result.stdout.strip() else []
     return data if isinstance(data, list) else [data]

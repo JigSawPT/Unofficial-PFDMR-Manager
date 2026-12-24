@@ -64,7 +64,7 @@ def feature_state():
                "catch{$f=Get-CimInstance Win32_OptionalFeature -Filter \"Name='Containers-DisposableClientVM'\";"
                "switch($f.InstallState){1{'Enabled'}2{'Disabled'}3{'DisabledWithPayloadRemoved'}default{'Unknown'}}}")
     result = subprocess.run([_powershell_executable(), '-NoProfile', '-NonInteractive', '-Command', command],
-                            capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
+                            capture_output=True, text=True, errors='replace', timeout=30, creationflags=NO_WINDOW)
     return result.stdout.strip() if result.returncode == 0 else 'Unknown'
 
 

@@ -33,7 +33,9 @@ function Resolve-PortablePath([string]$Base, [string]$Relative) {
     while ($part.Length -ge $baseFull.Length) {
         if (Test-Path -LiteralPath $part) {
             $item = Get-Item -LiteralPath $part -Force
-            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            # Only a real link: OneDrive puts the same mark on every folder and file it keeps, and Documents and the Desktop
+            # are usually there.
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $item.LinkType -in 'Junction', 'SymbolicLink') {
                 throw ('Portable paths cannot cross a link: ' + $part)
             }
         }
@@ -246,7 +248,8 @@ function Get-PortableAdbReceipt($Base, $Item) {
     return [ordered]@{name=$Item.name; version=$Item.version; sha256=$Item.sha256; files=$files}
 }
 
-function Install-PortableArchive([string]$Base, $Item, [switch]$NoNetwork) {
+# $Previous: the receipt of the version of this component already in the folder; $Others: the receipts of the other components.
+function Install-PortableArchive([string]$Base, $Item, [switch]$NoNetwork, $Previous, $Others) {
     # A component taken from another component's archive names that archive's cache file, so it is downloaded once.
     $cacheName = if ($Item.cache_name) { $Item.cache_name } else { $Item.name + '-' + $Item.version }
     $cache = Resolve-PortablePath $Base ('.tools/portable-cache/' + $cacheName + '.zip')
@@ -278,25 +281,38 @@ function Install-PortableArchive([string]$Base, $Item, [switch]$NoNetwork) {
         Expand-PortableArchive $cache $stage $Item
         $destination = Resolve-PortablePath $Base $Item.destination
         $files = @()
+        # A new version of the Manager can bring a new version of a component. Files that are still as the Manager put them
+        # give way to the new ones; anything else in the way is not lost, it is kept in .tools/portable-kept.
+        $ours = @{}
+        foreach ($file in @($Previous.files)) { if ($file) { $ours[$file.path] = $file.sha256 } }
+        $aside = @()
         foreach ($file in Get-ChildItem -LiteralPath $stage -File -Recurse) {
             $relative = $file.FullName.Substring($stage.Length + 1).Replace('\', '/')
             $target = Resolve-PortablePath $destination $relative
             $hash = Get-PortableHash $file.FullName
-            # Never replace an existing different file, including a running tool.
-            if ((Test-Path -LiteralPath $target) -and
-                (-not (Test-Path -LiteralPath $target -PathType Leaf) -or (Get-PortableHash $target) -ne $hash)) {
-                throw ('Existing file differs; use a new application folder: ' + $target)
+            $path = $Item.destination + '/' + $relative
+            if (Test-Path -LiteralPath $target) {
+                if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+                    throw ('A folder is where a file has to be; use a new application folder: ' + $target)
+                }
+                $found = Get-PortableHash $target
+                if ($found -ne $hash) { $aside += [pscustomobject]@{path=$path; ours=($ours[$path] -eq $found)} }
             }
-            $files += [ordered]@{path=($Item.destination + '/' + $relative); bytes=$file.Length; sha256=$hash}
+            $files += [ordered]@{path=$path; bytes=$file.Length; sha256=$hash}
         }
-        # All collisions are checked before writing any installed file.
-        foreach ($file in $files) {
-            $target = Resolve-PortablePath $Base $file.path
-            if (Test-Path -LiteralPath $target) { continue }
-            $relative = $file.path.Substring($Item.destination.Length + 1)
-            $null = New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($target))
-            [IO.File]::Move((Resolve-PortablePath $stage $relative), $target)
+        # What the older version had and the new one does not. A file of another component stays.
+        $wanted = @{}
+        foreach ($file in $files) { $wanted[$file.path] = $true }
+        foreach ($receipt in @($Others)) { foreach ($file in @($receipt.files)) { if ($file) { $wanted[$file.path] = $true } } }
+        foreach ($path in @($ours.Keys)) {
+            if ($wanted.ContainsKey($path)) { continue }
+            $target = Resolve-PortablePath $Base $path
+            if ((Test-Path -LiteralPath $target -PathType Leaf) -and (Get-PortableHash $target) -eq $ours[$path]) {
+                $aside += [pscustomobject]@{path=$path; ours=$true}
+            }
         }
+        # Everything is checked before the first installed file is written; a failure puts back what was there.
+        Move-PortableFiles $Base $stage $Item $files $aside
         return [ordered]@{name=$Item.name; version=$Item.version; sha256=$Item.sha256; files=$files}
     } finally {
         $checkedStage = Resolve-PortablePath $Base $stageRelative
@@ -305,6 +321,71 @@ function Install-PortableArchive([string]$Base, $Item, [switch]$NoNetwork) {
         # .tools/portable-stage behind, empty. A preparation running beside this one keeps its own folder in it, and then it stays.
         $stageFolder = Resolve-PortablePath $Base '.tools/portable-stage'
         try { if (Test-Path -LiteralPath $stageFolder -PathType Container) { [IO.Directory]::Delete($stageFolder) } } catch [IO.IOException] { }
+    }
+}
+
+function Move-PortableFiles([string]$Base, [string]$Stage, $Item, $Files, $Aside) {
+    $id = [Guid]::NewGuid().ToString('N').Substring(0, 12)
+    $old = '.tools/portable-old/' + $id
+    $kept = '.tools/portable-kept/' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $id
+    $moved = @()
+    $placed = @()
+    $list = @()
+    try {
+        foreach ($entry in $Aside) {
+            # Renamed inside the same folder, which Windows allows even for a program that is running.
+            $folder = if ($entry.ours) { $old } else { $kept }
+            $from = Resolve-PortablePath $Base $entry.path
+            $name = '{0:d4}-{1}' -f $moved.Count, [IO.Path]::GetFileName($from)
+            $null = New-Item -ItemType Directory -Force -Path (Resolve-PortablePath $Base $folder)
+            $to = Resolve-PortablePath $Base ($folder + '/' + $name)
+            [IO.File]::Move($from, $to)
+            $moved += [pscustomobject]@{from=$from; to=$to}
+            if (-not $entry.ours) { $list += ($name + '  ' + $entry.path) }
+        }
+        foreach ($file in $Files) {
+            $target = Resolve-PortablePath $Base $file.path
+            if (Test-Path -LiteralPath $target) { continue }
+            $relative = $file.path.Substring($Item.destination.Length + 1)
+            $null = New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($target))
+            [IO.File]::Move((Resolve-PortablePath $Stage $relative), $target)
+            $placed += $target
+        }
+        if ($list) { [IO.File]::WriteAllLines((Resolve-PortablePath $Base ($kept + '/where-they-were.txt')), [string[]]$list) }
+    } catch {
+        foreach ($target in $placed) { [IO.File]::Delete($target) }
+        foreach ($entry in $moved) { [IO.File]::Move($entry.to, $entry.from) }
+        Remove-PortableEmptyFolders $Base @($old, $kept)
+        throw
+    }
+    $left = @($moved | ForEach-Object { [IO.Path]::GetDirectoryName($_.from).Substring([IO.Path]::GetFullPath($Base).TrimEnd('\', '/').Length + 1) } | Sort-Object -Unique)
+    Remove-PortableOld $Base
+    Remove-PortableEmptyFolders $Base $left
+}
+
+# The files an update replaced. One that is still running cannot be deleted yet: it goes at the next preparation.
+function Remove-PortableOld([string]$Base) {
+    $folder = Resolve-PortablePath $Base '.tools/portable-old'
+    if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return }
+    foreach ($file in @(Get-ChildItem -LiteralPath $folder -File -Recurse)) {
+        try { $file.IsReadOnly = $false; $file.Delete() } catch [IO.IOException] { } catch [UnauthorizedAccessException] { }
+    }
+    Remove-PortableEmptyFolders $Base @(Get-ChildItem -LiteralPath $folder -Directory | ForEach-Object { '.tools/portable-old/' + $_.Name })
+}
+
+# Each folder and those above it, up to .tools, while they are empty.
+function Remove-PortableEmptyFolders([string]$Base, $Folders) {
+    $stop = Resolve-PortablePath $Base '.tools'
+    foreach ($relative in @($Folders)) {
+        if (-not $relative) { continue }
+        $folder = Resolve-PortablePath $Base $relative
+        while ($folder.Length -gt $stop.Length -and $folder.StartsWith($stop, [StringComparison]::OrdinalIgnoreCase)) {
+            if (Test-Path -LiteralPath $folder -PathType Container) {
+                if (@([IO.Directory]::GetFileSystemEntries($folder)).Count) { break }
+                try { [IO.Directory]::Delete($folder) } catch [IO.IOException] { break }
+            }
+            $folder = [IO.Path]::GetDirectoryName($folder)
+        }
     }
 }
 
@@ -687,12 +768,15 @@ function Initialize-PortableRuntime([string]$Base, [switch]$NoNetwork) {
     $manifest = Get-Content -LiteralPath (Join-Path $Base '.tools/portable-runtime.json') -Raw | ConvertFrom-Json
     Assert-PortableManifest $manifest $Base
     $statePath = Resolve-PortablePath $Base '.tools/portable-runtime-state.json'
-    $state = [ordered]@{schema=1; archives=@()}
+    $state = [ordered]@{schema=1; archives=@(); replaced=@()}
     if (Test-Path -LiteralPath $statePath) {
         $old = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         if ($old.schema -ne 1) { throw 'Unsupported installed runtime receipt.' }
         $state.archives = @($old.archives)
+        # Older versions still in the folder whose new one was not downloaded because the person worked offline.
+        $state.replaced = @($old.replaced | Where-Object { $_ })
     }
+    Remove-PortableOld $Base
     $done = 0
     $skipped = @()
     # A first-use download can fail and offer Work offline. Have every required tool ready by then.
@@ -706,13 +790,17 @@ function Initialize-PortableRuntime([string]$Base, [switch]$NoNetwork) {
                 # Working offline: the Manager opens without this component; the features that need it say so and offer the download.
                 $skipped += $item.name
                 $state.archives = @($state.archives | Where-Object { $_.name -ne $item.name })
+                if ($previous) { $state.replaced = @($state.replaced | Where-Object { $_.name -ne $item.name }) + @($previous) }
                 Save-PortableState $Base $state
                 $done++
                 Write-PortableProgress 'skipped' $item.name $done $manifest.archives.Count
                 continue
             }
-            $receipt = Install-PortableArchive $Base $item -NoNetwork:$NoNetwork
-            $state.archives = @($state.archives | Where-Object { $_.name -ne $item.name }) + @($receipt)
+            if (-not $previous) { $previous = @($state.replaced | Where-Object { $_.name -eq $item.name }) | Select-Object -First 1 }
+            $others = @($state.archives | Where-Object { $_.name -ne $item.name })
+            $receipt = Install-PortableArchive $Base $item -NoNetwork:$NoNetwork -Previous $previous -Others $others
+            $state.archives = $others + @($receipt)
+            $state.replaced = @($state.replaced | Where-Object { $_.name -ne $item.name })
             Save-PortableState $Base $state
         }
         $done++

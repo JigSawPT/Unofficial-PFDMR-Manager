@@ -828,7 +828,7 @@ TOOK_OVER_NOTE=('A controller was switched on, so the virtual controllers stoppe
 def ended_note(session):
     """The sentence for a session that ended by itself and cleanly, or None."""
     report=getattr(session,'report',None) or {}
-    return TOOK_OVER_NOTE if report.get('physical_controller_took_over') else None
+    return TOOK_OVER_NOTE if report.get('physical_controller_took_over') else report.get('battery_ended_it') or None
 # The session's request to switch the physical controllers off, shown on the notice over the image.
 SWITCH_OFF_NOTICE=('Switch your controllers off','Hold the Menu button on each for a few seconds')
 def switch_off_status(text):
@@ -1175,7 +1175,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 # session and must stay open so the user can click Retry after recovery completes.
                 interrupted=reset_control.interrupted_session(state_dir)
                 if interrupted:cmd+=['--recover-session',interrupted]
-                proc=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=90,
+                proc=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=300,
                                     creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 reply={}
                 lines=[line.strip() for line in (proc.stdout or '').splitlines() if line.strip()]

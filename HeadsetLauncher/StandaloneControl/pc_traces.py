@@ -120,7 +120,7 @@ def powershell(script, timeout=60):
     """Run PowerShell without a window; returns (exit code, what it printed)."""
     result = subprocess.run([powershell_exe(), '-NoProfile', '-NonInteractive', '-EncodedCommand',
                              _encoded('$ProgressPreference = "SilentlyContinue"; ' + script)],
-                            capture_output=True, text=True, timeout=timeout, creationflags=NO_WINDOW)
+                            capture_output=True, text=True, errors='replace', timeout=timeout, creationflags=NO_WINDOW)
     return result.returncode, (result.stdout or '').strip() or (result.stderr or '')
 
 

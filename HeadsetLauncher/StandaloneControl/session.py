@@ -129,6 +129,9 @@ def write_reservation(path, record, refused='The headset is in use by another se
     try:
         with path.open('x', encoding='utf-8') as stream:
             json.dump(payload, stream)
+            # On the disk before anything changes: a PC that loses power left an empty lock that nobody could clear.
+            stream.flush()
+            os.fsync(stream.fileno())
     except FileExistsError:
         if state_files.is_read_only_reservation_file(path):
             moved = path.with_name(f'.pfdm-ro-{os.getpid()}-{uuid.uuid4().hex}.tmp')
@@ -536,7 +539,7 @@ class Session:
             jdk = load_tool_manifest(ROOT, '.tools/cpu-lease/toolchain.json')
             self.status('Connecting controls')
             loaded = subprocess.run([jdk['java'], '--add-modules', 'jdk.jdi', '-cp', str(HERE / 'build'),
-                                     'LoadAgent', library, self.port], capture_output=True, text=True,
+                                     'LoadAgent', library, self.port], capture_output=True, text=True, errors='replace',
                                     timeout=35, creationflags=NO_WINDOW)
             self.report['debugger'] = {'code': loaded.returncode, 'stdout': loaded.stdout, 'stderr': loaded.stderr}
             if loaded.returncode or 'LOADED ' not in loaded.stdout or 'DISPOSED ' not in loaded.stdout:
@@ -953,9 +956,13 @@ class Session:
             attempt('owner stop', self._request_owner_stop)
             attempt('owner wait', lambda: self.owner.wait(timeout=self.owner_wait_seconds))
             result = self._json(self.output / 'owner/result.json')
-            self.report['owner_restored'] = bool(result and self.owner.returncode == 0 and not result.get('cleanup_errors') and not result.get('release_timeout') and
+            # Its own record says whether everything went back. Its exit code does not: a stop on a low battery ends with an error
+            # after putting everything back.
+            self.report['owner_restored'] = bool(result and self.owner.returncode is not None and not result.get('cleanup_errors') and not result.get('release_timeout') and
                                                  all(result.get(k) is True for k in ('tracking_restored', 'sensor_restored', 'physical_off_restored_if_required')))
-            if not self.report['owner_restored']:
+            if result is None and self.producer is None and self.owner.returncode not in (None, 0) and not (self.output / 'owner/ready.json').exists():
+                self.report['owner_refused'] = True        # it changed nothing, and the start already says why
+            elif not self.report['owner_restored']:
                 errors.append('Owner restoration is unconfirmed; inspect owner/result.json.')
         hook = getattr(self, '_after_owner_restore', None)
         if hook and same:

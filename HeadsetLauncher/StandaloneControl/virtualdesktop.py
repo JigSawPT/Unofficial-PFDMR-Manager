@@ -79,7 +79,7 @@ def stop_streamer(item):
         "if(-not $exited){ Stop-Process -Id $p.Id -Force; if(-not $p.WaitForExit(10000)){exit 3}; $path='kill' }; "
         "Write-Output $path")
     ps = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-    result = subprocess.run([ps, '-NoProfile', '-Command', command], capture_output=True, text=True,
+    result = subprocess.run([ps, '-NoProfile', '-Command', command], capture_output=True, text=True, errors='replace',
                             creationflags=NO_WINDOW, timeout=30)
     if result.returncode:
         raise RuntimeError('The Virtual Desktop Streamer started by this connection did not close.')

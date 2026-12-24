@@ -126,7 +126,7 @@ def vrserver_start_time(pid):
     ps = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
     result = subprocess.run([ps, '-NoProfile', '-Command',
                              '(Get-Process -Id ' + str(int(pid)) + ').StartTime.ToUniversalTime().ToFileTimeUtc()'],
-                            capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
+                            capture_output=True, text=True, errors='replace', timeout=30, creationflags=NO_WINDOW)
     return int(result.stdout.strip())
 
 
@@ -218,7 +218,7 @@ class EmulatedControllers:
 
     def _vrpathreg(self, verb, path):
         result = self.run([str(self.steamvr / 'bin/win64/vrpathreg.exe'), verb, str(path)],
-                          capture_output=True, text=True, timeout=20, creationflags=NO_WINDOW)
+                          capture_output=True, text=True, errors='replace', timeout=20, creationflags=NO_WINDOW)
         if result.returncode:
             raise RuntimeError('SteamVR could not ' + ('register' if verb == 'adddriver' else 'unregister') +
                                ' the controller driver: ' + (result.stderr or result.stdout or '').strip())
@@ -339,7 +339,7 @@ class EmulatedControllers:
                      '--expected-vrserver-pid', str(int(vrserver_pid)), '--expected-vrserver-created-filetime', str(created),
                      '--duration-seconds', str(int(seconds)), '--command-file', str(self.command_file),
                      '--stop-file', str(self.stop_file)],
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=NO_WINDOW)
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', creationflags=NO_WINDOW)
                 for line in self.process.stdout:
                     self.log.write(line)
                     self._status_line(line)

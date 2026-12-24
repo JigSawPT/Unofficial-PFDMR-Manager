@@ -67,7 +67,7 @@ def close_pinned_game(pin, run=subprocess.run):
                "if(" + same + "){$p.Kill();$exited=$p.WaitForExit(5000)}else{$exited=$true}};"
                "@{state='closed by request';closed=[bool]$exited}|ConvertTo-Json -Compress")
     ps = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-    result = run([ps, '-NoProfile', '-Command', command], capture_output=True, text=True, timeout=40,
+    result = run([ps, '-NoProfile', '-Command', command], capture_output=True, text=True, errors='replace', timeout=40,
                  creationflags=NO_WINDOW)
     if result.returncode:
         raise RuntimeError('Could not confirm that the game closed: ' + (result.stderr or '').strip())

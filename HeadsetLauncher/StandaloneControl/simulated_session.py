@@ -1299,6 +1299,9 @@ class SimulatedSession(DeovrSession):
             except Exception as exc:
                 self.report.setdefault('view_request_errors', []).append(str(exc))
             if self.owner is not None and self.owner.poll() is not None:
+                because = self._owner_stop_reason()
+                if because.startswith('The headset battery'):
+                    self.report['battery_ended_it'] = because       # the window says this, not that something failed
                 self.changed('unavailable', 'The headset owner ended; restoring the headset.')
                 self.changed('ended', self.close())
                 return

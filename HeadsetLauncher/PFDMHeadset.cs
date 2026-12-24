@@ -164,6 +164,9 @@ namespace PFDMHeadset
                 if (!ownsMutex)
                 {
                     if(testInput){Console.Error.WriteLine("Unofficial PFDMR Manager is already open; test launch refused without a dialog.");return 1;}
+                    // Another copy, such as the version before an update: without this it opened instead, and nothing said so.
+                    string other = OtherCopy(Environment.ProcessPath, RunningCopies());
+                    if (other != null) MessageBox.Show(OtherCopyText(other), "PFDM Manager", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     // The running Manager may be in the notification area: ask it to show its windows.
                     TaskbarIdentity.AskRunningManagerToShow(Path.Combine(appFolder, "state"));
                     return 0;
@@ -184,6 +187,39 @@ namespace PFDMHeadset
                 singleton.ReleaseMutex();
             }
             return 0;
+        }
+
+        // The folder of the Manager that is open, when it is not this one. Null: it is this one, or it cannot be told.
+        internal static string OtherCopy(string mine, IEnumerable<string> running)
+        {
+            string other = null;
+            foreach (string path in running)
+            {
+                if (String.IsNullOrEmpty(path) || String.Equals(path, mine, StringComparison.OrdinalIgnoreCase)) return null;
+                other = Path.GetDirectoryName(Path.GetDirectoryName(path)) ?? path;
+            }
+            return other;
+        }
+
+        internal static string OtherCopyText(string folder)
+        {
+            return "Another PFDM Manager is already open, from this folder:\n" + folder +
+                "\n\nIt shows now. To use the one you just opened, close that one first (Manager \u2192 Exit Manager), then open this one again.";
+        }
+
+        private static List<string> RunningCopies()
+        {
+            List<string> found = new List<string>();
+            using (Process me = Process.GetCurrentProcess())
+                foreach (Process process in Process.GetProcessesByName(me.ProcessName))
+                    using (process)
+                    {
+                        if (process.Id == me.Id || process.SessionId != me.SessionId) continue;
+                        try { found.Add(process.MainModule.FileName); }
+                        catch (System.ComponentModel.Win32Exception) { found.Add(null); }
+                        catch (InvalidOperationException) { }
+                    }
+            return found;
         }
 
         private static int SelfCheck(string folder)
@@ -2865,14 +2901,20 @@ namespace PFDMHeadset
                 string lockFile = Path.Combine(stateFolder, "headset-reserva.json");
                 if (!File.Exists(lockFile)) return false;
                 JavaScriptSerializer serializer = new JavaScriptSerializer();
-                Dictionary<string, object> data = serializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(lockFile, Encoding.UTF8));
-                if (data == null) return false;
+                TimeSpan age = DateTime.UtcNow - File.GetLastWriteTimeUtc(lockFile);
+                Dictionary<string, object> data = null;
+                try { data = serializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(lockFile, Encoding.UTF8)); }
+                catch (ArgumentException) { } catch (InvalidOperationException) { }
+                // No record in it: the PC lost power while Windows was writing it (reset_control.unreadable_reservation).
+                if (data == null) return age > TimeSpan.FromMinutes(1);
                 object projObj, sidObj;
                 if (!data.TryGetValue("projeto", out projObj) || !"PDFM_MANAGER".Equals(projObj)) return false;
                 if (!data.TryGetValue("sessao", out sidObj) || !(sidObj is string)) return false;
                 string sid = (string)sidObj;
                 // A Wi-Fi pairing's own leftover counts too: reset_control.dead_reserved_session.
-                if (!System.Text.RegularExpressions.Regex.IsMatch(sid, @"\A(?:standalone|wifi-pairing)-[0-9a-f]{32}\z")) return false;
+                if (!System.Text.RegularExpressions.Regex.IsMatch(sid, @"\A(?:standalone|wifi-pairing|reset)-[0-9a-f]{32}\z")) return false;
+                // So does a Take back that was cut short; an earlier version did not say which process it was.
+                if (sid.StartsWith("reset-", StringComparison.Ordinal) && !data.ContainsKey("pid") && !data.ContainsKey("created_ticks")) return age > TimeSpan.FromMinutes(15);
                 long pidLong, createdTicks;
                 if (!TryGetInt64(data, "pid", out pidLong) || !TryGetInt64(data, "created_ticks", out createdTicks)) return false;
                 if (pidLong <= 0 || pidLong > int.MaxValue || createdTicks <= 0) return false;

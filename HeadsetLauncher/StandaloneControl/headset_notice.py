@@ -2,8 +2,8 @@
 
 The Manager says five things inside the headset: «Connecting to the PC…» and «Could not connect»
 (steamlink.py), «Steam Link was closed… Open it again» and «The Manager cannot watch Steam Link right now» (steamlink_guard.py)
-and «The session was stopped from the PC» (Mouse/owner.py). Besides these, only the battery warnings at 40 % and 25 % on a
-computer's USB port (Mouse/owner.py): safety messages. Nothing else is sent: a new
+and «The session was stopped from the PC» (Mouse/owner.py). Besides these, only the battery warnings (Mouse/owner.py): at
+40 % and 25 % on a computer's USB port, and at 45 % on battery alone, before the session stops at 40 %. Nothing else is sent: a new
 message is added only on purpose.
 
 A short message is a banner at the top of the Home with a title and a line of text; it closes by itself after about
@@ -40,10 +40,17 @@ def tell(device, text):
         return None
 
 
-def battery_message(level, source, said, goes_on=False):
-    """(threshold, text) due now on a computer's USB port, or None. `said` holds the thresholds already said; goes_on: the
-    battery does not end this session (PC VR)."""
-    if source != 'pc' or level is None or level < 0:
+def battery_message(level, source, said, goes_on=False, brief=False):
+    """(threshold, text) due now, or None: on a computer's USB port, and on battery alone (source None) before the session
+    stops. `said` holds the thresholds already said; goes_on: the battery does not end this session (PC VR); brief: a power
+    mode or the warm-up, which end by themselves in moments."""
+    if level is None or level < 0:
+        return None
+    if source is None:
+        if 40 <= level <= 45 and 45 not in said and not goes_on and not brief:
+            return 45, 'Battery at ' + str(level) + ' %. The session stops at 40 %.'
+        return None
+    if source != 'pc':
         return None
     if level < 25 and 25 not in said:
         return 25, 'Battery at ' + str(level) + ' %. ' + ('' if goes_on else 'The session stops now. ') + 'Put the headset on its charger.'

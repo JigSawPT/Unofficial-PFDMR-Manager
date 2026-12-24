@@ -262,6 +262,9 @@ def restore_home_rate(device, baseline, folder, settle_seconds=30):
     if unmeasured:
         if before in ('72', '80', '90') and current == (float(before), initial[1]):
             return
+        # A rate nobody ever chose has no preference to compare with: still unchosen, with Home at the rate the panel had.
+        if before == 'null' and device.setting('system', FREQUENCY) == 'null' and initial[1] and current == (initial[1], initial[1]):
+            return
         raise RuntimeError('The original effective Home refresh rate was not measured during the session, and Home now runs at '
                            + repr(current) + ' Hz instead of its saved preference.')
     if current == initial:

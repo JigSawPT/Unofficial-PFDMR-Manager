@@ -59,7 +59,7 @@ def write_view_copy(source, transform, *, ffmpeg=FFMPEG, run=subprocess.run, can
     try:
         if run is subprocess.run and cancel_event is not None:
             proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                                    text=True, creationflags=flags)
+                                    text=True, errors='replace', creationflags=flags)
             deadline = time.monotonic() + 120
             try:
                 while True:
@@ -98,7 +98,7 @@ def write_view_copy(source, transform, *, ffmpeg=FFMPEG, run=subprocess.run, can
             if rc != 0 or not partial.is_file():
                 raise RuntimeError('The arranged copy could not be made: ' + (stderr_text or '').strip()[:200])
         else:
-            result = run(cmd, capture_output=True, text=True, timeout=120, creationflags=flags)
+            result = run(cmd, capture_output=True, text=True, errors='replace', timeout=120, creationflags=flags)
             if result.returncode != 0 or not partial.is_file():
                 raise RuntimeError('The arranged copy could not be made: ' + (result.stderr or '').strip()[:200])
         partial.replace(target)

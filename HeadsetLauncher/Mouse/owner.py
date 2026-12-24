@@ -492,9 +492,9 @@ def running_battery(control, snapshot, pcvr):
         return True
 
 
-def say_battery(device, control, snapshot, report, goes_on=False):
+def say_battery(device, control, snapshot, report, goes_on=False, brief=False):
     """On a computer's USB port, tell the person in the headset at 40 % and when the session stops at 25 % (in PC VR it
-    goes on: goes_on). Safety messages: always shown, even when the headset's messages are reduced to five."""
+    goes on: goes_on). On battery alone, once at 45 %, before the session stops at 40 %. Safety messages: always shown, even when the headset's messages are reduced to five."""
     try:
         path = str(ROOT / 'HeadsetLauncher/StandaloneControl')
         if path not in sys.path:
@@ -502,7 +502,7 @@ def say_battery(device, control, snapshot, report, goes_on=False):
         import headset_notice
         said = {int(k) for k in report.setdefault('battery_messages', {})}
         level = snapshot.get('level')
-        due = headset_notice.battery_message(level, control.power_source(snapshot), said, goes_on=goes_on)
+        due = headset_notice.battery_message(level, control.power_source(snapshot), said, goes_on=goes_on, brief=brief)
         if due:
             # Recorded before showing, so a failed request is not repeated every few seconds.
             report['battery_messages'][str(due[0])] = {'level': level, 'text': due[1]}
@@ -951,7 +951,7 @@ def _run_owned(a,c,h,mutex,parent,operation=None):
                 if not layer:   # the layer has no battery guard: the caller's own rules decide
                     snapshot['falling_on_charger'] = charge_trend.observe(
                         snapshot, (getattr(d, 'expected_serial', None), d.expected_boot), time.time())
-                    say_battery(d, c, snapshot, report, goes_on=pcvr)
+                    say_battery(d, c, snapshot, report, goes_on=pcvr, brief=getattr(a, 'no_runtime_dump', False))
                     if running_battery(c, snapshot, pcvr):
                         report.setdefault('pcvr_battery_low', {'utc': h.utc(), 'percent': snapshot['level']})
                         battery_low.set()

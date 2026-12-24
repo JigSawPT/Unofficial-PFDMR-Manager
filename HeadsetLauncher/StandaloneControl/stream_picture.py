@@ -85,7 +85,7 @@ def steamvr_running():
     result = subprocess.run([ps, '-NoProfile', '-NonInteractive', '-Command',
                              '@(Get-CimInstance Win32_Process | Where-Object { $_.Name -in @(' + names + ') } | '
                              'ForEach-Object { $_.Name }) -join ","'],
-                            capture_output=True, text=True, timeout=30, creationflags=NO_WINDOW)
+                            capture_output=True, text=True, errors='replace', timeout=30, creationflags=NO_WINDOW)
     if result.returncode:
         raise RuntimeError('Could not read whether SteamVR is running.')
     return [name for name in result.stdout.strip().split(',') if name]

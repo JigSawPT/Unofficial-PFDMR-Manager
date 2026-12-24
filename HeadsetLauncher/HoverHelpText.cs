@@ -146,8 +146,8 @@ namespace PFDMHeadset
             t["Pause Dream Box discovery during sessions"] = "Experimental. Usually unnecessary with low latency enabled. Try it to compare streaming on your own network. Box pairing and casting may be unavailable until the session ends.";
             t["Low latency in control and PC VR sessions"] = "Keeps Wi-Fi awake from the start of a control or PC VR session until it ends. This can prevent brief network stalls while the streaming client connects.";
             t["Low latency whenever the Manager is open"] = "Keeps the headset's Wi-Fi awake for as long as this program is open and the headset is reachable. It goes back to normal when you close the program.";
-            t["advCpu"] = "The highest speed the headset's processor may use. Lower values save battery and heat and can lower the frame rate.";
-            t["advGpu"] = "The highest speed the headset's graphics chip may use. Lower values save battery and heat and can lower the frame rate.";
+            t["advCpu"] = "The highest speed the headset's processor may use, never above its own maximum. Lower values save battery and heat and can lower the frame rate.";
+            t["advGpu"] = "The highest speed the headset's graphics chip may use, never above its own maximum. Lower values save battery and heat and can lower the frame rate.";
             t["advCpuLevel"] = "The processor performance level Home asks the headset for: 0 is the lowest, 4 the highest.";
             t["advGpuLevel"] = "The graphics performance level Home asks the headset for: 0 is the lowest, 5 the highest.";
             t["advScale"] = "How large Home draws its picture for each eye, as a percentage of the normal size. Smaller is lighter for the headset and less sharp.";

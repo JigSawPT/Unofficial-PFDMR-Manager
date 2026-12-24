@@ -144,7 +144,7 @@ def pc_processes(names):
     try:
         ps = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
         result = subprocess.run([ps, '-NoProfile', '-Command', command],
-                                capture_output=True, text=True, creationflags=NO_WINDOW, timeout=30)
+                                capture_output=True, text=True, errors='replace', creationflags=NO_WINDOW, timeout=30)
     except (subprocess.TimeoutExpired, OSError):
         # A PC so busy that Windows does not answer within 30 s, or no PowerShell: the window says it in words. Left alone, the
         # error carried the whole PowerShell command line into "PC VR was not started. ...".
