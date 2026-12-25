@@ -15,7 +15,8 @@ import java.nio.charset.StandardCharsets;
  */
 final class ReopenWatch implements Runnable {
     static final String FILE = "/data/local/tmp/pfdm-hub-reopen.conf";
-    static final long PAUSE_MS = 2000, GAME_PAUSE_MS = 3000;
+    static long PAUSE_MS = 2000, GAME_PAUSE_MS = 3000;      // a test shortens them
+    static final long JUST_ASKED_MS = 10000;
     /** When this app last asked the helper to open something (milliseconds of the helper's own clock), or 0 when it never did. */
     private static volatile long appOpenedAt;
 
@@ -33,7 +34,7 @@ final class ReopenWatch implements Runnable {
     }
 
     public void run() {
-        boolean wasOpen = false;
+        boolean wasOpen = false, seenOpen = false;     // open in two looks running; open in the last one
         String game = null;
         int homeReads = 0;
         long lookUntil = 0, gameSince = 0, lastRead = 0;
@@ -48,8 +49,11 @@ final class ReopenWatch implements Runnable {
                     homeReads = 0;
                     lookUntil = 0;
                 } else {
-                    if (wasOpen) {
-                        long now = System.nanoTime() / 1000000L;
+                    // One look alone is not the person's window: another app's touch can lift this process for a moment, and the app then
+                    // opened by itself after a game. A window that was open just long enough to start a game from it counts.
+                    long at = System.nanoTime() / 1000000L;
+                    if (wasOpen || (seenOpen && appOpenedAt != 0 && at - appOpenedAt < JUST_ASKED_MS)) {
+                        long now = at;
                         lookUntil = now + ReopenRules.lookMs(appOpenedAt == 0 ? -1 : now - appOpenedAt);
                     }
                     if (game == null && System.nanoTime() / 1000000L < lookUntil) {
@@ -78,7 +82,8 @@ final class ReopenWatch implements Runnable {
                         }
                     }
                 }
-                wasOpen = open;
+                wasOpen = open && seenOpen;
+                seenOpen = open;
             } catch (Throwable error) {
                 homeReads = 0;
             }

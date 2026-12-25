@@ -452,19 +452,17 @@ def condition(program, headset_ip, pc_ip=None, run=powershell):
         return {'blocked': None, 'reason': 'The firewall rules could not be read.'}
     blocks = [rule for rule in rules if rule.get('action') == 'Block' and covers(rule, headset_ip, pc_ip)]
     if blocks:
-        # A new allow cannot override an explicit block. A Public-only block can still leave
-        # room for the Manager's rule in another profile. Leave all third-party rules alone.
-        all_profiles = any(rule.get('profile') == 'Any' or
-                           {'Private', 'Domain', 'Public'} <= set(str(rule.get('profile')).replace(',', ' ').split())
-                           for rule in blocks)
-        return {'blocked': True, 'reason': 'A firewall rule blocks SteamVR.', 'block_rule': True,
-                'all_profiles_blocked': all_profiles}
+        # A new allow cannot override an explicit block, and `covers` already keeps only the ones that meet the headset's
+        # packets (Windows treats them as Public). Leave all third-party rules alone: the person is told which one it is.
+        return {'blocked': True, 'reason': 'A firewall rule blocks SteamVR.', 'block_rule': True}
     allowing = [rule.get('name') for rule in rules if rule.get('action') == 'Allow' and covers(rule, headset_ip, pc_ip)]
     if allowing:
         return {'blocked': False, 'reason': 'Allowed by ' + ', '.join(allowing)[:200]}
     return {'blocked': True, 'reason': 'No rule lets the headset reach SteamVR on UDP 10400 in every profile.'}
 
 
+BLOCK_TEXT = ('Windows Firewall blocks SteamVR (vrserver.exe), so Steam Link cannot connect. Delete its Block rule in Windows Defender '
+              'Firewall with Advanced Security, under Inbound Rules, then connect again.')
 ASK_TEXT = "Windows will ask once to let the headset's picture reach SteamVR on this PC."
 UPDATE_TEXT = "The headset or this PC has a new address: Windows will ask to let the picture through again."
 ASK_BOTH_TEXT = "Windows will ask once to let Steam Link connect and show its picture on this PC."
@@ -780,7 +778,7 @@ def ensure(program, headset_ip, pc_ip, status=None, run=powershell, asked_path=N
                 pass
             return {'state': 'updated' if answer == 'ok' else answer}
         found = condition(program, headset_ip, pc_ip, run)
-        if found.get('all_profiles_blocked'):
+        if found.get('block_rule'):
             if status:
                 status(found['reason'])
             return {'state': 'blocked', 'reason': found['reason']}
@@ -882,7 +880,7 @@ def _plan_udp_ensure(program, headset_ip, pc_ip, run, asked_path):
             return {'kind': 'udp', 'action': 'update', 'script': _apply_body(want), 'want': want,
                     'headset_ip': headset_ip, 'update_target': target, 'status': UPDATE_TEXT}
         found = condition(program, headset_ip, pc_ip, run)
-        if found.get('all_profiles_blocked'):
+        if found.get('block_rule'):
             return {'done': {'state': 'blocked', 'reason': found['reason']}, 'notice': found['reason']}
         if found['blocked'] is not True:
             _remember(headset_ip, asked_path)

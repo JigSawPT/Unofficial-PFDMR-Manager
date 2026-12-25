@@ -108,8 +108,10 @@ class RawMouse:
                                 device=int.from_bytes(raw[8:8+C.sizeof(C.c_void_p)],'little')
                                 dx,dy=self.motion_decoder.delta(device,flags,*struct.unpack_from('<ii',raw,header+12),self.user.GetSystemMetrics)
                                 if dx or dy:self.pending.put(('motion',(dx,dy)))
+                                # Buttons swapped in Windows for the left hand (metric 23): a real mouse reports the physical ones.
+                                swapped=buttons&15 and device and self.user.GetSystemMetrics(23)
                                 for mask,number,down in [(1,1,True),(2,1,False),(4,3,True),(8,3,False),(16,2,True),(32,2,False)]:
-                                    if buttons&mask:self.pending.put(('button',(number,down)))
+                                    if buttons&mask:self.pending.put(('button',(4-number if swapped and number!=2 else number,down)))
                                 if buttons&0x400:self.pending.put(('wheel',(C.c_short(value).value/120,)))
                 except Exception as exc:
                     self.pending.put(('error',(str(exc),)))

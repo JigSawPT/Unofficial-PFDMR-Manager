@@ -246,6 +246,8 @@ namespace Pfdm.PcvrCandidate {
     internal sealed class RecoveryGate {
         internal bool Required { get; private set; }
         internal void Demand() { Required=true; }
+        // Only after Take back said everything is back: this used to last until the Manager was restarted.
+        internal void Clear() { Required=false; }
         internal bool CanStart(bool recoveryMarker,bool activeMarker) { return !Required&&!recoveryMarker&&!activeMarker; }
     }
     internal static class Protocol {

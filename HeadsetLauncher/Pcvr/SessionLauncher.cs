@@ -436,7 +436,9 @@ namespace Pfdm.PcvrCandidate {
     if(reply==null||!reply.TryGetValue("success",out value)||!(value is bool)||!(bool)value)return "SteamVR could not be closed"+(reply!=null&&reply.TryGetValue("error",out value)?": "+Convert.ToString(value,CultureInfo.InvariantCulture):".");
     Dictionary<string,object> result=reply["result"] as Dictionary<string,object>;
     if(result!=null&&result.TryGetValue("closed",out value)&&value is bool&&(bool)value)return "SteamVR closed.";
-    return "SteamVR did not close. Close it from SteamVR's own menu.";
+    System.Collections.IEnumerable left=result!=null&&result.TryGetValue("left",out value)?value as System.Collections.IEnumerable:null;
+    bool any=false,window=false;if(left!=null&&!(left is string))foreach(object name in left){any=true;window|=String.Equals(Convert.ToString(name,CultureInfo.InvariantCulture),"vrmonitor.exe",StringComparison.OrdinalIgnoreCase);}
+    return any&&!window?"SteamVR is stuck without its window. End vrserver.exe in Task Manager, then press Connect again.":"SteamVR did not close. Close it from SteamVR's own menu.";
    }catch(Exception){return "SteamVR did not confirm that it closed.";}
   }
   internal string ConnectionStopFile { get { return linkStop; } }

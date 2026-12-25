@@ -938,7 +938,7 @@ class SteamLinkConnection:
         self._save()
         if not connected:
             self._notice(self.failed_notice)
-            raise RuntimeError(self.report['attempts'][-1]['result'])
+            raise RuntimeError(self.report['attempts'][-1]['result'] + self._firewall_block())
         steamvr = self.controllers or self.starts_steamvr
         if steamvr:
             server = self._vr_server_for_controllers()
@@ -962,6 +962,25 @@ class SteamLinkConnection:
         self._start_keeper()
         self.stop_requested = None
         return self
+
+    def _firewall_block(self):
+        """After a failed connection: the sentence about a Windows rule that blocks SteamVR, or ''. Read only then, as it can take a
+        minute; also with the Manager's own rule in place, because a block wins over it."""
+        if self.package != PACKAGE:
+            return ''
+        try:
+            import udp_rule
+            program = udp_rule.vrserver_path()
+            headset_ip = udp_rule.headset_address(self.s.shell, getattr(self.s, 'endpoint', None))
+            if not program or not headset_ip:
+                return ''
+            run = udp_rule.cancellable_powershell(self.stop_requested) if self.stop_requested else udp_rule.powershell
+            found = udp_rule.condition(program, headset_ip, udp_rule.pc_address(headset_ip, run=run), run=run)
+            self.report['firewall_after_failure'] = found
+            return ' ' + udp_rule.BLOCK_TEXT if found.get('block_rule') else ''
+        except Exception as error:
+            self.report['firewall_after_failure'] = {'error': str(error)[:200]}
+            return ''
 
     def _start_keeper(self, rendered=True, strict=False):
         """The same keeper as the Manager's Steam Link guard (steamlink_guard.Keeper), for this connection's own
@@ -1599,6 +1618,34 @@ def put_back_sharper_picture(picture_factory=None):
         return {'error': str(error)[:300]}
 
 
+class LastAnswer:
+    """The last answer to a slow yes-or-no question, which is asked again in its own thread at most every `every` seconds."""
+    def __init__(self, ask, every=.5):
+        self.ask, self.every = ask, every
+        self.answer, self.asked, self.thread, self.finished = True, None, None, False
+
+    def _once(self):
+        try:
+            self.answer = bool(self.ask())
+        except Exception:
+            pass        # no answer this time: the last one stays
+
+    def __call__(self):
+        now = time.monotonic()
+        idle = self.thread is None or not self.thread.is_alive()
+        if self.answer and idle and not self.finished and (self.asked is None or now - self.asked >= self.every):
+            self.asked = now
+            self.thread = threading.Thread(target=self._once, daemon=True)
+            self.thread.start()
+        return self.answer
+
+    def finish(self, seconds=30):
+        """No more questions, and the one under way is over: what follows gives back what it may be using."""
+        self.finished = True
+        if self.thread is not None:
+            self.thread.join(seconds)
+
+
 def main(connection_class=SteamLinkConnection, backend='steamlink'):
     name = connection_class.name
     parser = argparse.ArgumentParser()
@@ -1733,6 +1780,10 @@ def main(connection_class=SteamLinkConnection, backend='steamlink'):
             keep_going = lambda: (not stopping() and connection.owner.poll() is None
                                   and getattr(connection, 'app_alive', lambda: True)())
             if controllers:
+                # The controllers' window asks twice a second and draws in the same thread: a slow answer stopped the controllers.
+                alive = LastAnswer(getattr(connection, 'app_alive', lambda: True))
+                trial.callback(alive.finish)
+                keep_going = lambda: not stopping() and connection.owner.poll() is None and alive()
                 from pcvr_pad import run_pad
                 from pcvr_headset_simulator import press_connection_menu
                 from steamvr_restart import SteamVrRestart
@@ -1745,6 +1796,8 @@ def main(connection_class=SteamLinkConnection, backend='steamlink'):
                         if backend == 'virtualdesktop' else None)
             while keep_going():
                 time.sleep(.5)
+            if controllers:
+                alive.finish()
             if not stopping():
                 getattr(connection, 'headset_side_ended', lambda: False)()
             reason = getattr(connection, 'report', {}).get('ended_because')

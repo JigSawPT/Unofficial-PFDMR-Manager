@@ -65,10 +65,25 @@ def set_enabled(value, path=STATE, current=None):
     data = load(path)
     data['enabled'] = bool(value)
     data['asked'] = True
-    if value and current and current.get('serial') and current.get('boot'):
+    if value and current and current.get('serial') and current.get('boot') and not _applied_since(data, current):
         data['handled'] = {'serial': str(current['serial']), 'boot': str(current['boot'])}
     save(data, path)
     return data
+
+
+def _applied_since(data, current):
+    """The mode was applied on a later start of this headset than the one the window knew: that start is already handled."""
+    last, handled = data.get('last') or {}, data.get('handled') or {}
+    boots = [str(one.get('boot') or '') for one in (last, handled, current)]
+    return (last.get('serial') == handled.get('serial') == str(current['serial']) and all(boot.isdecimal() for boot in boots)
+            and boots[0] == boots[1] and int(boots[0]) > int(boots[2]))
+
+
+def custom_limits_on(identity, path=STATE):
+    """The last thing applied on this headset since it started was the person's own limits, not a named mode."""
+    last = load(path).get('last') or {}
+    return (last.get('serial') == str(identity.get('serial')) and last.get('boot') == str(identity.get('boot'))
+            and ('values' in last or 'custom' in last) and last.get('scope') in (None, 'all', 'performance'))
 
 
 def remember(identity, *, profile=None, values=None, custom=None, scope=None, path=STATE):

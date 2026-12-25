@@ -163,9 +163,25 @@ class HoverHelp:
         if self.enabled() and not (self.once and self.shown):
             self.pending = self.widget.after(600, self.show)
 
+    def for_something_inside(self):
+        """The pointer went straight to something inside this widget: Windows tells both, and two helps showed, the panel's over the
+        button's own. A picture or a list explains only itself; any other widget gives way to what has a help of its own."""
+        from tkinter import TclError
+        try:
+            under = self.widget.winfo_containing(*self.widget.winfo_pointerxy())
+            if under is None or under is self.widget:
+                return False
+            inside, own = under, False
+            while inside is not None and inside is not self.widget:
+                own = own or getattr(inside, '_pfdm_hover_help', None) is not None
+                inside = getattr(inside, 'master', None)
+            return inside is self.widget and (own or self.widget.winfo_class() == 'Canvas')
+        except (TclError, KeyError):       # KeyError: the pointer is over a combo box's open list, which tkinter does not know
+            return False
+
     def show(self):
         self.pending = None
-        if self.enabled() and self.widget.winfo_exists():
+        if self.enabled() and self.widget.winfo_exists() and not self.for_something_inside():
             self.popup = self.create_popup()
             if self.once:
                 self.shown = True

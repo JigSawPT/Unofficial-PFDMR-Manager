@@ -206,6 +206,7 @@ def main():
             initial_volume=args.audio_volume,initial_mute=args.audio_mute)} if args.audio else {}
         # Switching control on from the view-only state always uses the one native route.
         if args.mode=='view':options['native_route']=True
+        touched_headset=True
         play(selected,adopt=True,auto_start=True,stop_file=args.stop_file,run_folder=run,test_input=args.test_input,sandbox_folder=args.sandbox_folder,parent_process=parent_process,initial_mode=args.mode if args.live else None,video_view=args.video_view,fullscreen=args.fullscreen,
              session_options={'video_options':video,'video_engine':args.mirror,**({'wifi_mode':args.wifi} if args.wifi else {}),'panels_off':args.panels_off,'view_tracking':'1' if args.tracking=='6dof' else '0',**audio_options,**({'home_cpu_level':args.home_cpu_level} if args.home_cpu_level is not None else {}),**({'home_cpu_cap':args.home_cpu_cap} if args.home_cpu_cap is not None else {}),**({'video_off_after':args.video_off_after} if args.video_off_after is not None else {}),**({'home_gpu_level':args.home_gpu_level} if args.home_gpu_level is not None else {}),**({'home_gpu_cap':args.home_gpu_cap} if args.home_gpu_cap is not None else {}),**({'home_render_scale':args.home_render_scale} if args.home_render_scale is not None else {}),**({'home_perf_keep':True} if args.home_perf_keep else {})},**options)
         result=json.loads((run/'result.json').read_text(encoding='utf-8'))
@@ -214,7 +215,7 @@ def main():
         via={'input_via':'via Windows Sandbox'} if args.sandbox_folder is not None else {'input_via':'via canal de teste'} if args.test_input else {}
         guest_meta={'guest_mirror':True} if guest_mode else {}
         (run/'status.json').write_text(json.dumps({'phase':'failed','error':str(exc),**guest_meta,**via}),encoding='utf-8')
-        (run/'result.json').write_text(json.dumps({'clean':bool(guest_mode and not touched_headset),'errors':[str(exc)],**guest_meta,**via}),encoding='utf-8')
+        (run/'result.json').write_text(json.dumps({'clean':not touched_headset,'errors':[str(exc)],**guest_meta,**via}),encoding='utf-8')
         print(str(exc),file=sys.stderr)
         return 1
     finally:

@@ -76,6 +76,7 @@ DRIVER_WARNING = 'Other Android tools that use this driver may stop seeing their
 # The line before each button that makes a lasting change on this PC. The same words are in
 # HoverHelpText.cs, FirstUse/content.json and workarounds.py; a test keeps them equal.
 LASTING = 'This stays on your PC until you press Remove everything the Manager added, in the Manager menu.'
+STOP_PCVR = 'PC VR is connected. Press Disconnect in PC VR Direct, or run pfdm.ps1 pcvr disconnect, first.'
 STOP_SESSION = 'Stop the session first.'
 MANAGER_OPEN = ('The Manager is open. Stop any session and exit the Manager first, or use Remove everything the '
                 'Manager added in its Manager menu.')
@@ -308,12 +309,37 @@ def cli_sessions(state=None):
     live = 0
     for marker in markers:
         try:
-            pid = int(json.loads(marker.read_text(encoding='utf-8-sig')).get('pid') or 0)
+            mark = json.loads(marker.read_text(encoding='utf-8-sig'))
+            pid, began = int(mark.get('pid') or 0), int(mark.get('start_ticks') or 0)
         except (OSError, ValueError, AttributeError, TypeError):
             continue
-        if pid and _alive(pid):
+        # Windows gives the number of a program that ended to another one: the start time says which it is.
+        if pid and _alive(pid) and began in (0, _start_ticks(pid)):
             live += 1
     return live
+
+
+def _start_ticks(pid):
+    """When a running program started, as pfdm.ps1 writes it (.NET ticks, UTC); None when it cannot be read."""
+    import ctypes
+    from parent_process import creation_ticks
+    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    k32.OpenProcess.restype = ctypes.c_void_p
+    handle = k32.OpenProcess(0x1000, False, int(pid))
+    if not handle:
+        return None
+    try:
+        return creation_ticks(handle) + 504911232000000000       # from 1601, as Windows counts, to the year 1
+    except OSError:
+        return None
+    finally:
+        k32.CloseHandle(ctypes.c_void_p(handle))
+
+
+def pcvr_connection():
+    """Whether a PC VR connection opened with `pfdm.ps1 pcvr connect` or in the Manager window is running."""
+    from pcvr_cli import active
+    return active() is not None
 
 
 def read_json(path):
@@ -375,9 +401,17 @@ def _ours(entry):
     return isinstance(entry, str) and entry.lower().replace('\\', '/').rstrip('/').split('/')[-1] == ADDON
 
 
+def _path_record(openvrpaths):
+    from steam_location import read_path_record
+    try:
+        return read_path_record(openvrpaths)
+    except (OSError, ValueError):
+        return None
+
+
 def addon_entries(openvrpaths):
     """The add-on folders of ours that SteamVR's own record lists."""
-    data = read_json(openvrpaths) or {}
+    data = _path_record(openvrpaths) or {}
     drivers = data.get('external_drivers') or []
     return [entry for entry in drivers if _ours(entry)] if isinstance(drivers, list) else []
 
@@ -385,7 +419,7 @@ def addon_entries(openvrpaths):
 def drop_addon_entries(openvrpaths):
     """Take our add-on out of SteamVR's record, leaving every other entry as it is."""
     path = Path(openvrpaths)
-    data = read_json(path)
+    data = _path_record(path)
     if not data or not isinstance(data.get('external_drivers'), list):
         return
     kept = [entry for entry in data['external_drivers'] if not _ours(entry)]
@@ -416,6 +450,7 @@ class Pc:
         self.processes = processes
         self.manager_open = manager_open
         self.cli_sessions = cli_sessions
+        self.pcvr_connection = pcvr_connection
         self.controllers = _controllers
         self.elevated = elevated
         self.adb_stop = _adb_stop
@@ -498,6 +533,8 @@ def find(pc, remove_driver=False, from_manager=False, accept_openxr_path=False):
     try:
         if pc.cli_sessions():
             blocked = STOP_SESSION
+        elif pc.pcvr_connection():
+            blocked = STOP_PCVR
         elif not from_manager and pc.manager_open():
             blocked = MANAGER_OPEN
     except Exception:

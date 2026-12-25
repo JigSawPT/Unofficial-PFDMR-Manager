@@ -175,6 +175,12 @@ namespace Pfdm.PcvrCandidate {
             List<string> libraries=SteamLocation.Libraries(SteamLocation.Root(moved),moved);
             Require(libraries.Count==2&&libraries[0]==@"D:\Steam"&&libraries[1]==@"E:\Games\SteamLibrary","libraries that exist are listed once, the missing one is dropped");
             Require(SteamLocation.SteamVr(SteamLocation.Root(moved),moved)==@"E:\Games\SteamLibrary\steamapps\common\SteamVR","SteamVR is found in another library");
+            SteamSources left=SteamFake("D:/Steam",null,vdf,@"D:\Steam",@"D:\Steam\steamapps\common\SteamVR",@"E:\Games\SteamLibrary",@"E:\Games\SteamLibrary\steamapps\common\SteamVR");
+            Require(SteamLocation.SteamVr(@"D:\Steam",left)==@"D:\Steam\steamapps\common\SteamVR","with nothing known about the files, the first folder by name is the answer");
+            left.FileExists=file=>file==@"E:\Games\SteamLibrary\steamapps\common\SteamVR\bin\win64\vrserver.exe";
+            Require(SteamLocation.SteamVr(@"D:\Steam",left)==@"E:\Games\SteamLibrary\steamapps\common\SteamVR","an old SteamVR folder left behind by a move is passed over");
+            Require(SessionForm.CloseSteamVrLine("{\"success\":true,\"result\":{\"closed\":false,\"left\":[\"vrserver.exe\"]}}").Contains("Task Manager"),"SteamVR without its window is not sent to a menu that is not there");
+            Require(SessionForm.CloseSteamVrLine("{\"success\":true,\"result\":{\"closed\":false,\"left\":[\"vrmonitor.exe\",\"vrserver.exe\"]}}").Contains("own menu"),"SteamVR with its window is closed from its menu");
             SteamSources machineOnly=SteamFake(null,@"F:\Steam",null,@"F:\Steam");
             Require(SteamLocation.Root(machineOnly)==@"F:\Steam"&&SteamLocation.SteamVr(@"F:\Steam",machineOnly)==@"F:\Steam\steamapps\common\SteamVR","the machine registry value is the second answer; SteamVR defaults under Steam");
             SteamSources stale=SteamFake(@"Q:\Gone",null,null,@"C:\Program Files (x86)\Steam");

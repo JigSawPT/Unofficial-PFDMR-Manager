@@ -173,6 +173,7 @@ namespace PFDMHeadset
         // Shared state
         private readonly HashSet<string> tried = new HashSet<string>(StringComparer.Ordinal);
         private Dictionary<string, int> displayedOptions;
+        private int screenOffReadback = 60000;
         private int shutdownReadback = 21600;   // what the headset held when the list has no matching entry
         private int trackingReadback = -1;
         private bool optionsKnown, volumeKnown, volumeBusy, reapplyLoading, sessionOptionsLoading, panelsOffLoading;
@@ -1007,7 +1008,7 @@ namespace PFDMHeadset
             foreach (int step in CpuSteps) tried.Add("cpu_max_khz:" + step);
             foreach (int step in GpuSteps) tried.Add("gpu_max_hz:" + step);
             foreach (string key in new string[] {
-                "render_scale:100", "render_scale:70", "video_bit_rate_mbit:2", "video_bit_rate_mbit:4",
+                "render_scale:100", "render_scale:80", "render_scale:70", "video_bit_rate_mbit:2", "video_bit_rate_mbit:4",
                 "video_bit_rate_mbit:8", "video_bit_rate_mbit:12", "video_bit_rate_mbit:16", "video_bit_rate_mbit:24",
                 "levels:4,5", "levels:1,2", "levels:0,0" }) tried.Add(key);
 
@@ -1509,8 +1510,9 @@ namespace PFDMHeadset
             try
             {
                 brightness.Value = Math.Max(1, Math.Min(255, Number(values, "brightness", 255)));
-                int index = Array.IndexOf(OffValues, Number(values, "screen_off_ms", 60000));
-                screenOff.SelectedIndex = index < 0 ? 2 : index;
+                // A time the list does not offer (another program can set one) stays empty, not "1 minute".
+                screenOffReadback = Number(values, "screen_off_ms", 60000);
+                screenOff.SelectedIndex = Array.IndexOf(OffValues, screenOffReadback);
                 int shutdownVal = Number(values, "sleep_shutdown_s", 21600);
                 // Never can be stored as -1, 0 or 2147483647; anything else the list does not offer stays empty, not "6 hours".
                 if (shutdownVal <= 0 || shutdownVal > 86400) shutdownVal = -1;
@@ -1535,7 +1537,7 @@ namespace PFDMHeadset
         {
             var draft = new Dictionary<string, int>
             {
-                { "brightness", brightness.Value }, { "screen_off_ms", OffValues[Math.Max(0, screenOff.SelectedIndex)] },
+                { "brightness", brightness.Value }, { "screen_off_ms", screenOff.SelectedIndex >= 0 ? OffValues[screenOff.SelectedIndex] : screenOffReadback },
                 { "sleep_shutdown_s", sleepShutdown.SelectedIndex >= 0 ? ShutdownValues[sleepShutdown.SelectedIndex] : shutdownReadback }, { "charge_limit", (int)chargeLimit.Value },
                 { "fov_indicator", fov.Checked ? 1 : 0 }, { "boundary", boundary.Checked ? 1 : 0 },
                 { "motion_compensation", motion.Checked ? 1 : 0 }, { "low_light_quality", lowLight.Checked ? 1 : 0 },
@@ -1628,8 +1630,15 @@ namespace PFDMHeadset
                 // could not be saved, say so (the other box would still show the old one).
                 if (result.TryGetValue("companion_sync_error", out copyNote)) generalStatus.Text += " " + Convert.ToString(copyNote);
             }
-            catch (Exception error) { generalStatus.Text = PairWifiHint.Append("Not applied: " + error.Message); }
+            catch (Exception error) { generalStatus.Text = PairWifiHint.Append(NotAppliedText(error.Message)); }
             finally { SetBusy(false); }
+        }
+
+        // headset_options.py says which settings had already changed when it stopped half way.
+        internal const string PartlyApplied = "Only part was applied: ";
+        internal static string NotAppliedText(string message)
+        {
+            return message != null && message.StartsWith(PartlyApplied, StringComparison.Ordinal) ? message + " Press Read from headset to see what it has now." : "Not applied: " + message;
         }
 
         private async Task AdjustVolumeAsync(string direction)
@@ -2035,6 +2044,7 @@ namespace PFDMHeadset
             if (failure != null) powerStatus.Text = PairWifiHint.Append(failure);
             else
             {
+                TakeIdentity(result);
                 object value;
                 string prof = result.TryGetValue("profile", out value) && value != null ? Convert.ToString(value) : wanted;
                 string text = (EnergyName(prof) ?? prof) + " applied";
@@ -2076,15 +2086,29 @@ namespace PFDMHeadset
             catch (Exception) { }
         }
 
+        // Which headset and which start of it a reply came from. The window may have opened before the main one had read it, and
+        // applying a mode can restart the headset.
+        private void TakeIdentity(Dictionary<string, object> reply)
+        {
+            object part, serial, boot;
+            Dictionary<string, object> headset = reply != null && reply.TryGetValue("headset", out part) ? part as Dictionary<string, object> : null;
+            if (headset == null || !headset.TryGetValue("serial", out serial) || !headset.TryGetValue("boot", out boot)) return;
+            CurrentSerial = Convert.ToString(serial); CurrentBoot = Convert.ToString(boot);
+        }
+
         private async Task<string> PrepareDefaultAsync()
         {
             ModeChanges kept = ModeChanges.Load(stateFolder, CurrentSerial);
-            if (kept.Empty) return null;
+            bool unknownHeadset = String.IsNullOrEmpty(CurrentSerial);      // this window opened before the first reading of the headset
+            if (kept.Empty && !unknownHeadset) return null;
             powerStatus.Text = "Reading what the power mode changed…";
             ModeChanges still, record;
             try
             {
                 Dictionary<string, object> needs = await Task.Run(delegate { return RunPython("energy_profile.py", "power mode", "--action companions --profile default"); });
+                TakeIdentity(needs);
+                if (unknownHeadset) kept = ModeChanges.Load(stateFolder, CurrentSerial);
+                if (kept.Empty) return null;
                 object nowVal, item;
                 Dictionary<string, object> now = needs.TryGetValue("now", out nowVal) ? nowVal as Dictionary<string, object> : null;
                 if (now == null) return null;
@@ -2139,6 +2163,7 @@ namespace PFDMHeadset
             try
             {
                 Dictionary<string, object> needs = await Task.Run(delegate { return RunPython("energy_profile.py", "power mode", "--action companions --profile " + wanted); });
+                TakeIdentity(needs);
                 object limVal, nowVal;
                 Dictionary<string, object> limits = needs.TryGetValue("limits", out limVal) ? limVal as Dictionary<string, object> : null;
                 Dictionary<string, object> now = needs.TryGetValue("now", out nowVal) ? nowVal as Dictionary<string, object> : null;
@@ -2172,19 +2197,21 @@ namespace PFDMHeadset
             string tools = Path.GetFullPath(Path.Combine(folder, "..", ".tools"));
             if (rendering)
             {
+                // Noted before the step: the headset can restart with the change made and not come back to say so. A note about a
+                // change that was not made goes at the next Default, which reads what the headset has.
+                changes.NoteRendering(renderingNow); changes.Save(stateFolder, CurrentSerial);
                 powerStatus.Text = "Setting economy rendering. The headset restarts; this takes about 2 minutes.";
                 string failure = null;
                 try { await Task.Run(delegate { UltraEcoSteps.Rendering(tools, connectionMode, stateFolder); }); }
                 catch (Exception error) { failure = error.Message; }
                 if (failure != null) { await ReadEnergyCoreAsync(); powerStatus.Text = PairWifiHint.Append("Ultra eco was not applied. " + failure); return ""; }
-                changes.NoteRendering(renderingNow); changes.Save(stateFolder, CurrentSerial);
             }
             if (frequency)
             {
+                changes.NoteHomeHz(homeHzNow); changes.Save(stateFolder, CurrentSerial);
                 powerStatus.Text = "Setting Home to 72 Hz. Home restarts.";
                 try { await Task.Run(delegate { UltraEcoSteps.Frequency(tools, connectionMode, stateFolder); }); }
                 catch (Exception error) { return "Home was not set to 72 Hz: " + error.Message; }
-                changes.NoteHomeHz(homeHzNow); changes.Save(stateFolder, CurrentSerial);
             }
             return null;
         }
@@ -2501,7 +2528,8 @@ namespace PFDMHeadset
                 if (scope == "wifi")
                 {
                     AppliedWifiMode = Convert.ToString(payload["wifi"]);
-                    statusLabel.Text = "Saved Wi-Fi and PC video settings. Headset CPU/GPU and Home appearance were not changed.";
+                    // Another choice can keep the Wi-Fi awake whatever was saved here, so say what happens now.
+                    statusLabel.Text = "Saved Wi-Fi and PC video settings." + (result.TryGetValue("wifi_now", out value) && value is string ? " " + (string)value : "");
                 }
                 else if (scope == "home")
                 {
@@ -2628,6 +2656,8 @@ namespace PFDMHeadset
                 Dictionary<string, object> result = await Task.Run(delegate { return RunPython("advanced_cli.py", "profiles", arguments); });
                 Dictionary<string, object> values = Part(result, "values");
                 if (values != null) ShowAdvanced(values);
+                // The profile's level is the person's choice: the next reading of the headset must not put its own there.
+                if (values != null && values.ContainsKey("immersion")) immersionChosen = true;
                 List<string> changedTabs = new List<string>();
                 if (ScopeDiffers(beforeHome, ChosenScope("home"))) changedTabs.Add("Display & Refresh");
                 if (ScopeDiffers(beforePerf, ChosenScope("performance"))) changedTabs.Add("Power & Performance");

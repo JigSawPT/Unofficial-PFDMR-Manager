@@ -195,12 +195,13 @@ final class AppsTab implements HubTab {
         PackageManager pm = activity.getPackageManager();
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<Entry> list = new ArrayList<>();
-        final Set<String> inside = inside();
+        final Set<String> inside = inside(), shown = new HashSet<>();
         for (ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {
-            String pkg = r.activityInfo.packageName;
+            String pkg = r.activityInfo.packageName, label = String.valueOf(r.loadLabel(pm));
+            if (!Groups.newTile(shown, pkg, label, r.getIconResource())) continue;
             Entry e = new Entry();
             e.pkg = pkg;
-            e.label = String.valueOf(r.loadLabel(pm));
+            e.label = label;
             e.component = pkg + "/" + r.activityInfo.name;
             e.icon = r.loadIcon(pm);
             String reply = reply(pkg);   // one question to the headset's app manager per app

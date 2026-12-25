@@ -6,15 +6,16 @@
   "java_release": 8,
   "installed_or_executed_on_headset": false,
   "inputs_sha256": {
-    "app/AndroidManifest.xml": "25518993e1c7f8fcf4a1404037eecec224d83f450a5fe10cb7aaf329a04dce8a",
+    "app/AndroidManifest.xml": "a1a44e8f111462adfa813738ad3937492a2fd37a3e558136ab603254f34abefb",
     "app/res/mipmap-xxxhdpi/ic_launcher.png": "cc26cf598278f09ffb5a3499266680ae54200b76118fca0821ac5678a4bce397",
-    "app/src/pt/pfdm/hub/AppsTab.java": "2e81c54763bd3cbd79639fedfa5654c154c6c642547ce51506076cc34dd380fc",
-    "app/src/pt/pfdm/hub/Groups.java": "6fabfa9472c6abe82ebcb69ea4f72963b1c8ce4cc0334f6a1e81ca2554550e1c",
+    "app/src/pt/pfdm/hub/AppsTab.java": "81ac9ecba6859d973ef5c0a17f47ae44740a12f8576866ca93a0abe3c01538b5",
+    "app/src/pt/pfdm/hub/Groups.java": "a20afb50caad8fbc736d1699714730e340365694a088267f1cf9a147a200f465",
     "app/src/pt/pfdm/hub/Handshake.java": "7cb970650be23859d1e665ab53951408a3da76a27e2b6adff51e601e5823f2de",
     "app/src/pt/pfdm/hub/HubActivity.java": "561276a2ef62f0e15e1108f09153215765c02b7a65ebc8c85e3f8bb39e1bf823",
     "app/src/pt/pfdm/hub/HubTab.java": "eca862b2f36784dd521187ccc579d716fb63d43c45863f64c9dfe65f38af3655",
+    "app/src/pt/pfdm/hub/LevelTaps.java": "87a5763ba5bc9104359b91155955aeb403dd883b4666b40d90132118b60cd915",
     "app/src/pt/pfdm/hub/SecretProvider.java": "8ff65f75cbb4862298b80c0c5daf5cd33539d19bead446fd1f671d8765f6e146",
-    "app/src/pt/pfdm/hub/SettingsTab.java": "bd0d48f5f6b7f9f9895e30b0e2a481f8070193bf284ab3dccc2091eefa94bc9e",
+    "app/src/pt/pfdm/hub/SettingsTab.java": "6f9e5c2980f8e3f6a5fd335d2f459267b43ccf38e9ec4b59634a88c730248ef0",
     "app/src/pt/pfdm/hub/ShellClient.java": "071272734847b8dfdbe6354a5e8421c7e8b12f5ab78d32335f2bb4cc007db531",
     "app/src/pt/pfdm/hub/Texts.java": "80141dd2eaf1cd21f12b9541da079e7e20502cb0039b01dff78a0c8cd8102ef7",
     "app/src/pt/pfdm/hub/Ui.java": "fff07c58a89c1c18ffb96ae7bd5154876711305754279501159df8d6ef49e270",
@@ -22,15 +23,15 @@
     "shell/src/pt/pfdm/hub/shell/Connection.java": "81e8530912fa7441fd6e836d77e9923205cc50f8050e60656e5e42d9e727d708",
     "shell/src/pt/pfdm/hub/shell/Exec.java": "fa7fa8c8363ff505271a1fc59c9edb534c97cc37d6496c878a547b6f759b2273",
     "shell/src/pt/pfdm/hub/shell/FixSwitches.java": "07ebf9a74b1fc79be03e4ca3243454a46563dca4c108980318d8c74c34cd8bf8",
-    "shell/src/pt/pfdm/hub/shell/HubShell.java": "94d6749f30217a8f06eea48a310111a5cce559b96399cf5912070ceaf3628495",
+    "shell/src/pt/pfdm/hub/shell/HubShell.java": "af2aae92135fa69320495c93d6189efa2560f998c210d2a4de67f623cecfa39a",
     "shell/src/pt/pfdm/hub/shell/Leftovers.java": "060751cf47ea1d54770f5a6aec31062d240854220527ff5b34ec24d386756709",
     "shell/src/pt/pfdm/hub/shell/LevelKeeper.java": "a003819ddeef56f6bf24fd86caa756ae248fe4c2ee995eea386ef707884da663",
-    "shell/src/pt/pfdm/hub/shell/Ops.java": "1f214dd9bcee28ea040491f1cd99fd3c81ab5a0ac733776d58f1b8d387bf4517",
+    "shell/src/pt/pfdm/hub/shell/Ops.java": "c6ac4bfae40eb6d73180b03b83d61db320b0458dff033b0df366ac961a8d53b3",
     "shell/src/pt/pfdm/hub/shell/ReopenRules.java": "6aa8b9f0104d51cf0b33aa40e040609e39900fa8eb0923ae66a4bd5e260c647c",
-    "shell/src/pt/pfdm/hub/shell/ReopenWatch.java": "92df2cc00229b464be4a63dc2126bf94a9a7361430ef8b73d92bfda41fb77d10",
-    "shell/src/pt/pfdm/hub/shell/SteamLinkGuard.java": "6acdd288b05c342a1bbc81e4ea2850bfcd318d1acf65bd5f31375b3160d3a268",
+    "shell/src/pt/pfdm/hub/shell/ReopenWatch.java": "6dff715cd9fc64f7e3f9951cd57995137e31e836ea951813a032bab1e334db21",
+    "shell/src/pt/pfdm/hub/shell/SteamLinkGuard.java": "02f99f326148686f68f4c19d6a4e47218945ae44d3e20dc0efcdf6a6422c09ea",
     "shell/src/pt/pfdm/hub/shell/SteamLinkRules.java": "1263ef96fe7e3b110c6d8d421dade7c7a8eae38617afad282d4f55a32af17454",
-    "shell/src/pt/pfdm/hub/shell/TrackingFix.java": "a63333095660f63f6e7bc6419dfbb6f11c4784bcaa86f68008f0ac86587786ef"
+    "shell/src/pt/pfdm/hub/shell/TrackingFix.java": "21614274cba5806a4e4e533aa1768fcd32c4fe2cb0276580924e1e67c4427ccd"
   },
   "tools_sha256": {
     "javac": "9c71eee841aeebb723bfc2cceca7d72c6c1988fb679402f4123aa4d0e86aa549",
@@ -40,8 +41,8 @@
     "aapt2": "4c7300d84054aa5e970323166cd078c88cf653110e15a30fbe9f8fe55a6857c0"
   },
   "outputs_sha256": {
-    "build/pfdm-hub.apk": "42fbe3c19f3d2b3c784aaeebf68c97c06f85732f3cf05e6b61016633b5eab621",
-    "build/pfdm-hub-shell.jar": "8be5d41ef357d6008fe69dc13d48f4a2fee918b502025ac553dff7dece1d161e"
+    "build/pfdm-hub.apk": "77bd01254be3e546f2c86003e473a02b900cf718ce19d2a4569bc5ae075b1319",
+    "build/pfdm-hub-shell.jar": "0a3e8a7af4843309695833f166024a5a2b5b67860d7e6bcd36dc4e3775cd0f1d"
   },
   "signature": [
     "Signer #1 certificate DN: CN=PFDM Manager in the headset, OU=Local tools, O=PFDM local, C=PT",
@@ -53,5 +54,5 @@
     "package: pt.pfdm.hub",
     "uses-permission: name='android.permission.INTERNET'"
   ],
-  "badging_first_line": "package: name='pt.pfdm.hub' versionCode='4' versionName='1.3' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'"
+  "badging_first_line": "package: name='pt.pfdm.hub' versionCode='5' versionName='1.4' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'"
 }

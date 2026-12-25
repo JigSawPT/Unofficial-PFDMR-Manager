@@ -666,6 +666,20 @@ namespace PFDMHeadset
                 File.Exists(Path.Combine(root, "recovery-required.json")),
                 File.Exists(Path.Combine(root, "active-oem-session.json")));
         } }
+        // Take back put the headset right, so what blocked the buttons until it did is over: the check a session asked for, and the two notes
+        // Show game on monitor leaves when it ends badly. No button removed them, so one bad end blocked the Manager for good. A Take back
+        // that only put back the last session's values (quiet) says nothing about that window's; and while it is open the notes are its own.
+        private void ReleaseRecovery(bool notes)
+        {
+            commonRecoveryGate.Clear();
+            if (!notes || pcDialog != null) return;
+            string root = Pfdm.PcvrCandidate.Integration.AssetRoot(Path.GetFullPath(Path.Combine(appFolder, "..")));
+            foreach (string name in new string[] { "recovery-required.json", "active-oem-session.json" })
+                try { File.Delete(Path.Combine(root, name)); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+        }
+
         private HeadsetSettingsDialog settingsDialog;
         private ContextMenuStrip managerMenu;
         private Button managerButton;
@@ -973,7 +987,10 @@ namespace PFDMHeadset
                 if (wakeWatchUntil != default(DateTime) && (DateTime.UtcNow >= wakeWatchUntil || session != null)) EndWakeWatch();
                 RefreshBattery();
             };
-            Shown+=delegate {if(!testInput){batteryTimer.Start();if(!FirstUseState.Needs(appFolder,testInput))StartBatteryReading();}};
+            Shown+=delegate {if(!testInput){batteryTimer.Start();
+                // Also while the guide is not finished but the headset is known: this reading is what asks about an untested firmware, and
+                // without that answer the guide's last page could never pass.
+                if(!FirstUseState.Needs(appFolder,testInput)||File.Exists(Path.Combine(Path.GetFullPath(Path.Combine(appFolder,"..")),"local","config.json")))StartBatteryReading();}};
             FormClosed+=delegate {batteryTimer.Dispose();};
             layout.Controls.Add(hero,0,0);
 
@@ -998,6 +1015,7 @@ namespace PFDMHeadset
             usbPreferred = connection.SelectedIndex == 0;
             connection.SelectedIndexChanged += delegate {
                 usbPreferred = connection.SelectedIndex == 0;
+                SaveSection1Choices();
                 if (!testInput) { wifiHold.Update(appFolder, usbPreferred); steamLinkGuard.Update(appFolder, usbPreferred); hubHelper.Update(appFolder, usbPreferred); SyncPanelsOffGuard(); }
             };
             pairWifi=CompactButton("Pair Wi-Fi by USB",false);pairWifi.Name="pairWifi";pairWifi.Font=Theme.Font(9F,FontStyle.Bold);
@@ -1397,6 +1415,11 @@ namespace PFDMHeadset
                 if (saved.TryGetValue("play_sound", out value) && value is bool) playSound.Checked = (bool)value;
                 if (saved.TryGetValue("volume", out value) && value != null) soundVolume.Value = Math.Max(soundVolume.Minimum, Math.Min(soundVolume.Maximum, Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture)));
                 if (saved.TryGetValue("mute", out value) && value is bool) muteSound.Checked = (bool)value;
+                string word = saved.TryGetValue("connection", out value) ? value as string : null;
+                if (word == "USB" || word == "WiFi") connection.SelectedIndex = word == "USB" ? 0 : 1;
+                word = saved.TryGetValue("sound_preset", out value) ? value as string : null;
+                if (Array.IndexOf(new string[] { "raw-50", "aac-200", "opus-200", "opus-150" }, word) >= 0) soundPreset = word;
+                if (saved.TryGetValue("sound_duplicate", out value) && value is bool) soundDuplicate = (bool)value;
             }
             catch (Exception) { }
             finally { section1Loading = false; }
@@ -1404,6 +1427,9 @@ namespace PFDMHeadset
 
         // Only the person changing the list marks the mirror as chosen; a change of fps or quality, or the Ultra eco switch, does not.
         private void MirrorChosenByPerson() { mirrorChosen = true; SaveSection1Choices(); }
+
+        // The setup guide's picture test runs over Wi-Fi whatever the person chose: their choice is the one kept.
+        private int? connectionDuringTest;
 
         private void SaveSection1Choices()
         {
@@ -1414,7 +1440,9 @@ namespace PFDMHeadset
                 Dictionary<string, object> choices = new Dictionary<string, object> {
                     {"stereo", stereoView.Checked}, {"six_dof", trackingHeld ? trackingChoice : tracking6.Checked}, {"fps", fps.Value},
                     {"quality", captureQuality.SelectedIndex}, {"mirror", mirrorChoice.SelectedIndex == 1 ? "clean" : "standard"}, {"mirror_chosen", mirrorChosen}, {"panels_off", headsetScreenOff.Checked},
-                    {"play_sound", playSound.Checked}, {"volume", soundVolume.Value}, {"mute", muteSound.Checked} };
+                    {"play_sound", playSound.Checked}, {"volume", soundVolume.Value}, {"mute", muteSound.Checked},
+                    {"connection", (connectionDuringTest ?? connection.SelectedIndex) == 0 ? "USB" : "WiFi"},
+                    {"sound_preset", soundPreset}, {"sound_duplicate", soundDuplicate} };
                 File.WriteAllText(Section1Path, new JavaScriptSerializer().Serialize(choices), new UTF8Encoding(false));
             }
             catch (Exception) { }
@@ -1588,7 +1616,7 @@ namespace PFDMHeadset
             if(!soundOptions.Enabled)return;
             using(AudioOptionsDialog dialog=new AudioOptionsDialog(soundPreset,soundDuplicate)) {
                 if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                soundPreset=dialog.Preset;soundDuplicate=dialog.Duplicate;soundDirty=true;
+                soundPreset=dialog.Preset;soundDuplicate=dialog.Duplicate;soundDirty=true;SaveSection1Choices();
             }
             RefreshSoundUi();
         }
@@ -1596,7 +1624,7 @@ namespace PFDMHeadset
         private bool PanelsGuardMayRun()
         {
             bool settingsMutating = settingsDialog != null && settingsDialog.IsHeadsetMutating;
-            return !testInput && session == null && pcDialog == null && !settingsMutating && firstUseDialog == null && !pairBusy && !powerReapplyBusy && !trackingFixBusy && !closing;
+            return !testInput && !removalQuiet && session == null && pcDialog == null && !settingsMutating && firstUseDialog == null && !pairBusy && !powerReapplyBusy && !trackingFixBusy && !closing;
         }
 
         private void SyncPanelsOffGuard()
@@ -2090,8 +2118,16 @@ namespace PFDMHeadset
             flatView.Enabled=stereoView.Enabled=fps.Enabled=captureQuality.Enabled=mirrorChoice.Enabled=choicesEnabled;
             tracking3.Enabled=tracking6.Enabled=choicesEnabled && !trackingHeld;
             RefreshSoundUi();
-            if (RecoveryBlocked) { statusBadge.Text = "CHECK REQUIRED"; status.Text = "Previous restoration needs checking"; detail.Text = "Start and settings are blocked. Check the headset and recovery markers before reopening the launcher."; }
+            if (RecoveryBlocked) { statusBadge.Text = "CHECK REQUIRED"; status.Text = "Previous restoration needs checking"; detail.Text = "Click Take back headset control to finish putting the headset back. Start and settings work again after it."; }
             if (interruptedSession != null) ShowInterruptedStatus(resetResultFile != null);
+        }
+
+        internal static string FirstError(Dictionary<string,object> reset)
+        {
+            object errors;
+            if(reset==null||!reset.TryGetValue("errors",out errors))return "";
+            foreach(object error in (errors as System.Collections.IEnumerable)??new object[0]) return (Convert.ToString(error)??"").Trim();
+            return "";
         }
 
         private void ShowInterruptedStatus(bool running)
@@ -2348,6 +2384,8 @@ namespace PFDMHeadset
                         bool interrupted=reset.TryGetValue("interrupted_session",out previous);
                         if(interrupted)interruptedSession=ok ? null : previous as string;
                         resetResultFile=null;
+                        object quietReset;
+                        if(ok)ReleaseRecovery(!interrupted&&!(reset.TryGetValue("quiet",out quietReset)&&quietReset is bool&&(bool)quietReset));
                         SetActive(session!=null);
                         if(interrupted) {
                             if(ok) {
@@ -2355,7 +2393,11 @@ namespace PFDMHeadset
                                 status.Text="Previous headset settings restored.";
                                 if (interruptedWarning != null) interruptedWarning.RecoveryStatus(previous as string, status.Text);
                                 detail.Text="You can start another session.";
-                            } else ShowInterruptedStatus(false);
+                            } else {
+                                ShowInterruptedStatus(false);
+                                string why=FirstError(reset);
+                                if(why.Length>0)detail.Text=why+" "+detail.Text;
+                            }
                             return;
                         }
                         object quiet;
@@ -2630,9 +2672,29 @@ namespace PFDMHeadset
             if (pcTracesDialog != null) { pcTracesDialog.Activate(); return; }
             PcTracesDialog dialog = new PcTracesDialog(appFolder, null, delegate { return session != null ? PcTraces.StopSession : pcDialog != null ? PcTraces.ClosePcVr : null; });
             pcTracesDialog = dialog;
+            dialog.Removing += delegate { QuietForRemoval(true); };
+            dialog.Removed += delegate(bool done) { if (!done) QuietForRemoval(false); };
             dialog.FormClosed += delegate { pcTracesDialog = null; dialog.Dispose(); };
             PlaceOver(dialog);
             dialog.Show(this);
+        }
+
+        private bool removalQuiet;
+        private IDisposable hubQuiet;
+        // From the start of Remove everything nothing of the Manager's own talks to the headset by itself, and once it is done it stays
+        // so until the Manager closes: any of it would start again the connection program that was removed.
+        private void QuietForRemoval(bool quiet)
+        {
+            if (IsDisposed || testInput) return;
+            removalQuiet = quiet;
+            if (quiet)
+            {
+                wifiHold.RequestStop(); steamLinkGuard.RequestStop(); panelsOffGuard.RequestStop();
+                if (hubQuiet == null) hubQuiet = hubHelper.Pause(0);
+                return;
+            }
+            if (hubQuiet != null) { hubQuiet.Dispose(); hubQuiet = null; }
+            wifiHold.Update(appFolder, usbPreferred); steamLinkGuard.Update(appFolder, usbPreferred); hubHelper.Update(appFolder, usbPreferred); SyncPanelsOffGuard();
         }
 
         private void OnPcvrLinkStopping()
@@ -3632,7 +3694,7 @@ namespace PFDMHeadset
         {
             // During a session the reading still runs: with the headset held, headset_battery.py only reads the battery
             // (the window kept 80 % while the headset was at 79 %).
-            if (testInput || closing || IsDisposed) return;
+            if (testInput || closing || IsDisposed || removalQuiet) return;
             if (batteryBusy) { batteryRefreshPending = true; return; }
             if (powerReapplyBusy || trackingFixBusy || firstUseDialog != null || settingsDialog != null || recenterBusy || pairBusy) return;
             batteryRefreshPending = false;
@@ -3665,6 +3727,13 @@ namespace PFDMHeadset
                 if (!IsDisposed) {
                     string untested=UntestedFirmware.Reported(result);
                     lastBatteryResult=result;
+                    object seenBoot = null, identityRead;
+                    if (result == null) hubHelper.HeadsetSeen(false, null);
+                    else if (!result.ContainsKey("busy")) {
+                        Dictionary<string,object> identity = result.TryGetValue("boot_identity", out identityRead) ? identityRead as Dictionary<string,object> : null;
+                        if (identity != null) identity.TryGetValue("boot", out seenBoot);
+                        hubHelper.HeadsetSeen(true, Convert.ToString(seenBoot));
+                    }
                     if (wakeWatchUntil != default(DateTime) && !wakeBusy && HeadsetAsleep(result)) EndWakeWatch();
                     if (!trackingFixBusy) trackingFixNotice = "";
                     NoteTrayReading(result);

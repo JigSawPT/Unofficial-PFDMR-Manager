@@ -16,6 +16,8 @@ import session_resources
 # The live view's helper also pastes one piece of text and exits (euro, emoji: no Android key map types them).
 PASTE_JAR=Path(__file__).resolve().parent/'build'/'pfdm-winstream.jar'
 
+# What is said when a typing command did not end: its own error holds the text (a password included).
+NO_ANSWER='The headset did not answer while typing. Check the field before typing again.'
 MEDIA={'volume_up':24,'volume_down':25,'play_pause':85,'stop':86,'next':87,'previous':88,'rewind':89,'forward':90}
 DEAD_KEYS={'́':'KEYCODE_E','̀':'KEYCODE_GRAVE','̂':'KEYCODE_I','̃':'KEYCODE_N','̈':'KEYCODE_U'}
 
@@ -159,7 +161,9 @@ class HomeKeyboard:
                     self.report['batches'].append({'chars':sum(len(v) for k,v in typed if k=='text'),'keys':sum(k=='key' for k,_ in typed),'display':display,'unsupported_count':len(unsupported)})
                     if unsupported:self.s.status('Some characters have no Android keyboard mapping.')
             except Exception as exc:
-                self.report['discarded'].append(str(exc));self.s.status('Keyboard: '+str(exc))
+                # A command that did not end tells itself whole, and what was typed is in it.
+                said=NO_ANSWER if isinstance(exc,subprocess.TimeoutExpired) else str(exc)
+                self.report['discarded'].append(said);self.s.status('Keyboard: '+said)
             last=time.monotonic()
 
     def _send(self,display,commands):

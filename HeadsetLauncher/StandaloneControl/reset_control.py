@@ -185,7 +185,17 @@ def mark_recovered(state,unconfirmed,pending):
         if item['errors']:continue
         (Path(state)/item['session']/'takeback-recovered.json').write_text(json.dumps({'utc':utc(),'pending':sorted(pending)}),encoding='utf-8')
 
-def unconfirmed_sessions(state,*,now=None,hours=24,active_sessions=(),warnings=None):
+LEFTOVER_HOURS=24*14     # a headset switched off in the middle of a session is often used again only days later
+OWNER_WORDS='Owner restoration is unconfirmed'
+
+
+def nothing_left(report):
+    """The only problem told is the owner's own exit, which earlier versions also told after an ordinary stop on a low battery."""
+    errors=[str(e) for e in report.get('cleanup_errors') or []]
+    return bool(report.get('ended')) and bool(errors) and all(e.startswith(OWNER_WORDS) for e in errors)
+
+
+def unconfirmed_sessions(state,*,now=None,hours=LEFTOVER_HOURS,active_sessions=(),warnings=None):
     """Control sessions that ended or died without confirming their cleanup and were not taken back yet, newest first."""
     now=time.time() if now is None else now;found=[]
     skip={Path(x).resolve() for x in active_sessions}
@@ -208,6 +218,7 @@ def unconfirmed_sessions(state,*,now=None,hours=24,active_sessions=(),warnings=N
         except (OSError,ValueError):continue
         if not isinstance(report,dict):continue
         if report.get('ended') and not report.get('cleanup_errors') and not list(folder.glob('resource-*.pending.json')):continue
+        if nothing_left(report) and now-folder.stat().st_mtime>24*3600:continue
         if is_guest:
             pid,created=report.get('pid'),report.get('created_ticks')
             try:

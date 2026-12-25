@@ -26,6 +26,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 import uuid
 
 HERE = Path(__file__).resolve().parent
@@ -44,7 +45,10 @@ NOTHING_CHANGED = 'Nothing was changed.'
 USB_NOT_ALLOWED = ('The headset is on the USB cable, but this PC is not allowed yet. In the headset, accept '
                    '"Allow USB debugging" and choose to always allow this PC, then ' + PRESS + ' again.')
 IP_ENDPOINT = re.compile(r'^\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}$')
-PAIR_CODE_RE = re.compile(r'^\d{6}$')
+PAIR_CODE_RE = re.compile(r'^[0-9]{6}$')
+NO_ANSWER_AT = 'The headset did not answer at '
+CHECK_ADDRESS = ('Check the numbers on its Wireless debugging page (they change when wireless debugging goes off and on) and keep '
+                 'the headset awake on the same Wi-Fi as this PC. If it still does not answer, use the USB cable.')
 APPROVAL_SECONDS = 90       # time to find the headset, put it on and answer its question
 ASKING = ('The headset is asking about this Wi-Fi network. Put the headset on and, if you trust this network, choose '
           'Always allow on this network. The Manager waits up to 90 seconds for your answer.')
@@ -57,6 +61,15 @@ class Refused(RuntimeError):
     def __init__(self, message, reason='check'):
         super().__init__(message)
         self.reason = reason
+
+
+class NotAnnounced(RuntimeError):
+    """This PC is paired, but the network does not tell it where the headset is: the person types the headset's address."""
+    reason = 'connect_address'
+
+    def __init__(self):
+        super().__init__('This PC is paired, but this network does not tell it where the headset is. In the headset, close the code window: '
+                         'the Wireless debugging page shows another IP address & port. Type that one here and press Connect headset.')
 
 
 def run_adb(*args, timeout=10, input=None):
@@ -83,9 +96,9 @@ def devices(adb):
         raise RuntimeError('ADB on this PC did not answer: ' + out)
     found = {}
     for line in out.splitlines():
-        parts = line.split()
-        if len(parts) >= 2 and not line.startswith(('List of devices', '*')):
-            found[parts[0]] = parts[1]
+        name, tab, state = line.partition('\t')     # a name can have spaces: "adb-… (2)._adb-tls-connect._tcp"
+        if tab and state.strip():
+            found[name.strip()] = state.strip()
     return found
 
 
@@ -138,6 +151,27 @@ def wait_until_on(adb, serial, progress, stopped=lambda: False):
             raise RuntimeError('The headset stopped answering on the USB cable. Check the cable, then ' + PRESS + ' again.')
     raise RuntimeError('The headset did not turn on wireless debugging, because its question about this Wi-Fi network was not '
                        'accepted in time. The question opens inside the headset: put it on, choose Always allow on this network, then ' + PRESS + ' again.')
+
+
+def cable_address(adb, serial, *, tries=3, pause=time.sleep):
+    """The headset's own wireless debugging address, read over the cable, or None. On a network that does not carry the
+    headset's announcement (guest, company, some mesh) this is the only way to know the port, which changes each time.
+    The port is the one adb's service (user 2000) listens on for every address; 5555 is the old fixed one, not this."""
+    for attempt in range(tries):
+        code, table = adb('-s', serial, 'shell', 'cat', '/proc/net/tcp6', timeout=5)
+        ports = set()
+        for row in (table or '').splitlines() if code == 0 else []:
+            cells = row.split()
+            if len(cells) > 7 and re.fullmatch(r'0{32}:[0-9A-Fa-f]{4}', cells[1]) and cells[3] == '0A' and cells[7] == '2000':
+                ports.add(int(cells[1][-4:], 16))
+        ports.discard(5555)
+        if len(ports) == 1:
+            code, shown = adb('-s', serial, 'shell', 'ip', '-4', '-o', 'addr', 'show', 'wlan0', timeout=5)
+            address = re.search(r'\binet (\d{1,3}(?:\.\d{1,3}){3})/', shown or '') if code == 0 else None
+            return _valid_ip_endpoint(address[1] + ':' + str(ports.pop())) if address else None
+        if attempt + 1 < tries:
+            pause(1)
+    return None
 
 
 def helper_active(adb, serial):
@@ -220,7 +254,8 @@ def pair(adb, serial, resolve, cache, progress=lambda text: None, stopped=lambda
         others = other_usb(found, serial)
         if others:
             raise Refused('The expected headset is not on the USB cable (only ' + ', '.join(others) + ' is connected). '
-                          'Connect it with a USB data cable and ' + PRESS + ' again. ' + NEW_HEADSET + ' ' + NOTHING_CHANGED, 'usb_absent')
+                          'Connect it with a USB data cable and ' + PRESS + ' again. If it is connected already, this PC may need its '
+                          'USB driver: Setup guide in the main window installs it. ' + NEW_HEADSET + ' ' + NOTHING_CHANGED, 'usb_absent')
         raise Refused('The headset was not found on the USB cable. Connect it with a USB data cable, keep it awake and ' + PRESS +
                       ' again. If it is connected already, this PC may need its USB driver: Setup guide in the main window installs it. '
                       'Without a cable, use Pair by code. ' + NOTHING_CHANGED, 'usb_absent')
@@ -247,7 +282,8 @@ def pair(adb, serial, resolve, cache, progress=lambda text: None, stopped=lambda
             wait_until_on(adb, serial, progress, stopped)
         progress('Finding the headset on the network and connecting; this can take up to 45 seconds…')
         try:
-            reply = resolve(serial)
+            address = cable_address(adb, serial)
+            reply = resolve(serial, address) if address else resolve(serial)
         except RuntimeError as exc:
             raise RuntimeError('Wi-Fi still does not work. ' + str(exc)) from exc
         endpoint = reply['endpoint']
@@ -284,7 +320,7 @@ def put_back(adb, serial, before):
 def _valid_ip_endpoint(text):
     if not isinstance(text, str):
         return None
-    cleaned = text.strip()
+    cleaned = unicodedata.normalize('NFKC', text).strip()
     if not IP_ENDPOINT.match(cleaned):
         return None
     host, port_s = cleaned.rsplit(':', 1)
@@ -307,12 +343,10 @@ def _pairing_services(out):
     """Pairing endpoints in one `adb mdns services` listing (tab or space separated); connect services never count."""
     services = []
     for line in (out or '').splitlines():
-        parts = line.strip().split()
-        if len(parts) < 3 or parts[1] != '_adb-tls-pairing._tcp':
-            continue
-        ep = _valid_ip_endpoint(parts[-1])
+        found = re.match(r'\s*(\S.*?)\s+_adb-tls-pairing\._tcp\.?\s+(\S+)\s*$', line)
+        ep = _valid_ip_endpoint(found[2]) if found else None
         if ep and all(s['endpoint'] != ep for s in services):
-            services.append({'service': parts[0], 'endpoint': ep})
+            services.append({'service': found[1], 'endpoint': ep})
     return services
 
 
@@ -339,16 +373,28 @@ def discover_pairing(adb, *, tries=4, pause=time.sleep):
 CONNECT_SERVICE = re.compile(r'_adb-tls-connect\._tcp\S*\s+(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\s*$')
 
 
-def first_identity(adb, pairing_endpoint, *, tries=6, pause=time.sleep):
+def announces(adb, serial=None, host=None):
+    """The addresses the network tells for this headset (by its serial, or on the pairing dialog's own address)."""
+    code, out = adb('mdns', 'services', timeout=8)
+    if code:
+        return []
+    named = re.compile(r'\s*(?:adb-)?' + re.escape(serial) + r'(?:[-._\s]|$)') if serial else None
+    found = [m.group(1) for line in (out or '').splitlines()
+             for m in [CONNECT_SERVICE.search(line)] if m and (named is None or named.match(line))]
+    return [ep for ep in dict.fromkeys(found) if host is None or ep.rsplit(':', 1)[0] == host]
+
+
+def first_identity(adb, pairing_endpoint, *, tries=6, pause=time.sleep, connect_endpoint=None):
     """A new installation has no local/config.json, so the first pairing by code has no
     serial to confirm. After `adb pair`, find the headset's own connect service on the same address as the pairing
-    dialog, connect to it and read its serial and firmware there. Returns (serial, endpoint, firmware)."""
-    host = pairing_endpoint.rsplit(':', 1)[0]
-    unread = False
+    dialog (or the address the person typed), connect to it and read its serial and firmware there.
+    Returns (serial, endpoint, firmware)."""
+    host = None if connect_endpoint else pairing_endpoint.rsplit(':', 1)[0]
+    unread = announced = False
     for attempt in range(tries):
-        code, out = adb('mdns', 'services', timeout=8)
-        found = [m.group(1) for m in map(CONNECT_SERVICE.search, (out or '').splitlines()) if m] if code == 0 else []
-        for ep in [e for e in dict.fromkeys(found) if e.rsplit(':', 1)[0] == host]:
+        found = [connect_endpoint] if connect_endpoint else announces(adb, host=host)
+        announced = announced or bool(found)
+        for ep in found:
             adb('connect', ep, timeout=10)
             serial, _ = identity(adb, ep)
             if serial and re.fullmatch(r'[A-Za-z0-9._-]{1,80}', serial):
@@ -364,6 +410,10 @@ def first_identity(adb, pairing_endpoint, *, tries=6, pause=time.sleep):
     if unread:
         raise RuntimeError('Paired, but the headset did not tell its firmware version. Keep it awake on the same Wi-Fi as '
                            'this PC and press Pair again. Nothing was saved.')
+    if connect_endpoint:
+        raise RuntimeError(NO_ANSWER_AT + connect_endpoint + '. ' + CHECK_ADDRESS)
+    if not announced:
+        raise NotAnnounced()
     raise RuntimeError('Paired, but the headset was not found on the network to confirm its serial. Keep it awake '
                        'on the same Wi-Fi as this PC and press Pair again.')
 
@@ -387,13 +437,20 @@ def save_identity(root, serial, firmware):
     return values
 
 
-def pair_by_code(adb, serial, endpoint, code, resolve, cache, progress=lambda text: None, *, root=None, pause=time.sleep):
+def pair_by_code(adb, serial, endpoint, code, resolve, cache, progress=lambda text: None, *, root=None, pause=time.sleep,
+                 connect_endpoint=None):
     """Pair this PC over Wi-Fi using Android 14's 6-digit pairing code (no USB cable), then verify serial.
-    With no serial yet (a new installation), the paired headset's serial is read and saved first."""
+    With no serial yet (a new installation), the paired headset's serial is read and saved first.
+    connect_endpoint: this PC is paired already and only the headset's own address was missing (NotAnnounced); no code is used."""
+    if connect_endpoint is not None:
+        address = _valid_ip_endpoint(connect_endpoint)
+        if not address:
+            raise Refused('Enter the IP address & port shown on the Wireless debugging page (for example 10.0.0.25:38269).', 'connect_address')
+        return _confirm_paired(adb, serial, address, resolve, cache, progress, root, pause, connect_endpoint=address)
     cleaned_ep = _valid_ip_endpoint(endpoint)
     if not cleaned_ep:
         raise Refused('Enter a valid IP:port address (for example 10.0.0.25:41899), or click Detect on network. ' + NOTHING_CHANGED, 'invalid_endpoint')
-    cleaned_code = (code or '').strip() if isinstance(code, str) else ''
+    cleaned_code = unicodedata.normalize('NFKC', code).strip() if isinstance(code, str) else ''     # a Chinese or Japanese keyboard writes １２３
     if not PAIR_CODE_RE.match(cleaned_code):
         raise Refused('Enter the 6-digit Wi-Fi pairing code shown on the headset. ' + NOTHING_CHANGED, 'invalid_code')
     progress('Pairing with ' + cleaned_ep + ' using the 6-digit code…')
@@ -403,19 +460,29 @@ def pair_by_code(adb, serial, endpoint, code, resolve, cache, progress=lambda te
     if rc != 0 or 'Successfully paired' not in safe_reply:
         detail = (' ' + safe_reply) if safe_reply else ''
         raise RuntimeError('Wi-Fi pairing by code did not succeed. Make sure the pairing dialog is still open on the headset and the port and 6 digits match.' + detail)
-    first_setup = serial is None
     # ADB names the headset it paired with: [guid=adb-<serial>-<suffix>].
     named = re.search(r'\[guid=adb-([^\]]+)\]', safe_reply)
-    if named and not first_setup and named[1] != serial and not named[1].startswith(serial + '-'):
+    if named and serial is not None and named[1] != serial and not named[1].startswith(serial + '-'):
         raise RuntimeError('This is not the headset this Manager was set up with. ' + NEW_HEADSET)
-    progress('Paired. Finding the headset on the network and confirming its serial…')
+    return _confirm_paired(adb, serial, cleaned_ep, resolve, cache, progress, root, pause)
+
+
+def _confirm_paired(adb, serial, cleaned_ep, resolve, cache, progress, root, pause, connect_endpoint=None):
+    """This PC is paired: find the headset, confirm its serial and let the shared resolver save its address."""
+    first_setup = serial is None
+    progress('Connecting to ' + connect_endpoint + '…' if connect_endpoint else
+             'Paired. Finding the headset on the network and confirming its serial…')
     if first_setup:
-        serial, _, firmware = first_identity(adb, cleaned_ep, pause=pause)
+        serial, _, firmware = first_identity(adb, cleaned_ep, pause=pause, tries=2 if connect_endpoint else 6, connect_endpoint=connect_endpoint)
         save_identity(root or ROOT, serial, firmware)
         progress('This headset (' + serial + ') is now the one this Manager uses.')
     try:
-        resolved = resolve(serial)
+        resolved = resolve(serial, connect_endpoint) if connect_endpoint else resolve(serial)
     except RuntimeError as exc:
+        if connect_endpoint:
+            raise RuntimeError(NO_ANSWER_AT + connect_endpoint + '. ' + CHECK_ADDRESS) from exc
+        if not announces(adb, serial=serial):
+            raise NotAnnounced() from exc
         raise RuntimeError('Paired, but Wi-Fi connection could not be confirmed afterwards. ' + str(exc)) from exc
     wifi_ep = resolved['endpoint']
     if identity(adb, wifi_ep)[0] != serial:
@@ -488,7 +555,7 @@ def _release(path, session):
     return None
 
 
-def execute(action, progress, endpoint=None, code=None, stopped=lambda: False):
+def execute(action, progress, endpoint=None, code=None, stopped=lambda: False, connect_endpoint=None):
     from installation_config import load as load_installation_config
     if action == 'discover-pairing':
         return discover_pairing(run_adb)
@@ -528,7 +595,7 @@ def execute(action, progress, endpoint=None, code=None, stopped=lambda: False):
             if action == 'pair':
                 result = pair(run_adb, serial, resolve, CACHE, progress, stopped)
             else:
-                result = pair_by_code(run_adb, serial, endpoint, code, resolve, CACHE, progress)
+                result = pair_by_code(run_adb, serial, endpoint, code, resolve, CACHE, progress, connect_endpoint=connect_endpoint)
         finally:
             left = _release(RESERVATION, session)
             if left:
@@ -543,6 +610,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--action', choices=['status', 'pair', 'discover-pairing', 'pair-code'], required=True)
     parser.add_argument('--endpoint', help='pair-code: pairing IP:port shown on the headset (or detected via discover-pairing).')
+    parser.add_argument('--connect-endpoint', help='pair-code, when this PC is paired already but the network does not tell it where '
+                        'the headset is: the IP:port of the Wireless debugging page. No code is used.')
     parser.add_argument('--code', help='pair-code: 6-digit pairing code shown on the headset.')
     parser.add_argument('--code-stdin', action='store_true', help='pair-code: read the 6-digit pairing code from stdin.')
     parser.add_argument('--stop-file', help='pair: when this file appears, stop waiting for the answer in the headset.')
@@ -556,14 +625,15 @@ def main(argv=None):
         code_val = sys.stdin.readline().lstrip('\ufeff').strip()  # a BOM from some PowerShell hosts is not part of the code
 
     try:
-        res = (execute(args.action, progress, endpoint=args.endpoint, code=code_val)
+        res = (execute(args.action, progress, connect_endpoint=args.connect_endpoint) if args.action == 'pair-code' and args.connect_endpoint else
+               execute(args.action, progress, endpoint=args.endpoint, code=code_val)
                if args.action == 'pair-code' else
                execute(args.action, progress, stopped=Path(args.stop_file).exists) if args.stop_file else execute(args.action, progress))
         print(json.dumps({'success': True, 'result': res}, ensure_ascii=False), flush=True)
         return 0
     except Exception as exc:
         safe_err = _redact(str(exc), code_val)
-        print(json.dumps({'success': False, 'refused': isinstance(exc, Refused), 'reason': exc.reason if isinstance(exc, Refused) else 'failed', 'error': safe_err}, ensure_ascii=False), flush=True)
+        print(json.dumps({'success': False, 'refused': isinstance(exc, Refused), 'reason': getattr(exc, 'reason', 'failed') if isinstance(exc, (Refused, NotAnnounced)) else 'failed', 'error': safe_err}, ensure_ascii=False), flush=True)
         return 1
 
 

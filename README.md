@@ -152,7 +152,7 @@ The Manager also needs Microsoft's .NET 8 Desktop Runtime (or a newer one). If y
 1. Download one of the two. Before unzipping, right-click the ZIP, choose **Properties**, tick **Unblock** and press **OK**. This stops the "Windows protected your PC" warning when you open the program. Then unzip it anywhere.
 2. Open `Start-PFDM-Manager.cmd` (double-click). The first time, it installs .NET if your PC needs it and prepares the Manager's own tools inside its folder. It downloads them from their publishers and checks each file. With the offline ZIP and no internet, tick **Work offline** and press **Prepare tools**: the Manager opens, and it offers those three downloads when you first need them. The small ZIP needs internet the first time.
 3. Follow the setup guide: plug the USB cable, press **Install USB driver** (Windows asks for administrator rights), allow this PC in the headset, pair Wi-Fi, unplug the cable, see the headset picture. Without a cable, use **Pair by code**; it needs no driver.
-4. If Windows asks whether the Manager's adb may use the network, choose **Allow**, or **Detect on network** cannot find the headset.
+4. If Windows asks whether the Manager's adb may use the network, choose **Allow**, or the Manager cannot find the headset over Wi-Fi.
 
 You may have to put the headset on to approve a permission. You can reopen the guide at any time with **Setup guide**.
 

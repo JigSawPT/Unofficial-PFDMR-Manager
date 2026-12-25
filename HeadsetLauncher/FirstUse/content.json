@@ -52,6 +52,9 @@
     "waiting": {
       "en": "Not confirmed yet. Check the cable, keep the headset awake and look for a request in the headset."
     },
+    "other_device": {
+      "en": "This device is {model}. It does not look like a Play For Dream headset. If it is a phone or another headset, unplug it. If your own headset is then not found, press Install USB driver on the cable page."
+    },
     "verified": {
       "en": "✓ Confirmed."
     },
@@ -197,6 +200,7 @@
       "en": {
         "title": "Confirm your headset",
         "lines": [
+          "Model: {model}",
           "Serial: {serial}",
           "Firmware: {firmware}",
           "Check that this is your headset.",

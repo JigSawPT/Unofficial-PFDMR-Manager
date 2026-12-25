@@ -886,6 +886,9 @@ def wifi_now(path=None):
                 'always': 'whenever the Manager is open (Headset settings)'}.get(mode, 'during sessions')
     if mode == 'always':
         text = 'Now: kept awake ' + sessions
+    elif mode == 'normal' and _wifi_part('companion', 'wifi_always'):
+        text = ('Now: still kept awake while the Manager is open. To let it rest, untick "' + BY_NAME['headset_wifi_awake'].title +
+                '" in Manager functions and fixes')
     elif _wifi_part('companion', 'wifi_always'):
         text = 'Now: kept awake ' + sessions + ' and while the Manager is open'
     else:

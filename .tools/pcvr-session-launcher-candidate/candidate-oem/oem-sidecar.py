@@ -140,9 +140,8 @@ def cleanup_evidence(report):
     if type(report.get('ready')) is not bool or type(report.get('panels_off_requested')) is not bool:return False
     if type(report.get('cleanup_errors')) is not list:return False
     if report.get('no_device_mutation') is True:
-        return (not report['errors'] and report.get('ready') is False and
-                (cut is None or type(cut) is int and cut==0) and
-                not report['cleanup_errors'] and set(clean)=={'broker_start_attempted','broker_started'} and
+        # Refused before the headset was touched (on battery, too hot): there is nothing to put back, whatever the refusal said.
+        return (report.get('ready') is False and set(clean)=={'broker_start_attempted','broker_started'} and
                 clean['broker_start_attempted'] is False and clean['broker_started'] is False and
                 'broker' not in clean and 'lease_release' not in clean)
     if report.get('no_device_mutation') is not False or type(cut) is not int or cut<0 or cut!=len(report['errors']):return False

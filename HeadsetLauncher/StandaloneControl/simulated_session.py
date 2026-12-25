@@ -947,7 +947,7 @@ class SimulatedSession(DeovrSession):
         self._save()
         self.shell(REMOTE, '--hands', '0')
         self.shell('settings', 'put', 'system', 'xr_tracking_hand_enabled', '0')
-        seconds = str(self.seconds or 7200)
+        seconds = str(self.seconds or 0)     # 0: until the session ends; both helpers end by themselves when this PC goes quiet
         if 'connection' not in pushed:
             self.adb_run('push', HERE / 'build/simulated-connection', self.connection_remote)
             self.shell('chmod', '700', self.connection_remote)

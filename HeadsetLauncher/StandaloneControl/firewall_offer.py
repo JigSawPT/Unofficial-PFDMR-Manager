@@ -17,12 +17,18 @@ import sys
 import udp_rule
 
 ASKED_FILE = 'steamlink-permission-asked.json'
+TOLD_FILE = 'steamlink-block-told.json'
 STEAM_LINK = 'com.valvesoftware.steamlinkvr'
 
 
 def _asked_path():
     import state_files
     return state_files.path(ASKED_FILE)
+
+
+def _told_path():
+    import state_files
+    return state_files.path(TOLD_FILE)
 
 
 def _wanted():
@@ -49,7 +55,7 @@ def _plans(session, udp_on, ipv6_on, run):
     skip = {'done': {'state': 'left'}}
     udp = udp_rule._plan_udp_ensure(udp_rule.vrserver_path(), headset_ip, pc_ip, run, None) if udp_on else skip
     if udp.get('done', {}).get('state') == 'blocked':
-        return skip, skip                             # another rule blocks SteamVR: this permission would not help
+        return 'blocked'                              # another rule blocks SteamVR: this permission would not help
     ipv6 = skip
     if ipv6_on:
         address, has_ipv6 = udp_rule.headset_ipv6_address(headset_ip, shell=session.shell, run=run)
@@ -72,7 +78,7 @@ def _headset():
 
 
 def missing(run=udp_rule.powershell, headset=_headset):
-    """('offer', plans), ('no', why) for good in this run, or ('later', why)."""
+    """('offer', plans), ('blocked', the sentence to show once), ('no', why) for good in this run, or ('later', why)."""
     if _asked_path().exists():
         return 'no', 'asked before'
     wanted = _wanted()
@@ -91,6 +97,12 @@ def missing(run=udp_rule.powershell, headset=_headset):
     plans = _plans(session, udp_on, ipv6_on, run)
     if plans is None:
         return 'later', 'not known now'
+    if plans == 'blocked':
+        # Said once, with what to do: no permission of ours wins over that rule.
+        if _told_path().exists():
+            return 'no', 'blocked by another rule, said before'
+        udp_rule.write_state(_told_path(), {'told': 'blocked'})
+        return 'blocked', udp_rule.BLOCK_TEXT
     if not any('script' in plan for plan in plans):
         return 'no', 'nothing missing'
     return 'offer', plans

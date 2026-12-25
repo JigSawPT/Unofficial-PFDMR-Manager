@@ -734,6 +734,13 @@ def window_dpi(window):
     return user.GetDpiForWindow(C.c_void_p(window.winfo_id())) or 96
 
 
+def fit_note(label, canvas, beside=0, widest=460):
+    """Wrap a note shown over the picture to the width there is, with room for what stands beside it. In a narrow window
+    the note ran past both sides of the picture, and its own button with it."""
+    room = canvas.winfo_width() - beside
+    label.configure(wraplength=max(80, min(round(widest * label.winfo_fpixels('1i') / 96), room)))
+
+
 class MonitorScale:
     """Keep Tk point sizes and pixel dimensions in step as the window moves."""
     def __init__(self, layout):

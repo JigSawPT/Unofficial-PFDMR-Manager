@@ -266,6 +266,7 @@ namespace PFDMHeadset
             {
                 queued = false;
                 if (dragging || form.IsDisposed || !form.IsHandleCreated || form.WindowState != FormWindowState.Normal) return;
+                if (form.Left <= -30000 && form.Top <= -30000) return;   // put aside on purpose (the tray, a minimised box): no monitor is there
                 Rectangle target = Screen.FromControl(form).WorkingArea;
                 if (target == area && currentDpi == form.DeviceDpi) return;
                 // WinForms can keep both scroll bars because each takes the room

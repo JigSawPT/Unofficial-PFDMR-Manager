@@ -20,7 +20,7 @@ from session import ANY, HERE, ROOT, NO_WINDOW, Session, utc, verify_build, writ
 
 # name -> maker CPU level 0..4, maker GPU level 0..5, CPU maximum in kHz, GPU maximum in Hz.
 # The same rules as home_widget.mode_text apply.
-# Trial: an optional 'render_scale' (50..100 %) also holds Home's eye-texture scale; no profile uses it yet.
+# Trial: an optional 'render_scale' (50..100 %) also holds the size Home draws at; no named mode uses it.
 PROFILES = {
     'default': {'cpu_level': 4, 'gpu_level': 5, 'cpu_max_khz': 2361600, 'gpu_max_hz': 788000000},
     # Eco is for PC VR. CPU 1920000 keeps 80 pictures a second in two games with a third of the
@@ -108,17 +108,27 @@ def applied(lines, profile):
             raise RuntimeError('Home reports GPU maximum ' + str(gpu_after.get('max_freq')) + ', not ' + str(profile['gpu_max_hz']) + '.')
     result['gpu'] = gpu_after or gpu_state(lines, 'after_level')
     if profile.get('render_scale') is not None:
-        renders = [m for m in (re.search(r'PFDM_HOME_PERF RENDER_APPLIED scale=(\S+) eye=(\S+)', line) for line in lines) if m]
-        if not renders:
+        render = render_state(lines, profile['render_scale'])
+        if render is None:
             return None
-        try:
-            scale = float(renders[-1][1])
-        except ValueError:
-            scale = None
-        if scale is None or abs(scale - profile['render_scale'] / 100) > .0015:
-            raise RuntimeError('Home reports render scale ' + renders[-1][1] + ', not ' + str(profile['render_scale'] / 100) + '.')
-        result['render'] = {'scale': scale, 'eye': renders[-1][2], 'source': 'RENDER_APPLIED'}
+        result['render'] = render
     return result
+
+
+def render_state(lines, percent):
+    """The size Home draws at after the change, as a part of its full size, or None while Home has not said it yet.
+    Home's full scale is 1.333 in 4K and 1 in Reduced. The size in the RENDER_APPLIED line is still the old one."""
+    found = {kind: re.findall(r'PFDM_HOME_PERF RENDER_' + kind + r' scale=(\S+) eye=(\S+)(?:.* full=(\S+))?', '\n'.join(lines))
+             for kind in ('BASELINE', 'STATE')}
+    if not found['STATE'] or not found['BASELINE']:
+        return None
+    try:
+        scale, full = float(found['STATE'][-1][0]), float(found['BASELINE'][-1][2])
+    except ValueError:
+        scale = full = None
+    if not scale or not full or abs(scale / full - percent / 100) > .0015:
+        raise RuntimeError('Home did not keep the picture size: it reports ' + found['STATE'][-1][0] + ', not ' + str(percent) + ' %.')
+    return {'scale': round(scale / full, 3), 'eye': found['STATE'][-1][1], 'source': 'RENDER_STATE'}
 
 
 def kept(lines):
@@ -168,10 +178,15 @@ def matching_profiles(cpu, levels=None):
 
 def read(s):
     """No writes: CPU floors and maximums from the shell, levels from PerfStats; the GPU maximum needs the widget."""
-    s.identity()
+    identity = s.identity()
     cpu = read_cpu(s)
     levels = read_levels(s)
     names = matching_profiles(cpu, levels)
+    # The graphics maximum cannot be read here. With the person's own limits on, the rest can look like a named mode: saying so
+    # left Default greyed out with the graphics chip still held.
+    import power_reapply
+    if names and isinstance(identity, dict) and power_reapply.custom_limits_on(identity):
+        names = []
     return {'cpu': cpu, 'levels': levels, 'gpu_max_hz': 'unknown',
             'profile': names[0] if len(names) == 1 else 'unknown', 'matching_profiles': names}
 
@@ -410,8 +425,8 @@ def read_line(lines):
     values = dict(re.findall(r'(\w+)=(\S+)', found[-1].split('PFDM_HOME_PERF READ', 1)[1]))
     gpu = {name + '_freq': values.get('gpu_' + name) for name in ('max', 'min', 'cur')}
     try:
-        scale = float(values.get('scale', ''))
-    except ValueError:
+        scale = round(float(values.get('scale', '')) / float(values.get('full', '')), 3)
+    except (ValueError, ZeroDivisionError):
         scale = None
     return {'gpu': {**gpu, 'source': 'Home READ'}, 'render': {'scale': scale, 'eye': values.get('eye'), 'source': 'Home READ'}}
 
@@ -742,7 +757,9 @@ def main():
         if args.action == 'companions':
             reader = Session('home')
             reader.firmware_policy = ANY
-            print(json.dumps({'success': True, 'result': companions(reader.shell, args.profile)}))
+            identity = reader.identity()
+            print(json.dumps({'success': True, 'result': dict(companions(reader.shell, args.profile), headset={
+                'serial': str(identity['serial']), 'boot': str(identity['boot'])})}))
             return 0
         result = flat(execute(args.action, args.profile))
         if args.action == 'apply' and args.immersion is not None:

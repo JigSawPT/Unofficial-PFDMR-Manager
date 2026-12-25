@@ -368,6 +368,11 @@ namespace PFDMHeadset
             Fill(run(Arguments(true)), true);
         }
 
+        /// <summary>The removal starts; it ended (true: done, false: refused or failed). The Manager's own background work would
+        /// start again, within seconds, the headset connection program that was just stopped.</summary>
+        internal event Action Removing;
+        internal event Action<bool> Removed;
+
         private async Task RemoveAsync()
         {
             if (busy || finished) return;
@@ -376,10 +381,12 @@ namespace PFDMHeadset
             string question = OpenXrQuestion();
             acceptOpenXr = question.Length > 0 && ConfirmOpenXrPath(question);
             busy = true; remove.Enabled = false; driver.Enabled = false; cancel.Enabled = false;
+            if (Removing != null) Removing();
             status.Text = "Removing… Windows asks once for administrator permission when it is needed.";
             string arguments = Arguments(true);
             try { Dictionary<string, object> result = await Task.Run(() => run(arguments)); busy = false; Fill(result, true); }
             catch (Exception error) { busy = false; driver.Enabled = true; status.Text = "Not finished: " + error.Message; ShowRows(found, false); }
+            if (Removed != null) Removed(finished);
             cancel.Enabled = true;
         }
     }

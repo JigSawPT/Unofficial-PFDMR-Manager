@@ -15,12 +15,22 @@ class ConfinedMouse:
         foreground = self.user.GetForegroundWindow()
         if not foreground or foreground == self.user.GetAncestor(pad, 2):
             return False
-        rect = wintypes.RECT()
-        if not self.user.GetClipCursor(ctypes.byref(rect)):
-            return False
-        metric = self.user.GetSystemMetrics
-        x,y = metric(76),metric(77)
-        return (rect.left,rect.top,rect.right,rect.bottom) != (x,y,x+metric(78),y+metric(79))
+        # Both readings in real pixels: with display scaling this program is given scaled sizes, which never matched, and the
+        # window said that another one held the mouse whenever any was in front.
+        aware = getattr(self.user, 'SetThreadDpiAwarenessContext', None)
+        if aware is not None:
+            aware.argtypes, aware.restype = (ctypes.c_void_p,), ctypes.c_void_p
+        before = aware(-4) if aware is not None else None
+        try:
+            rect = wintypes.RECT()
+            if not self.user.GetClipCursor(ctypes.byref(rect)):
+                return False
+            metric = self.user.GetSystemMetrics
+            x,y = metric(76),metric(77)
+            return (rect.left,rect.top,rect.right,rect.bottom) != (x,y,x+metric(78),y+metric(79))
+        finally:
+            if before:
+                aware(before)
 
     def requested(self):
         down = all(self.user.GetAsyncKeyState(key) & 0x8000 for key in (0xA3,0x1B))

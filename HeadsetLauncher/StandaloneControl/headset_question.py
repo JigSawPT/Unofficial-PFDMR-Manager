@@ -161,9 +161,14 @@ def hide(s, question, waiting=None, seconds=3):
     return False
 
 
+CONTROLLERS_CANCEL = 6      # the same button when the headset is not in English and names it otherwise
+
+
 def click_json(question, name):
     """The click the Home would send for this button."""
     row = next((r for r in question.get('rows', []) if r.get('buttonName') == name), None)
+    if row is None and name == 'Cancel' and question.get('name') == 'showNoControllerThroughDialog':
+        row = next((r for r in question.get('rows', []) if r.get('viewId') == CONTROLLERS_CANCEL), None)
     if row is None:
         raise ValueError('The headset question has no button named ' + repr(name) + '.')
     return json.dumps({'dialogId': question['id'], 'fastate': question.get('fastate', 0), 'pkgName': question['owner'],

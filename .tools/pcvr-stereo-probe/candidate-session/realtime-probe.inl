@@ -484,7 +484,7 @@ static int realtimeWorker(const RealtimeOptions& options){
   Handle parent(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,FALSE,options.parentPid));
   Pin parentPin{options.parentPid,options.parentCreation,ownImage().wstring()};
   if(!parent.value)throw std::runtime_error("Cannot open supervisor identity");validateProcess(parent.value,parentPin);
-  Pins pinValues=loadPins(options.pins);ProcessPins pins(pinValues);checkPinnedFiles(options.selfHash);deadlineCheck(deadline);
+  Pins pinValues=loadPins(options.pins);ProcessPins pins(pinValues);const fs::path library=openVrLibrary(pinValues);checkPinnedFiles(options.selfHash,library);deadlineCheck(deadline);
   createFreshDirectory(options.output);Journal journal(options.output/L"events.jsonl");
   RunControl control(options);
   journal.write("pins_and_hashes_validated","\"deadline_tick\":"+std::to_string(deadline)+",\"captured_filetime\":"+json(std::to_string(pinValues.captured)));
@@ -492,8 +492,8 @@ static int realtimeWorker(const RealtimeOptions& options){
   bool ok=false;std::string error,firstHash,lastHash;unsigned acquired=0;RealtimeStats stats;stats.maxFps=options.maxFps;
   try{
     enablePhysicalDpi();exactMonitor(options.bounds);control.checkpoint();
-    pins.validate();validateFresh(pinValues,utcFileTime());checkPinnedFiles(options.selfHash);deadlineCheck(deadline);
-    runtime.dll=LoadLibraryExW(kOpenVrDll,nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
+    pins.validate();validateFresh(pinValues,utcFileTime());checkPinnedFiles(options.selfHash,library);deadlineCheck(deadline);
+    runtime.dll=LoadLibraryExW(library.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
     if(!runtime.dll)throw std::runtime_error("LoadLibraryEx pinned DLL failed");
     using Init=uint32_t(__cdecl*)(EVRInitError*,EVRApplicationType);
     using Get=void*(__cdecl*)(const char*,EVRInitError*);
@@ -557,7 +557,7 @@ static int realtimeWorker(const RealtimeOptions& options){
     // The loop consumes stop.request itself. Its final identity/hash guard must
     // not rethrow that already-consumed signal before the last snapshot.
     auto guards=[&]{control.budget(500);pins.validate();validateProcess(parent.value,parentPin);if(control.channels)control.channels->validateGui();if(!control.session())validateFresh(pinValues,utcFileTime());
-      ULONGLONG now=GetTickCount64();if(now>=nextFileHashCheck){checkPinnedFiles(options.selfHash);nextFileHashCheck=now+1000;}};
+      ULONGLONG now=GetTickCount64();if(now>=nextFileHashCheck){checkPinnedFiles(options.selfHash,library);nextFileHashCheck=now+1000;}};
     guards();journal.write("timing_before_window","\"timing\":"+timingJson(runtime.compositor,pinValues.game.pid));
     realtimeLoop(device.Get(),context.Get(),factory.Get(),runtime,system,pinValues.game.pid,descriptions[0],displayAspect,options,journal,guards,control,stats,firstHash,lastHash);
     if(!skipPostLoopPinCheck(stats.reason))pins.validate();
@@ -591,7 +591,7 @@ static int realtimeSupervisor(const RealtimeOptions& options,ULONGLONG entryTick
   if(stopRequested(options.stopFile))throw std::runtime_error("Stop marker must be absent before session start");
   std::unique_ptr<SessionChannels> channels;if(session)channels=std::make_unique<SessionChannels>(options,true);
   Pins pins=loadPins(options.pins);ProcessPins processPins(pins);std::string selfHash=hashFile(ownImage());
-  checkPinnedFiles(selfHash);deadlineCheck(deadline);createFreshDirectory(options.output);
+  checkPinnedFiles(selfHash,openVrLibrary(pins));deadlineCheck(deadline);createFreshDirectory(options.output);
   Journal journal(options.output/L"supervisor-events.jsonl");
   journal.write("realtime_start","\"entry_tick\":"+std::to_string(entryTick)+",\"deadline_tick\":"+std::to_string(deadline)+",\"worker_sha256\":"+json(selfHash)+",\"stop_file\":"+json(utf8(options.stopFile.c_str()))+",\"requested_bounds\":"+rectJson(boundsRect(options.bounds))+",\"default_or_requested_seconds\":"+std::to_string(options.seconds));
   uint64_t parentCreation=processCreation(GetCurrentProcess());

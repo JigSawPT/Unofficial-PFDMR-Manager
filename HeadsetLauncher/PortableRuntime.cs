@@ -38,10 +38,12 @@ namespace PFDMHeadset {
             try {
                 var json=new JavaScriptSerializer {MaxJsonLength=32*1024*1024};
                 var ready=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(root,@".tools\portable-runtime-ready.json")));
+                if(ready==null)return false;
                 if(!String.Equals(Convert.ToString(ready["root"]),Path.GetFullPath(root),StringComparison.OrdinalIgnoreCase)||Convert.ToString(ready["manifest_sha256"])!=Hash(Path.Combine(root,@".tools\portable-runtime.json")))return false;
                 if(Convert.ToString(ready["schema"])!="1"||Convert.ToString(ready["state_sha256"])!=Hash(Path.Combine(root,@".tools\portable-runtime-state.json")))return false;
                 var manifest=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(root,@".tools\portable-runtime.json")));
                 var state=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(Path.Combine(root,@".tools\portable-runtime-state.json")));
+                if(manifest==null||state==null)return false;
                 var receipts=new Dictionary<string,Dictionary<string,object>>();
                 foreach(Dictionary<string,object> item in (IEnumerable)state["archives"])receipts.Add(Convert.ToString(item["name"]),item);
                 foreach(Dictionary<string,object> item in (IEnumerable)manifest["archives"]) {
@@ -74,13 +76,17 @@ namespace PFDMHeadset {
                 string script=Path.Combine(root,@".tools\pcvr-session-launcher-candidate\candidate-oem\write-oem-reference.py");
                 if(python==null||!File.Exists(app)||!File.Exists(script))return false;
                 var json=new JavaScriptSerializer();var ready=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(mark));
+                if(ready==null)return false;
                 string now=Hash(app);object before;
                 if(ready.TryGetValue("app_sha256",out before)&&Convert.ToString(before)==now)return false;
                 using(var child=new PortablePreparationProcess(python,new[]{"-E","-s","-B",script},root)) {
                     while(child.Reader.ReadLine()!=null){}
                     if(child.Wait()!=0)return false;
                 }
-                ready["app_sha256"]=now;File.WriteAllText(mark,json.Serialize(ready),new UTF8Encoding(false));return true;
+                ready["app_sha256"]=now;
+                string whole=mark+"."+Guid.NewGuid().ToString("N")+".tmp";
+                try {File.WriteAllText(whole,json.Serialize(ready),new UTF8Encoding(false));File.Replace(whole,mark,null);}finally {File.Delete(whole);}
+                return true;
             }catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}catch(ArgumentException){return false;}
             catch(InvalidOperationException){return false;}catch(System.ComponentModel.Win32Exception){return false;}
         }
@@ -106,10 +112,12 @@ namespace PFDMHeadset {
         }
         // Set by other programs on some PCs: they would point the private Python at another one, or make Java write an
         // extra line that reads as an error. Cleared for this Manager and what it starts, never in Windows.
-        internal static readonly string[] OtherProgramsVariables={"PYTHONHOME","PYTHONPATH","PYTHONSTARTUP","JAVA_TOOL_OPTIONS","_JAVA_OPTIONS","JDK_JAVA_OPTIONS"};
+        internal static readonly string[] OtherProgramsVariables={"PYTHONHOME","PYTHONPATH","PYTHONSTARTUP","PYTHONSAFEPATH","TCL_LIBRARY","TK_LIBRARY","JAVA_TOOL_OPTIONS","_JAVA_OPTIONS","JDK_JAVA_OPTIONS"};
         internal static void ConfigureEnvironment(string root) {
             if(RuntimePaths.VerifiedPrivatePython(root)==null)throw new InvalidOperationException("Some app tools are damaged. Press Prepare tools to repair them.");
             foreach(string name in OtherProgramsVariables)Environment.SetEnvironmentVariable(name,null,EnvironmentVariableTarget.Process);
+            // The person's own Python of the same version keeps its packages where the private one also looks, and first.
+            Environment.SetEnvironmentVariable("PYTHONNOUSERSITE","1",EnvironmentVariableTarget.Process);
             string prefix=String.Join(";",new[]{Path.Combine(root,@".tools\python"),Path.Combine(root,@".tools\ffmpeg\bin"),Path.Combine(root,@".tools\android\platform-tools"),Path.Combine(root,@".tools\scrcpy-win64-v5.0.1")})+";";
             string current=Environment.GetEnvironmentVariable("PATH")??"";
             if(!current.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))Environment.SetEnvironmentVariable("PATH",prefix+current,EnvironmentVariableTarget.Process);

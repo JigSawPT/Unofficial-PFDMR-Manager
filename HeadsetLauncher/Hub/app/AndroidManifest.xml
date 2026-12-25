@@ -5,8 +5,8 @@
      the headset's own settings readable (apps targeting 31+ cannot read non-public settings). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pt.pfdm.hub"
-    android:versionCode="4"
-    android:versionName="1.3">
+    android:versionCode="5"
+    android:versionName="1.4">
     <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <intent>

@@ -66,9 +66,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 # Variables other programs set for their own Python or Java; cleared for this process only (PortableRuntime.cs does the same).
-foreach ($name in 'PYTHONHOME', 'PYTHONPATH', 'PYTHONSTARTUP', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS') {
+foreach ($name in 'PYTHONHOME', 'PYTHONPATH', 'PYTHONSTARTUP', 'PYTHONSAFEPATH', 'TCL_LIBRARY', 'TK_LIBRARY', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS') {
     [Environment]::SetEnvironmentVariable($name, $null, 'Process')
 }
+$env:PYTHONNOUSERSITE = '1'     # and never the packages the person installed for their own Python
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = [Console]::OutputEncoding
 

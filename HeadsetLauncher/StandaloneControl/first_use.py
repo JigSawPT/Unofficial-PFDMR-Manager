@@ -12,7 +12,7 @@ import sys
 import uuid
 from installation_config import load
 from session import FIRMWARE, SUPPORTED_FIRMWARES
-from wifi_pairing import ROOT, run_adb, devices, is_network, identity, shared_probe
+from wifi_pairing import ROOT, SETTING, run_adb, devices, is_network, identity, shared_probe
 
 
 def configured(root):
@@ -30,6 +30,14 @@ def firmware_facts(firmware):
     return {'supported_firmware':tested,'untested_firmware':readable(firmware) and not tested}
 
 
+def looks_like_headset(firmware, maker):
+    """False only when the device says it is somebody else's (a phone, another headset); None when it does not say who made it.
+    It never refuses anything: a later headset may name itself another way, so the guide warns and the person decides."""
+    if readable(firmware) and firmware.startswith('D3_'):return True
+    if not isinstance(maker,str) or not maker.strip():return None
+    return re.search(r'play ?for ?dream|\bpfdm?\b|\byvr\b',maker,re.IGNORECASE) is not None
+
+
 def is_emulator(name):
     return re.fullmatch(r'emulator-\d+',name) is not None
 
@@ -44,7 +52,8 @@ def probe(adb=run_adb, resolve=shared_probe, *, root=ROOT, wifi=False, another=F
     result={'configured_serial':expected,'usb':'absent','usb_identifier':None,'serial':None,'firmware':None,
             'model':None,'usb_serial_confirmed':False,'supported_firmware':False,'untested_firmware':False,'developer_enabled':None,
             'usb_debugging_enabled':None,'wifi_confirmed':False,'wifi_error':None,'other_usb':[],
-            'read_only':True,'code':'no_usb'}
+            'looks_like_headset':None,'read_only':True,'code':'no_usb'}
+    wireless=None
     if expected:
         result['other_usb']=[key for key in cables if key!=expected]
         selected=expected if expected in cables else None
@@ -69,9 +78,14 @@ def probe(adb=run_adb, resolve=shared_probe, *, root=ROOT, wifi=False, another=F
                     usb_serial_confirmed=True,**firmware_facts(firmware),
                     developer_enabled=read('settings','get','global','development_settings_enabled'),
                     usb_debugging_enabled=read('settings','get','global','adb_enabled'),
+                    looks_like_headset=looks_like_headset(firmware,read('getprop','ro.product.manufacturer')),
                     code='usb_verified' if readable(firmware) else 'unsupported_firmware')
+                if wifi:wireless=read('settings','get','global',SETTING)
     target=expected or (result['serial'] if result['usb_serial_confirmed'] and readable(result['firmware']) else None)
-    if wifi and target:
+    if wifi and target and wireless in ('0','null'):
+        # The cable says wireless debugging is off: nothing can answer on the network. Looking for it kept the pairing button grey for 42 s.
+        result['wifi_error']='Wireless debugging is off on the headset.'
+    elif wifi and target:
         try:
             reply=resolve(target)
             result['wifi_confirmed']=reply.get('serial')==target and bool(reply.get('endpoint'))

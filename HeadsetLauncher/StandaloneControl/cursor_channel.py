@@ -229,7 +229,8 @@ class CursorChannel:
                 for line in self.tcp.poll():self._receive(line)
                 if time.monotonic()>=next_report:
                     next_report=time.monotonic()+1
-                    (self.folder/'state.json').write_text(json.dumps({'active':self.active,'counts':self.tcp.counts,'lifecycle':self.lifecycle[-5:],'discarded':self.discarded[-3:]}),encoding='utf-8')
+                    try:(self.folder/'state.json').write_text(json.dumps({'active':self.active,'counts':self.tcp.counts,'lifecycle':self.lifecycle[-5:],'discarded':self.discarded[-3:]}),encoding='utf-8')
+                    except OSError:pass     # the next one, a second later, replaces it
                 if self.pending_at and time.monotonic()-self.pending_at>.65:
                     # The original may already be applied while its UP receipt
                     # is still in transit. Keep its identity until native

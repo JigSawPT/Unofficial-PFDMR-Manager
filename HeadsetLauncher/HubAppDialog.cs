@@ -105,6 +105,27 @@ namespace PFDMHeadset
 
         /// <summary>The app was just installed or removed: look again within a few seconds.</summary>
         internal void Soon() { soon = true; }
+        internal bool AskedSoon { get { return soon; } }
+
+        private bool headsetAway;
+        private string headsetBoot;
+
+        /// <summary>
+        /// Each battery reading of the main window says whether the headset answered. When it is back after being away, or has
+        /// restarted, its app is looked at within seconds: the wait had grown to 16 minutes, and the app told the person to open the
+        /// Manager that was open.
+        /// </summary>
+        internal void HeadsetSeen(bool reachable, string boot)
+        {
+            bool back;
+            lock (gate)
+            {
+                back = reachable && (headsetAway || (!String.IsNullOrEmpty(boot) && headsetBoot != null && boot != headsetBoot));
+                headsetAway = !reachable;
+                if (reachable && !String.IsNullOrEmpty(boot)) headsetBoot = boot;
+            }
+            if (back) Soon();
+        }
 
         /// <summary>
         /// No round starts until the returned object is disposed; a round already under way is waited for (at most
@@ -217,7 +238,7 @@ namespace PFDMHeadset
         private readonly Button install = new Button { Name = "hubInstall", Text = "Install", Size = new Size(170, 38), Margin = new Padding(8, 4, 0, 0) };
         private readonly Button remove = new Button { Name = "hubRemove", Text = "Remove", Size = new Size(170, 38), Margin = new Padding(8, 4, 0, 0), Enabled = false };
         private readonly Button leave = new Button { Name = "hubClose", Text = "Close", Size = new Size(120, 38), Margin = new Padding(8, 4, 0, 0) };
-        private bool busy, installed, removeAsked, showing;
+        private bool busy, installed, removeAsked, showing, newer;
 
         /// <summary>Raised after an install or a removal, so the Manager looks at the headset again soon.</summary>
         internal event Action Changed;
@@ -290,7 +311,7 @@ namespace PFDMHeadset
         {
             busy = value;
             autoUpdate.Enabled = !value;
-            install.Enabled = !value;
+            install.Enabled = !value && !newer;       // the headset has a later app than this Manager carries
             remove.Enabled = !value && installed;
             reopen.Enabled = !value && installed;
             leave.Enabled = !value;
@@ -313,6 +334,7 @@ namespace PFDMHeadset
             string version = Value(now, "installed_version");
             installed = !String.IsNullOrEmpty(version);
             state.Text = StateText(now);
+            newer = Flag(now, "app_newer");
             install.Text = installed ? "Update" : "Install";
             removeAsked = false; remove.Text = "Remove";
             showing = true;
@@ -343,6 +365,7 @@ namespace PFDMHeadset
             if (String.IsNullOrEmpty(version)) return "In the headset: not installed.";
             object current;
             bool upToDate = now != null && now.TryGetValue("up_to_date", out current) && current is bool && (bool)current;
+            if (Flag(now, "app_newer")) return "In the headset: a newer version than this Manager's. Update the Manager on this PC.";
             if (!upToDate) return "In the headset: an older version. Press Update.";
             return Flag(now, "ready") ? "In the headset: installed and ready."
                 : "In the headset: installed. It gets ready when the Manager connects to the headset.";

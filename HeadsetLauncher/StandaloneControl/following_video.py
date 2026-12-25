@@ -37,6 +37,7 @@ RETRY_WINDOW = 60.0
 RETIRE_WAIT_SECONDS = 15.0   # a new Clean picture waits this long at most for an old one still stopping
 CALM_RETRY_SECONDS = 300.0   # after giving up, the Clean mirror is tried again once things have been calm this long
 AWAKE_CHECK_SECONDS = 5.0
+STILL_SECONDS = 8.0          # the Standard mirror with no new picture: ask whether the headset sleeps
 NATIVE_CHECK_SECONDS = 5.0
 # A Clean mirror that shows only black for this long, in its first minute and with the headset awake, is linked again by
 # itself (after a headset restart the runtime kept drawing black until the person switched Standard -> Clean).
@@ -332,6 +333,7 @@ class FollowingVideo:
         s=self.session
         reply=subprocess.run([str(s.adb),'-s',s.endpoint,'shell','dumpsys power | grep mWakefulness='],capture_output=True,text=True,
             encoding='utf-8',errors='replace',timeout=8,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout
+        if 'mWakefulness=' not in reply:raise RuntimeError('The headset did not say whether it is awake.')   # Wi-Fi gone is not asleep
         return 'Awake' in reply
 
     def _silent_is_lost(self,inner):
@@ -349,6 +351,22 @@ class FollowingVideo:
             # Say once why the picture stopped; it comes back by itself when the headset wakes.
             self.asleep_said=True;self._say(ASLEEP_NOTICE);self.report_dirty=True
         return awake
+
+    def _explain_still(self,inner):
+        """The Standard mirror has no picture from a sleeping headset either, and just stood still. It is only said: the stream comes
+        back by itself, so nothing is opened again from here. A still picture of an awake headset is normal and says nothing."""
+        now=time.monotonic();since=self.last_picture_at
+        if since is None:return
+        if now-since<STILL_SECONDS:
+            if self.asleep_said:
+                self.asleep_said=False;self._say(AWAKE_AGAIN);self.report_dirty=True
+            return
+        if self.asleep_said or now-self.awake_checked<AWAKE_CHECK_SECONDS:return
+        self.awake_checked=now
+        try:awake=self._awake()
+        except Exception:return
+        if not awake:
+            self.asleep_said=True;self._say(ASLEEP_NOTICE);self.report_dirty=True
 
     def _black_is_stuck(self,inner):
         """True when the Raw mirror's pictures have been black for BLACK_SECONDS in its first BLACK_WINDOW_SECONDS, the
@@ -438,6 +456,7 @@ class FollowingVideo:
                         self._relink_black(inner);continue
                     self._explain_black(inner)
                     self._check_native_texture(inner)
+                elif inner is not None and not getattr(inner,'error',None):self._explain_still(inner)
                 with self.lock:
                     if self.inner is None:continue
                     if self.inner.error:

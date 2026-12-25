@@ -26,7 +26,7 @@ DEFAULTS = {'wifi': 'session_pcvr', 'pause_box_discovery': False, 'cpu_max_khz':
 # What has actually been run on this headset.
 # Every CPU and GPU step was applied, read back and Default restored. 60 s sessions at 2, 4, 12, 24.
 TRIED = {'cpu_max_khz': set(CPU_STEPS_KHZ), 'gpu_max_hz': set(GPU_STEPS_HZ),
-         'render_scale': {100, 70}, 'immersion': {0, 1, 2}, 'video_bit_rate_mbit': {2, 4, 8, 12, 16, 24},
+         'render_scale': {100, 80, 70}, 'immersion': {0, 1, 2}, 'video_bit_rate_mbit': {2, 4, 8, 12, 16, 24},
          'picture_queue': {'all', 'two', 'newest'}, 'wifi': set(WIFI_MODES),
          'levels': {(4, 5), (1, 2), (0, 0)}}
 

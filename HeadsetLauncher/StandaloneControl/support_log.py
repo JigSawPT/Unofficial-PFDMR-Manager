@@ -29,7 +29,7 @@ STATE_FILES = ('mouse-*.log', 'mouse-*.log.err', 'steamlink-*.log', 'virtualdesk
                'session-options.json', 'pcvr-options.json', 'headset-care.json', 'companion.json', 'workarounds*.json',
                'battery-trend.json', 'battery-on-charger.json', 'panels-off-guard.log', 'headset-power-keys.jsonl',
                'power-mode-reapply.json', 'advanced-current.json', 'launcher-section1.json', 'home-input-resident.json',
-               'sos-last-result.json', 'steam-link-version-check.json', 'frequency-*.log', 'render-*.log', 'recenter-*.log')
+               'sos-last-result.json', 'crash.log', 'steam-link-version-check.json', 'frequency-*.log', 'render-*.log', 'recenter-*.log')
 SESSION_FILES = ('session.json', 'owner.log', 'owner.err', 'owner.stderr.txt', 'owner.stdout.txt', 'owner/result.json',
                  'owner/ready.json', 'owner/live.json', 'steamlink.json', 'virtualdesktop.json', 'following-video.json',
                  'clean-video*.json', 'takeback-recovered.json', 'cursor-*/result.json', 'cursor-*/lifecycle.json',
@@ -47,9 +47,23 @@ PATTERNS = (
     (re.compile(r'(?<![\w.])(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w\.\d)'), '<ip>'),
     (re.compile(r'(?i)(\bb?ssid\b["\']?\s*[:=]\s*)("[^"]*"|\'[^\']*\'|[^\s,;}]+)'), r'\1<wi-fi name>'),
     (re.compile(r'(?i)(\b\w{0,40}(?:token|secret|password|passphrase|pairing_code)\b["\']?\s*[:=]\s*)("[^"]*"|\'[^\']*\'|[^\s,;}]+)'), r'\1<removed>'),
+    # Windows names a work or school folder after the organisation.
+    (re.compile(r'(OneDrive - )(?:[^\\/"<>|\r\n]|\\{1,2}u[0-9a-fA-F]{4})+'), r'\1<organisation>'),
     # A name with letters outside English is written as \uXXXX in the JSON files.
     (re.compile(r'(?i)([a-z]:(?:\\{4}|\\{2}|[\\/])Users(?:\\{4}|\\{2}|[\\/]))(?:[^\\/"\'<>|\r\n]|\\{1,2}u[0-9a-f]{4})+'), r'\1<user>'),
 )
+
+
+# Fields that hold the name of a headset app, whatever its form (in.startv.hotstar, com.tinder).
+APP_FIELD = re.compile(r'("(?:\w*package|observed|active|current_app|foreground|adopted_app)"\s*:\s*")([A-Za-z]\w*(?:\.\w+)+)(?=")')
+SHORT_PACKAGE = re.compile(r'(?<![\w.@\\/-])com\.[a-z]\w{2,}(?![\w.])')
+MESSAGE_TEXT = re.compile(r'("text"\s*:\s*)"(?:[^"\\]|\\.)*"')
+
+
+def written_forms(value):
+    """The value as it is, as the JSON files write it (\\uXXXX), and as a JSON text kept inside another writes it."""
+    once = json.dumps(value)[1:-1]
+    return dict.fromkeys((value, once, json.dumps(once)[1:-1]))
 
 
 def read_json(path):
@@ -84,9 +98,7 @@ def known_values(root=ROOT, environ=os.environ, host=None, ssid=None):
                         (host or socket.gethostname(), '<computer>'), (wifi_name() if ssid is None else ssid, '<wi-fi name>')):
         value = str(value or '').strip()
         if len(value) >= 3 and value.lower() not in ('user', 'users', 'admin', 'desktop', 'home', 'windows'):
-            # The JSON files write other letters as \uXXXX, and a JSON text kept inside another writes them twice escaped.
-            once = json.dumps(value)[1:-1]
-            for written in (value, once, json.dumps(once)[1:-1]):
+            for written in written_forms(value):
                 values.setdefault(written, mask)
     return sorted(values.items(), key=lambda item: -len(item[0]))
 
@@ -100,7 +112,10 @@ class Cleaner:
             package, label = str(row.get('package') or ''), str(row.get('label') or '').strip()
             if package and not package.startswith(OWN_PACKAGES):
                 name = self.app(package)
-                if len(label) >= 3:
+                # English letters count only as whole words, three or more; other alphabets have no spaces to tell a word by.
+                if not label.isascii():
+                    self.labels += [(re.compile(re.escape(written)), name) for written in written_forms(label)]
+                elif len(label) >= 3:
                     self.labels.append((re.compile(r'(?<!\w)' + re.escape(label) + r'(?!\w)'), name))
         self.labels.sort(key=lambda item: -len(item[0].pattern))
 
@@ -119,7 +134,10 @@ class Cleaner:
             text = text.replace(package, self.apps[package])
         for pattern, name in self.labels:
             text = pattern.sub(name, text)
-        return PACKAGE.sub(lambda m: m[0] if m[0].startswith(OWN_PACKAGES) else self.app(m[0]), text)
+        ours = lambda name: (name + '.').startswith(OWN_PACKAGES) or re.fullmatch(r'app-\d+', name)
+        text = APP_FIELD.sub(lambda m: m[0] if ours(m[2]) else m[1] + self.app(m[2]), text)
+        text = PACKAGE.sub(lambda m: m[0] if ours(m[0]) else self.app(m[0]), text)
+        return SHORT_PACKAGE.sub(lambda m: m[0] if ours(m[0]) else self.app(m[0]), text)
 
     def left(self, text):
         """Kinds of known values still in the text, even joined to other letters. A user name or a Wi-Fi name can be part of a
@@ -205,7 +223,11 @@ def save(target, *, state=STATE, runs=RUNS, days=DAYS, cleaner=None, header=None
         with zipfile.ZipFile(part, 'w', zipfile.ZIP_DEFLATED) as out:
             for path, name in recent(state, runs, days):
                 try:
-                    text = cleaner.clean(text_of(path))
+                    text = text_of(path)
+                    if not cleaner.apps:
+                        # The list of apps was never read on this PC: the headset's own messages, which name them, stay out.
+                        text = MESSAGE_TEXT.sub(r'\1"<removed>"', text)
+                    text = cleaner.clean(text)
                 except OSError:
                     skipped.append(name + ': could not be read')
                     continue

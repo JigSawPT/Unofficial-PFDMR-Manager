@@ -488,7 +488,8 @@ namespace PFDMHeadset
             if (pcAside)
             {
                 pcAside = false;
-                pcDialog.Bounds = pcBounds;
+                // The monitor it was on may be gone by now.
+                pcDialog.Bounds = FitBounds(pcBounds, Screen.FromRectangle(pcBounds).WorkingArea);
                 if (pcState != FormWindowState.Normal) pcDialog.WindowState = pcState;
                 TaskbarIdentity.TaskbarButton(pcDialog.Handle, true);
             }

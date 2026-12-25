@@ -36,7 +36,7 @@ function Invoke-HeadsetAdb {
         $stdoutTask = $nativeProcess.StandardOutput.ReadToEndAsync()
         $stderrTask = $nativeProcess.StandardError.ReadToEndAsync()
         if (-not $nativeProcess.WaitForExit($TimeoutMs)) {
-            $nativeProcess.Kill()
+            try { $nativeProcess.Kill() } catch { }  # it may have ended by itself in this moment
             $nativeProcess.WaitForExit()
             return [PSCustomObject]@{ Code = 124; Output = 'The connection to the headset timed out.' }
         }
@@ -97,12 +97,31 @@ function Connect-HeadsetWifiEndpoint {
     return $true
 }
 
+function Get-AdbPortOwner {
+    # The program that listens on adb's port (its path), or nothing. Another tool's older adb can be the one that answers.
+    try {
+        $listener = Get-NetTCPConnection -LocalPort 5037 -State Listen -ErrorAction Stop | Select-Object -First 1
+        (Get-Process -Id $listener.OwningProcess -ErrorAction Stop).Path
+    } catch { }
+}
+
+function Get-HeadsetCableProblem {
+    # What to do when the cable is in but adb cannot use it; nothing when that is not the case.
+    param([string]$DevicesOutput)
+    if ($DevicesOutput -notmatch ('(?m)^' + [regex]::Escape($expectedSerial) + '\s+(?<State>unauthorized|offline)\s*$')) { return }
+    if ($Matches['State'] -eq 'unauthorized') {
+        'The headset is on the USB cable, but this PC is not allowed yet. In the headset, accept "Allow USB debugging" (always allow this PC), then try again.'
+    } else {
+        'The headset is on the USB cable but does not answer over it. Unplug the cable, plug it in again and try again.'
+    }
+}
+
 function Get-HeadsetMdnsEndpoints {
     param([string]$ServicesOutput)
     if ([string]::IsNullOrWhiteSpace($expectedSerial)) { return }
     $instancePattern = '^(?:adb-)?' + [regex]::Escape($expectedSerial) + '(?:[-._].*)?$'
     foreach ($line in ($ServicesOutput -split "`r?`n")) {
-        if ($line -notmatch '^\s*(?<Instance>\S+)\s+(?<Service>_adb(?:-tls-connect)?\._tcp)\.?\s+(?<Endpoint>\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\s*$') { continue }
+        if ($line -notmatch '^\s*(?<Instance>\S.*?)\s+(?<Service>_adb(?:-tls-connect)?\._tcp)\.?\s+(?<Endpoint>\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\s*$') { continue }
         $instance = $Matches['Instance']
         $endpoint = $Matches['Endpoint']
         $service = $Matches['Service']
@@ -131,6 +150,8 @@ function Resolve-HeadsetConnection {
     $usbAvailable = $devices.Output -match "(?m)^$serialPattern\s+device\s*$"
     if ($ConnectionMode -eq 'USB') {
         if (-not $usbAvailable -or -not (Test-HeadsetIdentity $expectedSerial)) {
+            $cable = Get-HeadsetCableProblem $devices.Output
+            if ($cable) { throw $cable }
             throw 'Connect the headset to this PC with a USB data cable, or choose Wi-Fi in Unofficial PFDMR Manager if it is on the charger.'
         }
         return [PSCustomObject]@{ Serial = $expectedSerial; Kind = 'USB' }
@@ -138,13 +159,19 @@ function Resolve-HeadsetConnection {
 
     $cachedEndpoint = $null
     if (Test-Path -LiteralPath $wifiConfigPath) {
-        $configuration = Get-Content -LiteralPath $wifiConfigPath -Raw | ConvertFrom-Json
-        if ($configuration.Serial -ne $expectedSerial) { throw 'The saved Wi-Fi configuration belongs to another headset.' }
-        if ($configuration.Endpoint) { $cachedEndpoint = [string]$configuration.Endpoint }
+        # A file cut short or emptied by a power cut is no saved address: the next connection writes it again.
+        $saved = Get-Content -LiteralPath $wifiConfigPath -Raw
+        $configuration = $null
+        if ($saved) { try { $configuration = $saved | ConvertFrom-Json } catch [ArgumentException], [InvalidOperationException] { } }
+        if ($configuration -and $configuration.Serial) {
+            if ($configuration.Serial -ne $expectedSerial) { throw 'The saved Wi-Fi configuration belongs to another headset.' }
+            if ($configuration.Endpoint) { $cachedEndpoint = [string]$configuration.Endpoint }
+        }
     }
     $lastAttempts = @{}
     $failures = New-Object 'System.Collections.Generic.List[string]'
     $pass = 0
+    $announced = $false
     $tlsTransportPattern = '^adb-' + $serialPattern + '[-.].*\._adb-tls-connect\._tcp\.?$'
     while ($wifiTimer.ElapsedMilliseconds -lt $wifiBudgetMs) {
         $remaining = [int]($wifiBudgetMs - $wifiTimer.ElapsedMilliseconds)
@@ -159,6 +186,7 @@ function Resolve-HeadsetConnection {
         if ($discovery.Code -eq 0) {
             # Fresh TLS advertisements take priority over the cached port, which changes after boot.
             $records = @(Get-HeadsetMdnsEndpoints $discovery.Output)
+            if ($discovery.Output -match '_adb') { $announced = $true }
             foreach ($record in ($records | Sort-Object @{ Expression = { if ($_.Service -eq '_adb-tls-connect._tcp') { 0 } else { 1 } } })) {
                 if (-not $endpoints.Contains($record.Endpoint)) { $endpoints.Add($record.Endpoint) }
             }
@@ -167,10 +195,12 @@ function Resolve-HeadsetConnection {
         if ($cachedEndpoint -and -not $endpoints.Contains($cachedEndpoint)) { $endpoints.Add($cachedEndpoint) }
         $tlsTransports = New-Object 'System.Collections.Generic.List[string]'
         foreach ($line in ($devices.Output -split "`r?`n")) {
-            if ($line -notmatch '^\s*(?<Transport>\S+)\s+device(?:\s.*)?$') { continue }
+            if ($line -notmatch '^\s*(?<Transport>\S.*?)\s+device\s*$') { continue }
             $transport = $Matches['Transport']
             if ($transport -match '^\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}$') {
-                if (-not $endpoints.Contains($transport)) { $endpoints.Add($transport) }
+                # Somebody else's connection until its serial says otherwise (a phone, another headset, an emulator):
+                # it is only read below, never connected or disconnected.
+                if (-not $endpoints.Contains($transport)) { $tlsTransports.Add($transport) }
             }
             elseif ($transport -match $tlsTransportPattern) { $tlsTransports.Add($transport) }
         }
@@ -185,12 +215,13 @@ function Resolve-HeadsetConnection {
                 return [PSCustomObject]@{ Serial = $endpoint; Kind = 'Wi-Fi' }
             }
         }
-        # ADB may already expose the paired TLS transport under its mDNS name.
-        # Prefer a discovered IP above, but still verify the exact serial before using a name.
+        # ADB may already be connected to the headset, under its mDNS name or an address that nothing announced.
+        # Prefer a discovered IP above, but still verify the exact serial before using one of these.
         foreach ($transport in $tlsTransports) {
             $remaining = [int]($wifiBudgetMs - $wifiTimer.ElapsedMilliseconds)
             if ($remaining -lt 1) { break }
             if (Test-HeadsetIdentity $transport ([Math]::Min(2500, $remaining))) {
+                if (-not $NoCacheWrite -and $transport -match '^[\d.]+:\d+$') { Save-HeadsetWifiEndpoint $transport }
                 return [PSCustomObject]@{ Serial = $transport; Kind = 'Wi-Fi' }
             }
         }
@@ -198,11 +229,20 @@ function Resolve-HeadsetConnection {
         if ($remaining -gt 0) { Start-Sleep -Milliseconds ([Math]::Min(1000, $remaining)) }
         $pass++
     }
+    $cable = Get-HeadsetCableProblem $devices.Output
+    if ($cable) { throw $cable }
+    if ($devices.Code -ne 0 -and $devices.Code -ne 124) {
+        throw ("The program that talks to the headset (adb) did not start on this PC, so the Manager cannot look for the headset. Restart the PC and try again. It said: " + $devices.Output)
+    }
     $said = ($failures -join ' ')
     # Nothing answered at all (for example with the headset switched off): say that first, in plain words. A
     # refusal, an authorisation failure or an offline device are answers; a timeout or an unreachable host is not.
     if ($said -notmatch '(?i)refused|10061|unauthorized|authentication|authenticate|certificate|certificado|offline|already connected') {
-        throw 'The headset is not answering. Switch it on, or wake it, and check that it is on the same Wi-Fi as this PC, then try again. After hours asleep the headset switches itself off unless changed in Headset settings. If it still does not connect, plug in the USB cable and press Pair Wi-Fi by USB, or use Pair by code.'
+        $other = if (-not $announced) { Get-AdbPortOwner }
+        $hint = if ($other -and $other -ne $adbPath) {
+            ' If the headset is on: another program''s adb is running on this PC (' + $other + ') and may not see it. Close that program, end adb.exe in Task Manager and try again.'
+        }
+        throw ('The headset is not answering. Switch it on, or wake it, and check that it is on the same Wi-Fi as this PC, then try again. After hours asleep the headset switches itself off unless changed in Headset settings. If it still does not connect, plug in the USB cable and press Pair Wi-Fi by USB, or use Pair by code.' + $hint)
     }
     $detail = if ($said -match '(?i)unauthorized|authentication|authenticate|certificate|certificado') {
         'The headset refused wireless debugging authorisation. '

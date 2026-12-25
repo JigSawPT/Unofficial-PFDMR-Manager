@@ -1,4 +1,5 @@
 """Inspect an unchanged APK and install it in place through the shared session."""
+import contextlib
 import hashlib
 import json
 import os
@@ -73,13 +74,37 @@ def parse_badging(text):
     return result
 
 
+@contextlib.contextmanager
+def plain_name(path):
+    """Java reads a file name only in the alphabet of this Windows: a name in another one is read through a plain one."""
+    try:
+        str(path).encode('mbcs', errors='strict')
+    except UnicodeEncodeError:
+        pass
+    else:
+        yield path
+        return
+    folder = ROOT / 'HeadsetLauncher/state'
+    folder.mkdir(parents=True, exist_ok=True)
+    plain = folder / ('apk-check-' + uuid.uuid4().hex + '.apk')
+    try:
+        try:
+            os.link(path, plain)        # the same file under a second name: nothing is copied
+        except OSError:
+            shutil.copyfile(path, plain)
+        yield plain
+    finally:
+        plain.unlink(missing_ok=True)
+
+
 def certificates(path, tools):
     build_tools, java = tools
     build_tools = Path(build_tools)
     if not (build_tools / 'lib/apksigner.jar').is_file():
         raise ApkToolsMissing(APK_TOOLS_MISSING)
-    output = run([java, '-jar', build_tools / 'lib/apksigner.jar', 'verify',
-                  '--print-certs', path])
+    with plain_name(path) as readable:
+        output = run([java, '-jar', build_tools / 'lib/apksigner.jar', 'verify',
+                      '--print-certs', readable])
     values = re.findall(r'(?m)^Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})\s*$', output)
     if not values:
         raise RuntimeError('The APK signature could not be verified.')

@@ -270,9 +270,11 @@ class ScrcpyAudio:
                 try:
                     self.session.identity()
                     if self.remote_server is None:
-                        raise RuntimeError('Remote audio server cleanup remains unconfirmed.')
-                    current = server_identity(self.session, self.remote_server['pid'])
-                    if current == self.remote_server:
+                        # The client ended before its server was identified (no sound output opens on this PC): with no new
+                        # audio server on the headset there is nothing left there.
+                        if self.process.poll() is None or server_pids(self.session) - self.server_before:
+                            raise RuntimeError('Remote audio server cleanup remains unconfirmed.')
+                    elif server_identity(self.session, self.remote_server['pid']) == self.remote_server:
                         raise RuntimeError('Owned audio server still exists after Stop.')
                     self.report['remote_stop_confirmed'] = True
                 except Exception as error:

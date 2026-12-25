@@ -5,9 +5,13 @@ import android.graphics.Rect;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
+import android.net.Credentials;
+import android.net.LocalServerSocket;
+import android.net.LocalSocket;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.Process;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.InputEvent;
@@ -21,9 +25,6 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
-import java.net.InetAddress;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -284,6 +285,21 @@ public final class WinStream {
         return null;
     }
 
+    /** The first client that is the shell user (adb's own connection); any other is closed and the wait goes on. */
+    static LocalSocket acceptShellClient(LocalServerSocket server) throws IOException {
+        while (true) {
+            LocalSocket candidate = server.accept();
+            Credentials peer = null;
+            try {
+                peer = candidate.getPeerCredentials();
+            } catch (Throwable ignored) { }
+            if (peer != null && peer.getUid() == Process.SHELL_UID) return candidate;
+            System.out.println("WINSTREAM_PEER_REJECTED uid=" + (peer == null ? -1 : peer.getUid()));
+            System.out.flush();
+            try { candidate.close(); } catch (Throwable ignored) { }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         // One paste and exit: the Home cursor keyboard types the euro, accents and emoji in an
         // Android window the same way the live view does. Usage: WinStream paste DISPLAY_ID BASE64_UTF8 [resource=...]
@@ -309,11 +325,15 @@ public final class WinStream {
             Runtime.getRuntime().halt(ok ? 0 : 1);
         }
         if (args.length < 4) {
-            System.err.println("Usage: WinStream DISPLAY_ID WIDTH HEIGHT PORT [BITRATE] [MAXFPS] [RAW=0|1]");
+            System.err.println("Usage: WinStream DISPLAY_ID WIDTH HEIGHT SOCKET [BITRATE] [MAXFPS] [RAW=0|1]");
             Runtime.getRuntime().halt(2);
         }
         int[] target = {Integer.parseInt(args[0]), Integer.parseInt(args[1]), Integer.parseInt(args[2])};
-        final int port = Integer.parseInt(args[3]);
+        final String socketName = args[3];
+        if (!socketName.matches("pfdm_window_[0-9a-f]{8}")) {
+            System.err.println("WINSTREAM_REFUSED socket name");
+            Runtime.getRuntime().halt(2);
+        }
         final int bitrate = args.length > 4 ? Integer.parseInt(args[4]) : 8_000_000;
         final int maxFps = args.length > 5 ? Integer.parseInt(args[5]) : 60;
         final boolean rawMode = args.length > 6 && "1".equals(args[6]);
@@ -329,21 +349,35 @@ public final class WinStream {
         final Object switchLock = new Object();
         final AtomicReference<InputInjector> injectorRef = new AtomicReference<>(null);
         final AtomicReference<MediaCodec> codecRef = new AtomicReference<>(null);
-        ServerSocket server = new ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"));
-        server.setSoTimeout(30_000);
-        System.out.println("WINSTREAM_LISTENING port=" + port + " display=" + target[0] + " " + target[1] + "x" + target[2] + " raw=" + rawMode);
+        // A named local socket and only the shell user (adb): this program can touch and type in any app and read the clipboard, and a
+        // TCP port on 127.0.0.1 answers whichever app on the headset connects first.
+        LocalServerSocket server = new LocalServerSocket(socketName);
+        final AtomicBoolean connected = new AtomicBoolean(false);
+        // LocalServerSocket.accept has no time limit.
+        Thread lonely = new Thread(() -> {
+            try { Thread.sleep(30_000); } catch (InterruptedException ignored) { return; }
+            if (!connected.get()) {
+                System.out.println("WINSTREAM_NOBODY_CONNECTED");
+                System.out.flush();
+                Runtime.getRuntime().halt(3);
+            }
+        });
+        lonely.setDaemon(true);
+        lonely.start();
+        System.out.println("WINSTREAM_LISTENING socket=" + socketName + " display=" + target[0] + " " + target[1] + "x" + target[2] + " raw=" + rawMode);
         System.out.flush();
 
-        final Socket socket;
+        final LocalSocket socket;
         try {
-            socket = server.accept();
+            socket = acceptShellClient(server);
+            connected.set(true);
         } finally {
             server.close();
         }
-        socket.setTcpNoDelay(true);
+        socket.setSendBufferSize(512 * 1024);
         final DataOutputStream out = new DataOutputStream(socket.getOutputStream());
         final Object outLock = new Object();
-        System.out.println("WINSTREAM_CONNECTED " + socket.getInetAddress());
+        System.out.println("WINSTREAM_CONNECTED");
         System.out.flush();
 
         if (!rawMode) {
@@ -358,7 +392,7 @@ public final class WinStream {
             }
         }
 
-        // Input reader thread on the same TCP socket; while a window is being switched there is no injector and input is dropped.
+        // Input reader thread on the same socket; while a window is being switched there is no injector and input is dropped.
         Thread inThread = new Thread(() -> {
             try (BufferedReader br = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
@@ -452,7 +486,7 @@ public final class WinStream {
             while (running.get()) {
                 final int displayId = target[0], width = target[1], height = target[2];
                 if (displayId <= 0 || width <= 0 || height <= 0) {
-                    // Standby mode: VM + DisplayControl + TCP socket are warm, with zero codec/display overhead.
+                    // Standby mode: VM + DisplayControl + socket are warm, with zero codec/display overhead.
                     System.out.println("WINSTREAM_STANDBY");
                     System.out.flush();
                     synchronized (switchLock) {

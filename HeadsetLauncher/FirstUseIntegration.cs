@@ -30,10 +30,11 @@ namespace PFDMHeadset {
             bool savedFlat=flatView.Checked,savedPanels=headsetScreenOff.Checked,savedSandbox=sandboxControl.Checked;
             Action restoreSelections=delegate {
                 connection.SelectedIndex=savedConnection;flatView.Checked=savedFlat;stereoView.Checked=!savedFlat;
-                headsetScreenOff.Checked=savedPanels;sandboxControl.Checked=savedSandbox;
+                headsetScreenOff.Checked=savedPanels;sandboxControl.Checked=savedSandbox;connectionDuringTest=null;
             };
             Action startTest=delegate {
                 if(session!=null)throw new InvalidOperationException("Another session is already running.");
+                connectionDuringTest=savedConnection;
                 connection.SelectedIndex=1;flatView.Checked=true;headsetScreenOff.Checked=false;sandboxControl.Checked=false;
                 StartMirroring();owned=session;ownedRun=mouseRun;
                 if(owned==null) {

@@ -32,9 +32,9 @@ final class SettingsTab implements HubTab {
     private TextView noteValue;
     private Button noteOn, noteOff;
     private static final String PREFS = "pfdm_hub_settings", NOTE_KEY = "show_vr_note";
-    private TextView levelValue, steamValue;
+    private TextView levelValue, levelState, steamValue;
     private final List<Button> levelButtons = new ArrayList<>();
-    private String levelMode = "off", levelDegrees = "0.0";
+    private final LevelTaps level = new LevelTaps();
 
     public String title() { return Texts.TAB_SETTINGS; }
 
@@ -79,18 +79,22 @@ final class SettingsTab implements HubTab {
         helperButton(steamRow, Texts.STEAMLINK_OPEN).setOnClickListener(v -> activity.openSteamLink(steamValue));
         helperButton(steamRow, Texts.STEAMLINK_BUTTON).setOnClickListener(v -> change("steamlink_ready", steamValue));
 
-        LinearLayout level = card(list, Texts.LEVEL_TITLE, Texts.LEVEL_HELP);
-        levelValue = value(level);
-        LinearLayout modes = row(level);
+        LinearLayout levelCard = card(list, Texts.LEVEL_TITLE, Texts.LEVEL_HELP);
+        levelValue = value(levelCard);
+        LinearLayout modes = row(levelCard);
         String[][] levelChoices = {{"off", Texts.LEVEL_OFF}, {"fixed", Texts.LEVEL_FIXED}, {"follow_head", Texts.LEVEL_FOLLOW}};
         for (final String[] choice : levelChoices) {
             Button b = helperButton(modes, choice[1]);
-            b.setOnClickListener(v -> setLevel(choice[0], choice[0].equals("off") ? "0.0" : levelDegrees));
+            b.setOnClickListener(v -> setLevel(choice[0], choice[0].equals("off") ? "0.0" : level.degrees()));
             levelButtons.add(b);
         }
-        LinearLayout tilt = row(level);
-        helperButton(tilt, Texts.LEVEL_LEFT).setOnClickListener(v -> setLevel(levelMode.equals("off") ? "fixed" : levelMode, step(levelDegrees, -0.5)));
-        helperButton(tilt, Texts.LEVEL_RIGHT).setOnClickListener(v -> setLevel(levelMode.equals("off") ? "fixed" : levelMode, step(levelDegrees, 0.5)));
+        LinearLayout tilt = row(levelCard);
+        helperButton(tilt, Texts.LEVEL_LEFT).setOnClickListener(v -> tilt(-0.5));
+        helperButton(tilt, Texts.LEVEL_RIGHT).setOnClickListener(v -> tilt(0.5));
+        // Under the buttons: above them it made every button move while an answer was on its way, and the next tap missed or hit another.
+        levelState = Ui.text(a, "", 16, Ui.MUTED, false);
+        levelState.setPadding(0, Ui.dp(a, 10), 0, 0);
+        levelCard.addView(levelState);
 
         LinearLayout tracking = card(list, Texts.TRACKING_TITLE, Texts.TRACKING_HELP);
         Button fix = helperButton(row(tracking), Texts.TRACKING_BUTTON);
@@ -177,24 +181,29 @@ final class SettingsTab implements HubTab {
         return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 
-    private void setLevel(String mode, String degrees) {
-        change(mode.equals("off") ? "level off" : "level " + mode + " " + degrees, levelValue);
+    private void tilt(double delta) {
+        setLevel(level.mode().equals("off") ? "fixed" : level.mode(), step(level.degrees(), delta));
     }
 
-    private void showLevel(String level, String state) {
-        if (level == null || !level.contains(":")) {
+    private void setLevel(String mode, String degrees) {
+        level.ask(mode, degrees);
+        change(mode.equals("off") ? "level off" : "level " + mode + " " + degrees, levelValue, level::answered);
+    }
+
+    private void showLevel(String read, String state) {
+        if (read == null || !read.contains(":")) {
             levelValue.setText(Texts.COULD_NOT_READ);
+            levelState.setText("");
             return;
         }
-        levelMode = level.substring(0, level.indexOf(':'));
-        levelDegrees = level.substring(level.indexOf(':') + 1);
+        String levelMode = read.substring(0, read.indexOf(':')), levelDegrees = read.substring(read.indexOf(':') + 1);
+        level.read(levelMode, levelDegrees);
         String[] modes = {"off", "fixed", "follow_head"};
         for (int i = 0; i < modes.length; i++) Ui.style(levelButtons.get(i), modes[i].equals(levelMode));
         String name = levelMode.equals("fixed") ? Texts.LEVEL_FIXED : levelMode.equals("follow_head") ? Texts.LEVEL_FOLLOW : Texts.LEVEL_OFF;
         String text = levelMode.equals("off") ? name : name + " · " + (levelDegrees.startsWith("-") ? "" : "+") + levelDegrees + "°";
-        if ("paused".equals(state)) text += "\n" + Texts.LEVEL_PAUSED;
-        if ("unavailable".equals(state)) text += "\n" + Texts.LEVEL_UNAVAILABLE;
         levelValue.setText(text);
+        levelState.setText("paused".equals(state) ? Texts.LEVEL_PAUSED : "unavailable".equals(state) ? Texts.LEVEL_UNAVAILABLE : "");
     }
 
     private void showReopen(String state) {
@@ -219,11 +228,18 @@ final class SettingsTab implements HubTab {
         return Texts.POWER_CUSTOM;
     }
 
+    private interface Answered { void now(boolean kept); }
+
     private void change(final String request, final TextView result) {
+        change(request, result, kept -> { });
+    }
+
+    private void change(final String request, final TextView result, final Answered answered) {
         result.setText("…");
         activity.later(() -> {
             final String reply = activity.shell.request(request);
             activity.main.post(() -> {
+                answered.now(ShellClient.ok(reply));
                 if (!ShellClient.ok(reply)) {
                     result.setText(String.format(Texts.NOT_SAVED, reply == null ? Texts.NEEDS_PC : ShellClient.detail(reply)));
                     result.setTextColor(Ui.DANGER);
@@ -239,14 +255,20 @@ final class SettingsTab implements HubTab {
         trackingResult.setText("…");
         activity.later(() -> {
             final String reply = activity.shell.request("fix_tracking", 60000);   // it waits for the mode the headset really runs in
-            activity.main.post(() -> {
-                if (ShellClient.ok(reply)) trackingResult.setText(Texts.TRACKING_DONE);
-                else if ("err tracking_pending".equals(reply)) trackingResult.setText(Texts.TRACKING_PENDING);
-                else if (reply != null && reply.startsWith("err three_dof")) trackingResult.setText(Texts.TRACKING_3DOF);
-                else if (reply != null && reply.startsWith("err not_6dof")) trackingResult.setText(Texts.TRACKING_NOT_6DOF);
-                else trackingResult.setText(String.format(Texts.NOT_SAVED, reply == null ? Texts.NEEDS_PC : ShellClient.detail(reply)));
-            });
+            activity.main.post(() -> trackingResult.setText(trackingAnswer(reply)));
         });
+    }
+
+    /** What Fix tracking says for the helper's reply (null: the helper is not running). It saves nothing, so never "Not saved". */
+    static String trackingAnswer(String reply) {
+        if (reply == null) return Texts.NEEDS_PC;
+        if (ShellClient.ok(reply)) return Texts.TRACKING_DONE;
+        if ("err tracking_pending".equals(reply)) return Texts.TRACKING_PENDING;
+        if (reply.startsWith("err three_dof")) return Texts.TRACKING_3DOF;
+        if (reply.startsWith("err not_6dof")) return Texts.TRACKING_NOT_6DOF;
+        // "failed" carries a program's error (a command of the headset that did not end), not a sentence for the person.
+        String sentence = reply.startsWith("err failed") ? "" : ShellClient.detail(reply);
+        return sentence.isEmpty() ? Texts.TRACKING_PENDING : sentence;
     }
 
     static Integer parse(String text) {

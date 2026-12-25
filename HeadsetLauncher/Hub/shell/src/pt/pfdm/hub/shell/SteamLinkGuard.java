@@ -66,6 +66,9 @@ final class SteamLinkGuard implements Runnable {
         }
     }
 
+    /** While Steam Link is missing or its answers are switched off, how often to look again. Not more: each look costs a package dump. */
+    static long askAgainMs = 60000;
+
     /** The app asked for the answers by hand: what that came to is what the app shows next (SteamLinkRules.stateOf). */
     void answered(String result) { steamLink = SteamLinkRules.stateOf(result); }
 
@@ -275,7 +278,8 @@ final class SteamLinkGuard implements Runnable {
     public void run() {
         String process = null;
         long since = 0, good = -1, blocked = -1;
-        boolean settled = false, asked = false;
+        boolean settled = false;
+        long askedAt = 0;       // 0: not asked yet
         Set<String> moved = new HashSet<>(), closed = new HashSet<>();
         while (true) {
             long pause = 3000;
@@ -290,10 +294,11 @@ final class SteamLinkGuard implements Runnable {
                             ? (new File(PRESENCE_HOLD_FILE).isFile() ? "ready" : "absent") : "off";
                     wifi(false);
                     keeper = new File(KEEPER_FILE).isFile() ? "ready" : "absent";
-                    if (!asked) {
-                        String result = answer();
-                        steamLink = SteamLinkRules.stateOf(result);
-                        asked = true;
+                    // Not there, or switched off: it can be installed, or switched on, at any moment.
+                    boolean again = (steamLink.equals("absent") || steamLink.equals("switched_off")) && now() - askedAt >= askAgainMs;
+                    if (askedAt == 0 || again) {
+                        askedAt = Math.max(1, now());
+                        steamLink = SteamLinkRules.stateOf(answer());
                     }
                     if (now() < expectUntil) pause = EXPECT_PAUSE_MS;
                 } else {
@@ -329,7 +334,7 @@ final class SteamLinkGuard implements Runnable {
                     }
                 }
             } catch (Throwable error) {
-                asked = false;
+                askedAt = 0;
             }
             if (ownPresenceHold != null && pause > 3000) pause = 3000;
             try { Thread.sleep(pause); } catch (InterruptedException stop) { stopPresenceHold(); return; }

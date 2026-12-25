@@ -59,6 +59,7 @@ SOCKET = '@pfdm.hub.v1'
 # written by the app (through the helper) or by the Manager here. Only "off" turns it off.
 REMOTE_REOPEN = '/data/local/tmp/pfdm-hub-reopen.conf'
 REMOTE_LEVEL = '/data/local/tmp/pfdm-hub-level.conf'
+REMOTE_TRACKING_MARK = '/data/local/tmp/pfdm-hub-tracking.mark'     # while the helper's Fix tracking has it off (TrackingFix.java)
 REMOTE_WIFI = '/data/local/tmp/pfdm-hub-wifi.conf'
 # Steam Link opened from the app goes the Manager's guarded way, keeper included. The
 # helper runs the Manager's own keeper script (steamlink_guard.keeper_script), written here for the process id
@@ -411,6 +412,12 @@ def installed_version(s):
     return match.group(1) if match else None
 
 
+def app_newer(version):
+    """True when the headset's app is a later version than the one this Manager carries (1.10 after 1.9); False when unreadable."""
+    numbers = [[int(part) for part in text.split('.')] if re.fullmatch(r'\d+(\.\d+)*', text or '') else None for text in (version, build_version())]
+    return None not in numbers and numbers[0] > numbers[1]
+
+
 def helper_pids(s):
     text = s.shell('pgrep', '-f', PATTERN, check=False, timeout=8)
     return [int(p) for p in text.split() if p.isdigit()]
@@ -509,6 +516,7 @@ def status(s):
             'ready': ready, 'helper_secret_ok': secret_ok, 'reopen': reopen_choice(s)}
     # The window says "installed and ready" only when what runs in the headset is this Manager's.
     # Different signed releases of the Hub share versionName 1.2 and versionCode 3.
+    result['app_newer'] = app_newer(version)
     result['app_current'] = version is not None and version == build_version() and apk_hash(s) == sha256(APK)
     result['up_to_date'] = bool(result['app_current'] and result['helper_jar_current']
                                 and result['view_keeper_current'] is not False
@@ -585,8 +593,9 @@ class Reserved:
 PREVIOUS_APKS = {
     'd185a25f8fd0a64d02f85e1bbf6556fb0f7a31bd1316de6247b51fd2ec4701b9',
     '9067401902d7c4c7c1dfbfeb9a80c0ab38068758dcdb444d7568fb6c744b2c77',
-    # 1.2 (code 3) as built earlier, and 1.3 (code 4), which changes only the level and Keep Wi-Fi awake help texts.
+    # 1.2 (code 3) as built earlier, and 1.3 (code 4), as built twice.
     '4002bc0f15d3e4eef769f055527d3a5e98d69d42ede164e7daa457f7419bc550',
+    '42fbe3c19f3d2b3c784aaeebf68c97c06f85732f3cf05e6b61016633b5eab621',
 }
 
 
@@ -655,8 +664,9 @@ def install(s, wait=None, *, automatic_from=None):
                 'steamlink_keeper': put_keeper(s), 'steamlink_presence_hold': put_presence_hold(s), 'stopped_old_helper': replaced}
 
 
-def start(s, wait=None, report=None):
-    """report: what to answer with (the full status by default; the minute round answers with less)."""
+def start(s, wait=None, report=None, older=False):
+    """report: what to answer with (the full status by default; the minute round answers with less). older: the helper of an app from
+    before is started as it is (only ensure, which checked that the app is one of ours; the person's own Start asks for the update)."""
     import time
     report = report or status
     wait = wait or time.sleep
@@ -665,7 +675,7 @@ def start(s, wait=None, report=None):
         if not installed(s):
             raise RuntimeError('The PFDM Manager app is not installed in the headset. Install it first.')
         remote = s.shell('sha256sum', REMOTE_JAR, check=False, timeout=8).split()
-        if not remote or remote[0] != sha256(JAR):
+        if not remote or remote[0] not in {sha256(JAR)} | (PREVIOUS_JARS if older else set()):
             raise RuntimeError('The helper in the headset is missing or out of date. Install again.')
         # Fresh at every start: the keeper and presence hold are the Manager's, and this Manager may be newer than the last install.
         put_keeper(s)
@@ -732,6 +742,8 @@ PREVIOUS_JARS = {
     '17b80b69361ba2f934b580e266654856150590c20e222712378ab4d5f631b487',
     # A helper build from before the live level change.
     '7a1d0b3b9d8b6c2c63202610c641ddbf2a958cafe86b90f95f130fa9cf831169',
+    # The one that came with app 1.3.
+    '8be5d41ef357d6008fe69dc13d48f4a2fee918b502025ac553dff7dece1d161e',
 }
 
 
@@ -772,13 +784,21 @@ def ensure(s, wait=None, *, auto_update=False):
     s.identity()
     path = apk_path(s)
     if path is None:
+        if helper_pids(s):
+            try:
+                cleared = clear_uninstalled(s, wait)
+            except HeadsetBusy:
+                return {'started': False, 'busy': True}
+            if cleared:
+                return cleared
         return {'installed': False, 'started': False}
     current = remote_hash(s, path)
     older_app = current != sha256(APK)
     update = {'installed': True, 'started': False, 'app_update_required': True}
     if older_app:
         if current not in PREVIOUS_APKS:
-            return update
+            # Put there by a newer Manager (another PC, or this one before an older copy was opened): there is nothing to update.
+            return {'installed': True, 'started': False, 'app_newer': True} if app_newer(installed_version(s)) else update
         if auto_update:
             try:
                 if not install(s, wait, automatic_from=current).get('deferred'):
@@ -789,8 +809,14 @@ def ensure(s, wait=None, *, auto_update=False):
                 return dict(update, app_update_failed=True)
     remote = remote_hash(s, REMOTE_JAR)
     pids = helper_pids(s)
-    if older_app and (not pids or remote not in PREVIOUS_JARS | {sha256(JAR)} or apk_hash(s) != current):
+    if older_app and (remote not in PREVIOUS_JARS | {sha256(JAR)} or apk_hash(s) != current):
         return update
+    if older_app and not pids:
+        # A known older app with its own helper works as it did: it is started as it is, and the window keeps offering the update.
+        try:
+            return dict(start(s, wait, report=lambda s: {'ready': listening(s)}, older=True), installed=True, app_update_required=True)
+        except HeadsetBusy:
+            return {'installed': True, 'started': False, 'busy': True}
     if not older_app:
         update = {'installed': True, 'started': False, 'helper_update_required': True}
         if remote and remote != sha256(JAR) and remote not in PREVIOUS_JARS:
@@ -880,6 +906,26 @@ def repair_secret(s, wait=None, *, allow_restart=True):
     return {'started': False, 'ready': listening(s), 'secret_repaired': True}
 
 
+def delete_files(s):
+    """Every file of the headset app's helper, inside a reservation already held."""
+    s.shell('rm', '-f', REMOTE_JAR, REMOTE_JAR + ".new", REMOTE_VIEW_KEEPER, REMOTE_LOG, REMOTE_TOKEN, REMOTE_READY, REMOTE_KEEPER, REMOTE_PRESENCE_HOLD, REMOTE_REOPEN,
+            REMOTE_LEVEL, REMOTE_WIFI, REMOTE_FIXES, REMOTE_TRACKING_MARK, '/data/local/tmp/pfdm-hub-steamlink-keeper.log', check=False, timeout=8)
+    # A copy a restart left (the helper was not running to delete it) stays for ever otherwise.
+    s.shell('rm -f ' + VIEW_COPIES + '[0-9]*', check=False, timeout=5)
+
+
+def clear_uninstalled(s, wait=None):
+    """The app was uninstalled from inside the headset and its helper went on (the view stayed tilted, the Wi-Fi awake), with nothing left that
+    could stop it. A failed read can also look like "not installed", so it is read again under the reservation. None: it is installed."""
+    with Reserved(s, 'Stop the helper of the PFDM Manager app that was uninstalled in the headset'):
+        s.identity()
+        if apk_path(s) is not None:
+            return None
+        stop_helper(s, wait)
+        delete_files(s)
+        return {'installed': False, 'started': False, 'cleaned': True}
+
+
 def remove(s, wait=None):
     """The person chose not to keep the app: stop the helper (the view goes back), uninstall the app, delete our files."""
     # One reservation from the first command to the last: the Manager's minute round (ensure) must not start a
@@ -890,10 +936,7 @@ def remove(s, wait=None):
         reply = s.adb_run('uninstall', PACKAGE, check=False, timeout=60) if installed_version(s) is not None else 'Success'
         if 'Success' not in (reply or ''):
             raise RuntimeError('The app was not removed: ' + (reply or '')[-300:])
-        s.shell('rm', '-f', REMOTE_JAR, REMOTE_JAR + ".new", REMOTE_VIEW_KEEPER, REMOTE_LOG, REMOTE_TOKEN, REMOTE_READY, REMOTE_KEEPER, REMOTE_PRESENCE_HOLD, REMOTE_REOPEN,
-                REMOTE_LEVEL, REMOTE_WIFI, REMOTE_FIXES, '/data/local/tmp/pfdm-hub-steamlink-keeper.log', check=False, timeout=8)
-        # A copy a restart left (the helper was not running to delete it) stays for ever otherwise.
-        s.shell('rm -f ' + VIEW_COPIES + '[0-9]*', check=False, timeout=5)
+        delete_files(s)
         return {'removed': True, 'stopped': stopped.get('stopped', []), 'installed_version': installed_version(s)}
 
 

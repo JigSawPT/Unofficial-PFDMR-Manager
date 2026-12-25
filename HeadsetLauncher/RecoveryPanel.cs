@@ -29,6 +29,12 @@ namespace PFDMHeadset {
                 return true;
             } catch(IOException) { return false; } catch(UnauthorizedAccessException) { return false; } catch(ArgumentException) { return false; } catch(InvalidOperationException) { return false; }
         }
+        internal const double LeftoverHours=24*14;
+        // reset_control.nothing_left: earlier versions also said this after an ordinary stop on a low battery.
+        private static bool NothingLeft(System.Collections.ArrayList errors) {
+            foreach(object e in errors)if(!Convert.ToString(e).StartsWith("Owner restoration is unconfirmed",StringComparison.Ordinal))return false;
+            return true;
+        }
         internal static string UnfinishedSession(string folder) {
             try {
                 string state=Path.Combine(folder,"state");
@@ -48,13 +54,14 @@ namespace PFDMHeadset {
                 foreach(DirectoryInfo last in sessions){
                     try{
                         string report=Path.Combine(last.FullName,"session.json");DateTime written=File.GetLastWriteTimeUtc(report);
-                        if((DateTime.UtcNow-written).TotalHours>24)continue;
+                        double hours=(DateTime.UtcNow-written).TotalHours;
+                        if(hours>LeftoverHours)continue;       // reset_control.unconfirmed_sessions
                         bool done=false;foreach(DateTime when in takenBack)if(when>=written){done=true;break;}
                         if(done||SessionRecovered(last.FullName))continue;
                         var s=new JavaScriptSerializer{MaxJsonLength=int.MaxValue}.Deserialize<Dictionary<string,object>>(File.ReadAllText(report));object value;
                         if(s==null)continue;
                         if(!s.ContainsKey("ended"))return "The last session did not finish.";
-                        if(s.TryGetValue("cleanup_errors",out value)&&value is System.Collections.ArrayList&&((System.Collections.ArrayList)value).Count>0)return "The last session ended with a problem: "+Convert.ToString(((System.Collections.ArrayList)value)[0]);
+                        if(s.TryGetValue("cleanup_errors",out value)&&value is System.Collections.ArrayList&&((System.Collections.ArrayList)value).Count>0&&(hours<=24||!NothingLeft((System.Collections.ArrayList)value)))return "The last session ended with a problem: "+Convert.ToString(((System.Collections.ArrayList)value)[0]);
                     } catch(ArgumentException) {} catch(InvalidOperationException) {}
                 }
             } catch(IOException) {} catch(UnauthorizedAccessException) {} catch(ArgumentException) {} catch(InvalidOperationException) {}
@@ -68,6 +75,12 @@ namespace PFDMHeadset {
                 File.WriteAllText(report,"{\"started\":\"x\"}");bool unfinished=UnfinishedSession(root)=="The last session did not finish.";
                 File.WriteAllText(report,"{\"ended\":\"x\",\"cleanup_errors\":[\"hands: lost\"]}");bool problem=UnfinishedSession(root)=="The last session ended with a problem: hands: lost";
                 File.WriteAllText(Path.Combine(state,"headset-reserva.json"),"{}");bool held=UnfinishedSession(root)==null;File.Delete(Path.Combine(state,"headset-reserva.json"));
+                // Days later: still told, except the owner's own exit alone.
+                File.SetLastWriteTimeUtc(report,DateTime.UtcNow.AddDays(-5));bool daysLater=UnfinishedSession(root)!=null;
+                File.WriteAllText(report,"{\"ended\":\"x\",\"cleanup_errors\":[\"Owner restoration is unconfirmed; inspect owner/result.json.\"]}");File.SetLastWriteTimeUtc(report,DateTime.UtcNow.AddDays(-5));bool ownerOnly=UnfinishedSession(root)==null;
+                File.WriteAllText(report,"{\"started\":\"x\"}");File.SetLastWriteTimeUtc(report,DateTime.UtcNow.AddDays(-15));bool tooOld=UnfinishedSession(root)==null;
+                if(!daysLater||!ownerOnly||!tooOld)return false;
+                File.WriteAllText(report,"{\"ended\":\"x\",\"cleanup_errors\":[\"hands: lost\"]}");
                 System.Threading.Thread.Sleep(20);File.WriteAllText(Path.Combine(state,"reset-a.json"),"{\"success\":true}");bool takenBack=UnfinishedSession(root)==null;
                 // An older session that did not finish still warns when a newer one ended cleanly.
                 File.Delete(Path.Combine(state,"reset-a.json"));File.WriteAllText(report,"{\"started\":\"x\"}");
@@ -110,7 +123,8 @@ namespace PFDMHeadset {
             if(quiet)args+=" --quiet";
             ProcessStartInfo info=new ProcessStartInfo { FileName=RuntimePaths.RecoveryPythonExecutable,Arguments=args,
                 WorkingDirectory=folder,UseShellExecute=false,CreateNoWindow=true };
-            ConnectionEnv.Apply(info,usbSelected);
+            // After an interrupted session the buttons that change the connection are blocked, so the cable is used when it is in.
+            ConnectionEnv.Apply(info,usbSelected||interrupted!=null);
             using(Process.Start(info)) {}
             return result;
         }

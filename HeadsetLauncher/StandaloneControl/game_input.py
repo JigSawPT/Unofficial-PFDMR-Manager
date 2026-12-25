@@ -37,6 +37,16 @@ HEADSET_BUTTONS = CONTROLLER_BUTTONS + (
     ('right','Stick right (E)','e'),
 )
 
+def latin_key(event):
+    """The key's name, with a letter key called by its Latin letter whatever the keyboard layout. With a Russian, Greek or Hebrew
+    layout Windows names the W key by the letter it types, and no letter key or Right Ctrl shortcut worked. A layout that types Latin
+    letters keeps its own (Z and W change places on a French keyboard, as the person sees them printed)."""
+    name=event.keysym
+    if len(name)==1 and name.isascii():return name
+    code=getattr(event,'keycode',0)
+    return chr(code).lower() if isinstance(code,int) and 0x41<=code<=0x5A else name
+
+
 @dataclass(frozen=True)
 class Hand:
     yaw: float = 0

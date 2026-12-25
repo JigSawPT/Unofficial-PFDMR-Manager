@@ -314,11 +314,13 @@ def close_steamvr(processes=None, stop=None, wait=None):
     running = processes(VR_PROCESSES)
     if not running:
         return {'closed': True, 'left': [], 'was_open': False}
-    monitors = [item for item in running if item['Name'] == 'vrmonitor.exe']
-    if monitors:
-        stop(monitors[0])
-    left = running
+    left, asked = running, False
     for _ in range(30):
+        # Its window can appear a moment after its server. Asked once: a second request while it closes could open it again.
+        monitor = None if asked else next((item for item in left if item['Name'] == 'vrmonitor.exe'), None)
+        if monitor:
+            asked = True
+            stop(monitor)
         left = processes(VR_PROCESSES)
         if not left:
             break

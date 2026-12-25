@@ -29,7 +29,7 @@ static void restore(){if(data)for(unsigned i=0;i<128;i++)if(changed[i]){auto slo
  if(slot[16+misc_side]==1)slot[16+misc_side]=(unsigned char)misc_original_active;}}
 static void interrupted(int){restore();_exit(124);}
 int main(int argc,char**argv){setbuf(stdout,nullptr);signal(SIGALRM,interrupted);signal(SIGTERM,interrupted);signal(SIGINT,interrupted);signal(SIGHUP,interrupted);signal(SIGPIPE,SIG_IGN);
- if(argc!=4&&argc!=5)return 2;char*end=nullptr;long seconds=strtol(argv[1],&end,10);if(!end||*end||seconds<10||seconds>7200)return 2;alarm((unsigned)seconds+5);int side=argc==5?atoi(argv[4]):1;if(side!=0&&side!=1)return 2;float yaw=0,pitch=0;bool activate=true,pulse=true;
+ if(argc!=4&&argc!=5)return 2;char*end=nullptr;long seconds=strtol(argv[1],&end,10);if(!end||*end||(seconds!=0&&(seconds<10||seconds>7200)))return 2;/* 0: no end by the clock. The connection helper writes the stop file when the PC goes quiet, and the alarm, set again while it runs, ends a stuck one. */alarm(seconds?(unsigned)seconds+5:30);int side=argc==5?atoi(argv[4]):1;if(side!=0&&side!=1)return 2;float yaw=0,pitch=0;bool activate=true,pulse=true;
  if(access(argv[3],F_OK)==0)return 2;
  unsigned explicit_touches=0;unsigned wanted_buttons=0;float wanted_trigger=0,wanted_sx=0,wanted_sy=0;int sequence=-1;
  char serial[PROP_VALUE_MAX];__system_property_get("ro.serialno",serial);if(getuid()!=2000||strcmp(serial,argv[2]))return 2;
@@ -68,8 +68,10 @@ int main(int argc,char**argv){setbuf(stdout,nullptr);signal(SIGALRM,interrupted)
  printf("POSE_READY side=%d yaw=%g pitch=%g raw_q=%g,%g,%g,%g raw_p=%g,%g,%g output_q=%g,%g,%g,%g pulse=%d history=min(32,available) counters_untouched=1\n",side,yaw,pitch,targetq[0],targetq[1],targetq[2],targetq[3],targetp[0],targetp[1],targetp[2],desired[0],desired[1],desired[2],desired[3],pulse);
  printf("LIVE right=%d side=%d payloads_only=1 counters_untouched=1\n",side==1,side);
  unsigned writes=0,skips=0,statewrites=0;double began=now();bool edge=false,readback=false,vd_menu=false;
- while(now()-began<seconds&&access(argv[3],F_OK)!=0){
+ double next_alarm=0;
+ while((!seconds||now()-began<seconds)&&access(argv[3],F_OK)!=0){
   double t=now()-began;
+  if(!seconds&&t>=next_alarm){next_alarm=t+1;alarm(30);}
   static double next_command=0;
   if(t>=next_command){next_command=t+.002;pollfd input={0,POLLIN,0};
    if(poll(&input,1,0)>0){if(input.revents&(POLLHUP|POLLERR))break;char line[512];if(!fgets(line,sizeof line,stdin))break;if(!strncmp(line,"stop",4))break;

@@ -1,5 +1,6 @@
 """Explicit text batches for a field already focused by the immersive VR ray."""
-from home_keyboard import text_commands
+import subprocess
+from home_keyboard import NO_ANSWER, text_commands
 from live_session import live_foreground
 from home_widget import HOME
 
@@ -97,7 +98,10 @@ def send_text(session, text, *, generation, package, hardware=False):
         # silently focus a field or submit a form on the user's behalf.
         for command in commands:
             check()
-            session.shell('input -d 0 ' + command, timeout=5)
+            try:
+                session.shell('input -d 0 ' + command, timeout=5)
+            except subprocess.TimeoutExpired:
+                raise RuntimeError(NO_ANSWER) from None      # its own words hold what was typed
         session.report.setdefault('immersive_text_batches', []).append(
             {'package': package, 'generation': generation, 'characters': len(text), 'display': 0})
         session._save()

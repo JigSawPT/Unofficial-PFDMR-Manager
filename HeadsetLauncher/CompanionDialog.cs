@@ -114,6 +114,27 @@ namespace PFDMHeadset
             return Run(appFolder, script, arguments, usbSelected, timeoutMs, CancellationToken.None);
         }
 
+        /// <summary>
+        /// A helper ended half way cannot give back its hold on the headset, and the next opening then said that a session did not
+        /// finish. Only a hold with this process's own number goes, and only when no session of that name exists.
+        /// </summary>
+        internal static void ForgetReservation(string appFolder, Process ended)
+        {
+            try
+            {
+                if (!ended.WaitForExit(3000)) return;
+                string state = Path.Combine(appFolder, "state"), path = Path.Combine(state, "headset-reserva.json");
+                if (!System.IO.File.Exists(path)) return;
+                Dictionary<string, object> held = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(System.IO.File.ReadAllText(path));
+                object pid, name;
+                if (held == null || !held.TryGetValue("pid", out pid) || pid == null || Convert.ToInt64(pid) != ended.Id) return;
+                string session = held.TryGetValue("sessao", out name) ? name as string : null;
+                if (String.IsNullOrEmpty(session) || session.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || Directory.Exists(Path.Combine(state, session))) return;
+                System.IO.File.Delete(path);
+            }
+            catch (Exception) { }
+        }
+
         internal static Dictionary<string, object> Run(string appFolder, string script, string arguments, bool usbSelected, int timeoutMs, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -133,16 +154,22 @@ namespace PFDMHeadset
                 if (cancellationToken.IsCancellationRequested)
                 {
                     try { if (!process.HasExited) process.Kill(true); } catch (Exception) { }
+                    ForgetReservation(appFolder, process);
                     throw new OperationCanceledException(cancellationToken);
                 }
                 if (timeoutMs > 0 && !process.WaitForExit(timeoutMs))
                 {
                     try { process.Kill(true); } catch (Exception) { }
+                    ForgetReservation(appFolder, process);
                     if (cancellationToken.IsCancellationRequested) throw new OperationCanceledException(cancellationToken);
                     throw new TimeoutException(script + " did not answer in time.");
                 }
                 process.WaitForExit();
-                if (cancellationToken.IsCancellationRequested) throw new OperationCanceledException(cancellationToken);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    ForgetReservation(appFolder, process);
+                    throw new OperationCanceledException(cancellationToken);
+                }
                 errors.Wait(2000); reading.Wait(2000);
                 string output = reading.IsCompleted ? reading.Result : "";
                 string errText = errors.IsCompleted ? errors.Result : "";

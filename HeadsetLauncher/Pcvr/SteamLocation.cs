@@ -12,6 +12,7 @@ namespace Pfdm.PcvrCandidate {
     internal sealed class SteamSources {
         internal Func<string> UserSteamPath, MachineInstallPath;
         internal Func<string,bool> DirectoryExists;
+        internal Func<string,bool> FileExists;   // null: not known
         internal Func<string,string> ReadText;   // null when the file is missing or too large
         internal string Fallback=@"C:\Program Files (x86)\Steam";
     }
@@ -22,6 +23,7 @@ namespace Pfdm.PcvrCandidate {
                 UserSteamPath=delegate{using(RegistryKey key=Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")){return key==null?null:key.GetValue("SteamPath") as string;}},
                 MachineInstallPath=delegate{using(RegistryKey root=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64))using(RegistryKey key=root.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam")){return key==null?null:key.GetValue("InstallPath") as string;}},
                 DirectoryExists=Directory.Exists,
+                FileExists=File.Exists,
                 ReadText=delegate(string path){if(!File.Exists(path)||new FileInfo(path).Length>512000)return null;return File.ReadAllText(path);},
                 Fallback=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"Steam")
             };
@@ -46,13 +48,17 @@ namespace Pfdm.PcvrCandidate {
             }
             return found;
         }
-        // The SteamVR folder: the library that holds it, else the place under Steam itself.
+        // The SteamVR folder: the first library where SteamVR itself is, else the first with a folder of that name (a move to another
+        // library can leave an old one behind), else the place under Steam itself.
         internal static string SteamVr(string root,SteamSources sources) {
+            string named=null;
             foreach(string library in Libraries(root,sources)) {
                 string candidate=Path.Combine(library,@"steamapps\common\SteamVR");
-                if(sources.DirectoryExists(candidate))return candidate;
+                if(!sources.DirectoryExists(candidate))continue;
+                if(sources.FileExists!=null&&sources.FileExists(Path.Combine(candidate,@"bin\win64\vrserver.exe")))return candidate;
+                named=named??candidate;
             }
-            return Path.Combine(root,@"steamapps\common\SteamVR");
+            return named??Path.Combine(root,@"steamapps\common\SteamVR");
         }
     }
 }

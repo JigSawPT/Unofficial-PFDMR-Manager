@@ -4,7 +4,8 @@
 #include <cmath>
 #include <tlhelp32.h>
 #pragma comment(lib,"bcrypt.lib")
-static constexpr wchar_t kOpenVrDll[] = L"C:\\Program Files (x86)\\Steam\\steamapps\\common\\SteamVR\\bin\\win64\\openvr_api.dll";
+// Only for --verify-installed-files, a check by hand. A session uses the SteamVR that is running, wherever its library is.
+static constexpr wchar_t kUsualOpenVrDll[] = L"C:\\Program Files (x86)\\Steam\\steamapps\\common\\SteamVR\\bin\\win64\\openvr_api.dll";
 static constexpr char kHeaderHash[] = "3D32D8EB5BCBE2E250610123AEE8142C68F0E7D4DA823F87513B6A2A333078D7";
 static constexpr char kCppHeaderHash[] = "1E6ED57199896CC1F7C5484E50FA18955E97BE15BE690BEB28D998C877EAD7FD";
 static constexpr uint64_t kFreshPinTicks = 120ULL*10000000ULL;
@@ -74,10 +75,14 @@ static Pins parsePins(const std::string& text){
   };
   p.server=read("vrserver");p.compositor=read("vrcompositor");p.game=read("game");
   if(p.server.pid==p.compositor.pid||p.server.pid==p.game.pid||p.compositor.pid==p.game.pid)throw std::runtime_error("Process pins must have distinct PIDs");
-  fs::path bin=fs::path(kOpenVrDll).parent_path();
-  if(_wcsicmp(p.server.image.c_str(),(bin/L"vrserver.exe").c_str())||_wcsicmp(p.compositor.image.c_str(),(bin/L"vrcompositor.exe").c_str()))throw std::runtime_error("SteamVR image path differs from pinned installed bin/win64");
+  fs::path server(p.server.image),compositor(p.compositor.image),bin=server.parent_path();
+  if(_wcsicmp(server.filename().c_str(),L"vrserver.exe")||_wcsicmp(compositor.filename().c_str(),L"vrcompositor.exe")||
+     _wcsicmp(compositor.parent_path().c_str(),bin.c_str())||_wcsicmp(bin.filename().c_str(),L"win64")||
+     _wcsicmp(bin.parent_path().filename().c_str(),L"bin"))throw std::runtime_error("SteamVR's server and compositor are not in one SteamVR bin/win64 folder");
   return p;
 }
+// The OpenVR library of the SteamVR the pins name. It is loaded only after Valve's signature on it is checked.
+static fs::path openVrLibrary(const Pins& p){return fs::path(p.server.image).parent_path()/L"openvr_api.dll";}
 static void validateFresh(const Pins& p,uint64_t now){if(!p.captured||p.captured>now||now-p.captured>kFreshPinTicks)throw std::runtime_error("Pins stale (>120 s), zero, or future-dated");}
 static Pins loadPins(const fs::path& path){
   std::ifstream in(path,std::ios::binary|std::ios::ate);if(!in)throw std::runtime_error("Cannot open pin file");auto length=in.tellg();
@@ -104,10 +109,10 @@ struct ProcessPins{
   void validate(){validateProcess(server.value,values.server);validateProcess(compositor.value,values.compositor);validateProcess(game.value,values.game);}
 };
 #include "openvr-library-trust.inl"
-static void checkPinnedFiles(const std::string& expectedSelf){
+static void checkPinnedFiles(const std::string& expectedSelf,const fs::path& library){
   fs::path image=ownImage();fs::path header=image.parent_path().parent_path()/L"third_party"/L"openvr"/L"openvr_capi.h";
   if(hashFile(header)!=kHeaderHash||hashFile(header.parent_path()/L"openvr.h")!=kCppHeaderHash)throw std::runtime_error("Pinned OpenVR header SHA256 mismatch");
-  verifyValveLibrary(kOpenVrDll,fs::path(kOpenVrDll).parent_path().parent_path().parent_path());
+  verifyValveLibrary(library,library.parent_path().parent_path().parent_path());
   if(hashFile(image)!=expectedSelf)throw std::runtime_error("Worker self-image SHA256 differs from supervisor pin");
 }
 struct Journal{
@@ -240,6 +245,13 @@ static int liveContractTests(){
   Pins p=parsePins(base);validateFresh(p,10000000001ULL);expect(p.game.pid==12,"valid pin parser");
   expect(rejects([&]{parsePins(base+"game.pid=12\n");}),"duplicate pin");
   expect(rejects([&]{parsePins(base+"unknown=1\n");}),"unknown key");
+  auto moved=[&](std::string text,const std::string& from,const std::string& to){for(size_t at=0;(at=text.find(from,at))!=std::string::npos;at+=to.size())text.replace(at,from.size(),to);return text;};
+  const std::string usual="C:\\Program Files (x86)\\Steam\\steamapps";
+  Pins other=parsePins(moved(base,usual,"D:\\SteamLibrary\\steamapps"));
+  expect(openVrLibrary(other)==fs::path(L"D:\\SteamLibrary\\steamapps\\common\\SteamVR\\bin\\win64\\openvr_api.dll"),"SteamVR in another library");
+  expect(rejects([&]{parsePins(moved(base,usual+"\\common\\SteamVR\\bin\\win64\\vrcompositor.exe","D:\\Other\\bin\\win64\\vrcompositor.exe"));}),"server and compositor in different folders");
+  expect(rejects([&]{parsePins(moved(base,"vrserver.exe","server.exe"));}),"another program as the server");
+  expect(rejects([&]{parsePins(moved(base,"\\bin\\win64\\vr","\\vr"));}),"not a SteamVR bin/win64 folder");
   expect(rejects([&]{validateFresh(p,p.captured-1);}),"future pin");
   expect(rejects([&]{validateFresh(p,p.captured+kFreshPinTicks+1);}),"stale pin");
   expect(rejects([&]{decimal(L"18446744073709551616");}),"uint64 overflow");

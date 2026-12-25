@@ -68,6 +68,14 @@ final class Groups {
         return inside ? INSIDE : WINDOW;
     }
 
+    /**
+     * False for a second tile of the same app with the same name and icon: nobody could tell them apart, and only the first in
+     * Android's order is the app itself (a 3D engine can announce its helper screens as if they were apps).
+     */
+    static boolean newTile(Set<String> shown, String pkg, String label, int icon) {
+        return shown.add(pkg + '\n' + icon + '\n' + label);
+    }
+
     static String note(String pkg) {
         String found = NOTES.get(pkg);
         return found != null ? found : UNKNOWN_NOTE;

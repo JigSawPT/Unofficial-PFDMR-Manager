@@ -31,13 +31,13 @@ After a PC VR connection ends, **What did Disconnect restore?** in the icon's me
 
 **The picture and the frame rate.** The frame rate under **Picture, tracking and sound** is the most the headset is asked for. When the headset cannot deliver it, the pictures arrive late: with Home in front at 4K rendering and 80 Hz, 60 pictures a second were asked and 33 arrived, each half a second old. The control window notices this, asks for 30 instead and says so; the picture then arrives sooner and steadier.
 
-**Updating the Manager.** Close it first (**Manager → Exit Manager**), then unzip the new version over the old folder: your choices and your headset stay, and the Manager opens as before. If the new version brings a newer tool, it asks you to prepare the tools again and replaces only that one. In a new, empty folder it does not know your headset yet, so the setup guide asks once for the USB cable, or for **Pair by code**, even if this PC was allowed before.
+**Updating the Manager.** Close it first (**Manager → Exit Manager**), then unzip the new version over the old folder: your choices and your headset stay, and the Manager opens as before. If the new version brings a newer tool, it asks you to prepare the tools again and replaces only that one. If Windows says a file is in use, end **adb.exe** in Task Manager (it is the Manager's connection to the headset), or restart the PC, and unzip again. In a new, empty folder it does not know your headset yet, so the setup guide asks once for the USB cable, or for **Pair by code**, even if this PC was allowed before.
 
 ## Connect
 
 The first time you start the Manager through `Start-PFDM-Manager.cmd`, it checks Smart App Control, installs Microsoft's .NET 8 Desktop Runtime if needed (included in the offline ZIP, downloaded from Microsoft by the small ZIP), and opens the **First-use setup** window, which lists each tool it needs, what it is for, where it is downloaded from and its size. Press **Prepare tools** to download any remaining tools once (in the offline ZIP, only PyAV, 26 MB, FFmpeg, 110 MB, and the Android APK tools from Google, 56 MB, which are not inside the ZIP for licence reasons), or tick **Work offline: use only files already in this folder** and then **Prepare tools** to use only files that are already there. With the offline ZIP, the Manager then opens and offers the download when you start mirroring or recording, or the first time you install an APK. The small ZIP needs internet the first time. Preparing the tools changes no Windows setting.
 
-The first time the Manager's adb starts, Windows asks whether it may use the network: choose **Allow**, or **Detect on network** cannot find the headset.
+The first time the Manager's adb starts, Windows asks whether it may use the network: choose **Allow**, or the Manager cannot find the headset over Wi-Fi.
 
 The **Setup guide** then walks you through the connection and saves your headset's serial number on this PC; reopen it at any time with **Setup guide**. The first time on a Wi-Fi network, the headset asks whether you trust it: put the headset on and choose **Always allow on this network**; the Manager waits for your answer. If **Install USB driver** in the Setup guide does not work, right-click `.tools/pfdm-driver/install-pfdm-driver.ps1` and choose Run with PowerShell. It asks for administrator rights.
 
@@ -100,7 +100,7 @@ Click **Start mirroring** to open the image in a window on the PC. **Stop sessio
 
 **Headset rendering and Home refresh rate.** Both need the headset on its charger with at least 30 % battery. A change of rendering restarts the headset, which takes about 2 minutes; the refresh rate restarts only the Home, which must be in front.
 
-**Home picture size and immersion.** **Picture size** changes how large the headset draws its Home. A smaller picture asks less of the headset, and text in the Home gets softer. It does not change the size of the picture sent to your PC: that is **Quality**, in the main window. **Immersion** goes from 0, where you see the room, to 2, virtual surroundings. **Apply Home appearance** applies both.
+**Home picture size and immersion.** **Picture size** changes how large the headset draws its Home; 100% is its normal size. A smaller picture asks less of the headset, and text in the Home gets softer. It lasts until the headset restarts. It does not change the size of the picture sent to your PC: that is **Quality**, in the main window. **Immersion** goes from 0, where you see the room, to 2, virtual surroundings. **Apply Home appearance** applies both.
 
 ### Power & Performance
 

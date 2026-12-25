@@ -10,7 +10,7 @@ import threading
 import time
 from session import APPS,Session,DEOVR_PACKAGES
 from tracking import startup_loss
-from game_input import GameInput,Hand,HEADSET_BUTTONS,hold,pressed_sample
+from game_input import GameInput,Hand,HEADSET_BUTTONS,hold,latin_key,pressed_sample
 from gamepad_input import GamepadInput,GAMEPAD_HELP
 from android_gamepad import StandaloneGamepad,MODES,VR_MODE,ANDROID_MODE,ANDROID_HELP
 from aim_mapping import AimMap
@@ -18,7 +18,7 @@ from hover_help import apply_controls,hide_controls
 from video_recording import capture_stem
 from control_command import ControlCommands,control_of,toggle,plan
 import window_theme
-from control_layout import enable_monitor_dpi,ControlLayout,ScrollPage,fit_image,place_control
+from control_layout import enable_monitor_dpi,ControlLayout,ScrollPage,fit_image,fit_note,place_control
 from stereo_view import checked_view,canvas_point,canvas_image_point,fit_half_sbs,roll_degrees,straighten,straightened_point,unstraightened_point
 from confined_mouse import ConfinedMouse, EscapeChordHook
 from following_video import engine_from_options
@@ -694,7 +694,7 @@ def window_command(event,down,state,private=False):
     their own command names, which no keyboard sends."""
     if event.keysym=='Control_R':state['rctrl']=down;return 'modifier'
     if private and event.keysym in CHANNEL_COMMANDS:return CHANNEL_COMMANDS[event.keysym]
-    letter=event.keysym.lower()
+    letter=latin_key(event).lower()
     if state.get('rctrl') or state.get('hot_down')==letter:
         name=HOT_KEYS.get(letter)
         if name:state['hot_down']=letter if down else None;return name
@@ -763,10 +763,11 @@ def release_hint(*,sandbox,session=None):
 
 
 def raw_picture_notice(question,video,app_window,left_hidden):
-    if app_window or getattr(video,'engine',None)!='clean':return ''
+    if app_window:return ''
     if getattr(video,'asleep_said',False) and not question:
         from following_video import ASLEEP_NOTICE
         return ASLEEP_NOTICE
+    if getattr(video,'engine',None)!='clean':return ''
     if not question:return raw_black_hint(video) if left_hidden else ''
     if question.get('kind')!='exit':return ''
     answer=('Open the left panel and choose Exit or Continue.' if left_hidden else
@@ -972,7 +973,9 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             details['window_video_transform']=current.report['window_video_transform']
         if run_folder:
             if value=='preparing' and last_step[0]:details['step']=last_step[0]
-            (run_folder/'status.json').write_text(json.dumps({'phase':value,'backend':'standalone','app':app,**details}),encoding='utf-8')
+            # A report that the next one replaces: a program that holds the file for a moment, or a full disk, must not stop the window.
+            try:(run_folder/'status.json').write_text(json.dumps({'phase':value,'backend':'standalone','app':app,**details}),encoding='utf-8')
+            except OSError:pass
     last_step=[None]
     def phase(value,**details):
         last_phase[:]=[value,details];write_status()
@@ -1219,6 +1222,11 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             except OSError:pass
     quick_guide_button=ttk.Button(quick_guide,text='Got it',command=dismiss_quick_guide,style='Control.Small.TButton')
     quick_guide_button.pack(side='right')
+    def fit_notes(event=None):
+        pixels=canvas.winfo_fpixels('1i')/96
+        fit_note(quick_guide_label,canvas,quick_guide_button.winfo_reqwidth()+round(24*pixels)+42)
+        fit_note(canvas_error_label,canvas,60)
+    canvas.bind('<Configure>',fit_notes,add='+')
     def maybe_show_quick_guide(mode_key):
         if test_input or sandbox_input or not live or mode_key not in ('cursor','controllers'):return
         if guide_state['seen'].get(mode_key):return
@@ -1227,6 +1235,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             quick_guide_label.configure(text='Cursor mode: Click directly in the image · Right-click = Back · Middle-click = Home · Type with your keyboard.')
         else:
             quick_guide_label.configure(text='Motion controllers: Click Capture mouse to aim · Left-click = Trigger · RCtrl+Esc releases the mouse · Keys shows all shortcuts.')
+        fit_notes()
         if not quick_guide.winfo_manager():
             quick_guide.place(relx=.5,rely=1.0,y=-14,anchor='s')
 
@@ -1538,10 +1547,22 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 else:
                     from following_video import FollowingVideo
                     state['video']=FollowingVideo(s,view=state.get('video_view','2d')).start()
+                no_sound=None
                 if getattr(s,'audio_options',None):
-                    from scrcpy_audio import start_session_audio
-                    audio_commands.adopt(start_session_audio(s,s.audio_options),s.audio_options)
+                    # No speakers or headphones that open is no reason to have no session.
+                    before=list(getattr(s,'previews',None) or [])
+                    try:
+                        from scrcpy_audio import start_session_audio
+                        audio_commands.adopt(start_session_audio(s,s.audio_options),s.audio_options)
+                    except Exception as sound:
+                        no_sound=str(sound).strip() or type(sound).__name__
+                        s.report['sound_not_started']=no_sound
+                        for left in [item for item in (getattr(s,'previews',None) or []) if not any(item is known for known in before)]:
+                            try:
+                                if left.stop():s.previews.remove(left)
+                            except Exception:pass
                 events.put(('ready',None))
+                if no_sound:events.put(('status','Sound could not start on this PC, so the session goes on without it. '+no_sound))
             except Exception as exc:
                 from deovr_session import PhysicalControllerUnavailable
                 s=state['session']
@@ -2789,17 +2810,19 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
         return 'break'
     def window_key(event):
         from window_stream import CTRL,ALT
-        stream=state['window_video'];ctrl=bool(event.state&0x4);shift=bool(event.state&0x1)
+        stream=state['window_video'];ctrl=bool(event.state&0x4);shift=bool(event.state&0x1);name=latin_key(event)
+        # AltGr reaches a window as Ctrl+Alt: with a character it is typing (@ € [ { and the Polish letters), not a shortcut.
+        if ctrl and event.state&0x20000 and event.char and event.char.isprintable():ctrl=False
         try:
             # The PC's clipboard is only touched on purpose, with Shift. Ctrl+Shift+V types this PC's
             # text (as keys, so terminals such as Termux get it too); Ctrl+Shift+C copies in the app and brings the headset's
             # clipboard to this PC. Ctrl+C, Ctrl+V and the other Ctrl+letters go to the app as they are (in Termux Ctrl+C
             # interrupts, as in any terminal).
-            if ctrl and shift and event.keysym.lower()=='v':
+            if ctrl and shift and name.lower()=='v':
                 try:text=window.clipboard_get()
                 except tk.TclError:text=''
                 if text:stream.type_text(text)
-            elif ctrl and shift and event.keysym.lower()=='c':
+            elif ctrl and shift and name.lower()=='c':
                 stream.key(KEYCODE_COPY,0)  # Android's Copy key: text fields copy their selection; Termux ignores it
                 def copy_back(stream=stream):
                     time.sleep(.4)
@@ -2808,8 +2831,8 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                         events.put(('copied_to_pc',(None,'Not copied to this PC: '+(str(exc).strip().splitlines() or ['no reply'])[-1])));return
                     events.put(('copied_to_pc',(text,None if text else 'Nothing to copy: select or copy some text in the app first.')))
                 threading.Thread(target=copy_back,daemon=True).start()
-            elif ctrl and len(event.keysym)==1 and event.keysym.isalpha():
-                stream.key(29+ord(event.keysym.lower())-97,CTRL)
+            elif ctrl and len(name)==1 and name.isascii() and name.isalpha():
+                stream.key(29+ord(name.lower())-97,CTRL)
             elif event.keysym in WINDOW_KEYS:stream.key(WINDOW_KEYS[event.keysym],CTRL if ctrl else 0)
             elif event.char and event.char.isprintable() and not ctrl:stream.type_text(event.char)
         except OSError as exc:status.set('App window: '+str(exc))
@@ -3131,7 +3154,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 return 'break'
         canvas.bind('<<Paste>>',paste_cursor)
     def key(event,down):
-        command=window_command(event,down,state,bool(channel and channel.dispatching))
+        command=window_command(event,down,state,bool(channel and channel.dispatching));name=latin_key(event)
         if command=='modifier':return 'break'
         if state.get('guest_mirror'):
             if command=='fullscreen':
@@ -3166,8 +3189,8 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             if down and 'f9' not in game.keys:
                 gamepad_use.set(not gamepad_use.get());toggle_gamepad()
             game.key('f9',down);return 'break'
-        if event.keysym.lower() in blocked_keys:
-            if not down:blocked_keys.discard(event.keysym.lower())
+        if name.lower() in blocked_keys:
+            if not down:blocked_keys.discard(name.lower())
             return 'break'
         if command in ('screenshot','record'):
             if down:
@@ -3192,7 +3215,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             return 'break'
         if live and state['session'] and state['session'].mode=='cursor':
             s=state['session'];keyboard=s.cursor.keyboard if s.cursor else None
-            if down and keyboard and event.state&0x4 and event.state&0x1 and event.keysym.lower()=='v':
+            if down and keyboard and event.state&0x4 and event.state&0x1 and name.lower()=='v':
                 # Ctrl+Shift+V types this PC's clipboard through the Home keyboard.
                 try:text=window.clipboard_get()
                 except tk.TclError:text=''
@@ -3204,19 +3227,21 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 media={'Pause':'play_pause','Left':'rewind','Right':'forward','XF86AudioPlay':'play_pause','XF86AudioStop':'stop','XF86AudioNext':'next','XF86AudioPrev':'previous','XF86AudioRaiseVolume':'volume_up','XF86AudioLowerVolume':'volume_down'}
                 if event.keysym in editing:keyboard.submit('key',editing[event.keysym])
                 elif event.keysym in media:keyboard.submit('media',media[event.keysym])
-                elif event.char in ('+','-'):keyboard.submit('media','volume_up' if event.char=='+' else 'volume_down')
+                # With Ctrl they change the volume; alone they are typed, as in an address or a password.
+                elif event.state&0x4 and event.keysym in ('plus','minus','KP_Add','KP_Subtract'):
+                    keyboard.submit('media','volume_up' if event.keysym in ('plus','KP_Add') else 'volume_down')
                 elif event.char and event.char.isprintable():keyboard.submit('text',event.char)
             return 'break'
-        if event.keysym.lower()=='m' and not raw.active and not (channel and channel.dispatching):
+        if name.lower()=='m' and not raw.active and not (channel and channel.dispatching):
             # M also works with the mouse free (it used to work only while captured).
             if down and look_box is not None and look_box.winfo_manager() and not aim_only():look.set(not look.get());toggle_look()
             return 'break'
         if not raw.active and not (channel and channel.dispatching):return
-        if event.keysym.lower()=='h' and down and 'h' not in game.keys:switch_mouse_hand()
-        if event.keysym.lower()=='z' and down:centre()
-        if event.keysym.lower()=='m' and down and 'm' not in game.keys and not aim_only():look.set(not look.get());toggle_look()
+        if name.lower()=='h' and down and 'h' not in game.keys:switch_mouse_hand()
+        if name.lower()=='z' and down:centre()
+        if name.lower()=='m' and down and 'm' not in game.keys and not aim_only():look.set(not look.get());toggle_look()
         if event.keysym=='Home' and down:front_view()
-        game.key(event.keysym,down);publish();return 'break'
+        game.key(name,down);publish();return 'break'
     window.bind('<KeyPress>',lambda e:key(e,True));window.bind('<KeyRelease>',lambda e:key(e,False))
     def focus_lost(event):
         if not (raw.active or (gamepad[0].enabled and gamepad[0].mode==VR_MODE)):return
@@ -3254,6 +3279,18 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
     if not is_guest:
         threading.Thread(target=watch_battery,daemon=True).start()
     def tick():
+        # One look at the session, and the next one always comes: an error in one used to leave the window drawn and dead, and neither
+        # its X nor Stop session in the main window could end the session.
+        try:look_at_session()
+        except Exception as exc:
+            try:alive=bool(window.winfo_exists())
+            except tk.TclError:alive=False
+            if not alive:return
+            if state.get('tick_error')!=repr(exc):
+                import traceback
+                state['tick_error']=repr(exc);traceback.print_exc()
+            window.after(50,tick)
+    def look_at_session():
         tick_started=time.perf_counter();state['ticks']=state.get('ticks',0)+1
         if 'hwnd' not in state:
             try:state['hwnd']=int(window.winfo_id())
@@ -3608,7 +3645,8 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 status.set(stopped_msg)
                 phase('finished',cleanup_errors=value)
                 if run_folder:
-                    (run_folder/'result.json').write_text(json.dumps({'clean':not value,'cleanup_errors':value,'errors':[state['failure']] if state['failure'] else [],'unavailable_reason':state['unavailable_reason'],'ended_note':ended_note(state['session']),'backend':'standalone','session':state['session'].id if state['session'] else None,**({'guest_mirror':True} if guest_now else {}),**({'input_via':VIA} if test_input else {})}),encoding='utf-8')
+                    try:(run_folder/'result.json').write_text(json.dumps({'clean':not value,'cleanup_errors':value,'errors':[state['failure']] if state['failure'] else [],'unavailable_reason':state['unavailable_reason'],'ended_note':ended_note(state['session']),'backend':'standalone','session':state['session'].id if state['session'] else None,**({'guest_mirror':True} if guest_now else {}),**({'input_via':VIA} if test_input else {})}),encoding='utf-8')
+                    except OSError:pass
                     state['closing']=True
                 if state['closing']:
                     if channel:channel.close()

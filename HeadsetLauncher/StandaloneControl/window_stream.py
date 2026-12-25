@@ -26,7 +26,6 @@ from media_components import require_av
 from session import HERE, NO_WINDOW, utc
 
 JAR = HERE / 'build/pfdm-winstream.jar'
-PORT = 27196
 MAX_FRAME_BYTES = 16 * 1024 * 1024
 MARKER = 0x40000000
 SWITCH = 0x20000000  # the packets after it belong to another app window (payload: width, height, display, 0)
@@ -164,7 +163,7 @@ class WindowStream:
         self.token = '0' + uuid.uuid4().hex[:7]
         self.remote = '/data/local/tmp/pfdm-window-' + self.token + '.jar'
         # Each window its own port, so the next one can start while the previous one is still closing.
-        self.port = PORT + int(self.token[1:], 16) % 200
+        self.channel = 'pfdm_window_' + self.token
         self.lock, self.send_lock, self.stop_lock, self.switch_lock = threading.Lock(), threading.Lock(), threading.Lock(), threading.Lock()
         self.closed = False
         self.error = None
@@ -210,8 +209,8 @@ class WindowStream:
             self.receipt = session_resources.begin(s, 'window', self.token, [JAR])
             s.adb_run('push', str(JAR), self.remote)
             self._mark('pushed')
-            command = ('CLASSPATH=%s exec app_process / pfdm.WinStream %d %d %d %d 8000000 60 0 resource=%s'
-                       % (self.remote, self.display, self.width, self.height, self.port, self.token))
+            command = ('CLASSPATH=%s exec app_process / pfdm.WinStream %d %d %d %s 8000000 60 0 resource=%s'
+                       % (self.remote, self.display, self.width, self.height, self.channel, self.token))
             self.process = subprocess.Popen([str(s.adb), '-s', s.endpoint, 'shell', '-T', command], stdin=subprocess.DEVNULL,
                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8',
                                             errors='replace', creationflags=NO_WINDOW)
@@ -252,8 +251,9 @@ class WindowStream:
             raise
 
     def _address(self):
-        """Always through an ADB forward on 127.0.0.1 (matches WinStream's loopback bind and docs/limites.md)."""
-        self.forward = self.session.adb_run('forward', 'tcp:0', 'tcp:%d' % self.port).strip()
+        """Always through an ADB forward on this PC's 127.0.0.1 to the program's named socket, which answers only adb's own user: a port
+        on the headset would answer whichever app there connects first (docs/limites.md)."""
+        self.forward = self.session.adb_run('forward', 'tcp:0', 'localabstract:' + self.channel).strip()
         if not self.forward.isdecimal():
             raise RuntimeError('The app window route was not allocated.')
         return '127.0.0.1', int(self.forward)

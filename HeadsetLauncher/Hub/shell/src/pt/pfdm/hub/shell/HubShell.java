@@ -54,6 +54,12 @@ public final class HubShell {
         public String get() throws Exception { return run("settings", "get", "system", "vr_tracking_enabled"); }
         public void put(String value) throws Exception { run("settings", "put", "system", "vr_tracking_enabled", value); }
     };
+    static final TrackingFix.Mark TRACKING_MARK = new TrackingFix.Mark() {
+        private final java.io.File file = new java.io.File("/data/local/tmp/pfdm-hub-tracking.mark");
+        public boolean there() { return file.exists(); }
+        public void set() throws Exception { try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) { out.write('0'); out.getFD().sync(); } }
+        public void clear() { file.delete(); }
+    };
     /** The runtime's own report of the tracking mode, which Fix tracking waits for (fixed command, no argument from a request). */
     static final TrackingFix.Runtime RUNTIME = () -> homeReady() ? run("dumpsys", "vrruntimeservice_native", "-d") : "";
 
@@ -104,7 +110,7 @@ public final class HubShell {
         reopen = new ReopenWatch();
         // `hub stop` sends SIGTERM: the view-keeper gets its STOP (the view goes back), its copy is deleted, and any presence hold is released.
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
-            public void run() { TrackingFix.putBack(SETTINGS); level.shutdown(); guard.shutdown(); }
+            public void run() { if (TrackingFix.putBack(SETTINGS)) TRACKING_MARK.clear(); level.shutdown(); guard.shutdown(); }
         }));
         for (Runnable job : new Runnable[]{level, guard, reopen}) {
             Thread t = new Thread(job);
@@ -229,7 +235,9 @@ public final class HubShell {
             case "open_steamlink": {
                 // The Manager's guarded way, never a shortcut of the app's own: permissions answered first, the guard
                 // told to look at once so the keeper watches Steam Link before its first image.
-                if (SteamLinkGuard.answer().equals("absent")) return Ops.err("absent", "Steam Link is not installed.");
+                String answered = SteamLinkGuard.answer();
+                guard.answered(answered);
+                if (answered.equals("absent")) return Ops.err("absent", "Steam Link is not installed.");
                 String gate = SteamLinkRules.keeperGate(SteamLinkGuard.fix(FixSwitches.KEEPER), new java.io.File(SteamLinkGuard.KEEPER_FILE).isFile());
                 if (gate != null) return Ops.err(gate, "Steam Link's watch is not in the headset; it was not opened.");
                 String component = SteamLinkRules.launcher(run("cmd", "package", "query-activities", "--brief", "-a",
@@ -252,7 +260,7 @@ public final class HubShell {
             }
             case "fix_tracking":
                 if (!homeReady()) return Ops.err("home_not_ready", "Wait for Home to finish starting and try again.");
-                return TrackingFix.run(SETTINGS, ms -> Thread.sleep(ms), RUNTIME);
+                return TrackingFix.run(SETTINGS, ms -> Thread.sleep(ms), RUNTIME, TRACKING_MARK);
             case "reopen":
                 return Ops.ok("reopen=" + ReopenWatch.set(r.on));
             case "wifi_fast":

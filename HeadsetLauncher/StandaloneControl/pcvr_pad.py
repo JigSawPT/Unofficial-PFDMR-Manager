@@ -7,7 +7,7 @@ while enabled and this window is focused (or explicitly using its test channel).
 """
 from dataclasses import replace
 import time
-from game_input import GameInput, CONTROLLER_BUTTONS, hold
+from game_input import GameInput, CONTROLLER_BUTTONS, hold, latin_key
 from gamepad_input import GamepadInput, GAMEPAD_HELP
 from hover_help import apply_controls,hide_controls
 from pcvr_presentation import binding,request_fullscreen
@@ -97,7 +97,7 @@ def pad_command(event, down, held, private=False):
     Right Ctrl + a letter; the private test channel keeps its own names (F11, F9)."""
     if event.keysym=='Control_R':held[0]=down;return 'modifier'
     if private and event.keysym in ('F11','F9'):return 'fullscreen' if event.keysym=='F11' else 'gamepad'
-    return {'f':'fullscreen','g':'gamepad','escape':'release'}.get(event.keysym.lower()) if held[0] else None
+    return {'f':'fullscreen','g':'gamepad','escape':'release'}.get(latin_key(event).lower()) if held[0] else None
 
 
 def run_pad(controllers, keep_going, *, title='Unofficial PFDMR Manager - SteamVR virtual controllers', session_folder=None, test_input=False,
@@ -312,7 +312,7 @@ def run_pad(controllers, keep_going, *, title='Unofficial PFDMR Manager - SteamV
         if event.keysym == 'Escape':return None
         if not raw.active and not (channel[0] and channel[0].dispatching):
             return None
-        drive(event.keysym, down)
+        drive(latin_key(event), down)
         return 'break'
 
     def drive(control, down):
@@ -378,6 +378,8 @@ def run_pad(controllers, keep_going, *, title='Unofficial PFDMR Manager - SteamV
             if chord and (confined or raw.active):
                 release()
                 confinement.release(window)
+            if state.get('foreign_clip') and not confined and not raw.active:
+                state['ready'] = None      # nothing holds the mouse any more: the line below is written again
             state['foreign_clip'] = confined
         # Keep the controller instructions window visible in its own place even while the game picture is fullscreen:
         # turning it transparent, borderless or always-on-top over the game monitor made it vanish and fight the Manager.

@@ -16,6 +16,7 @@ namespace PFDMHeadset
             t["Detect on network"] = "Scans the local network (mDNS) for a headset currently showing its Wireless debugging pairing code and fills in its IP:port.";
             t["pairCodeInput"] = "The 6-digit numeric pairing code currently shown inside the headset. Sent privately to adb pair and never written to log files.";
             t["How to get the code (tutorial)\u2026"] = "Opens an optional guide explaining when to use pairing by code, how to open Wireless debugging in VR, and how to keep this PC allowed afterwards.";
+            t["Connect headset"] = "Connects to the address you typed, checks that it is your headset and saves it. No code is sent: this PC is already paired.";
             t["Pair over Wi-Fi"] = "Pairs this PC with the headset over Wi-Fi using the IP:port and 6-digit code above, then verifies the headset serial number.";
             // Someone who puts the headset on during a session sees black.
             t["Turn off headset displays"] = "While mirroring, switches the headset's own screens off to save battery and heat; someone who puts the headset on sees black. They come back on when the session ends, or with Headset displays on / off in the control window.";

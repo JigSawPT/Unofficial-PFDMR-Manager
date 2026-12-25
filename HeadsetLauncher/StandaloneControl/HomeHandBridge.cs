@@ -350,11 +350,15 @@ namespace Pdfm.Pointer.Ead06388 {
     OwnLog.Write("PFDM_HOME_PERF CAP_RESTORED max="+CapRead());
    } catch(Exception e) {OwnLog.Write("PFDM_HOME_PERF CAP_ERROR "+e.GetType().Name+" "+e.Message);}
   }
-  // A read request ("?" as the 7th field): the GPU limits and Home's eye picture, once per session; nothing is applied.
+  // A read request ("?" as the 7th field): the GPU limits and Home's eye picture; nothing is applied. Said again every two
+  // seconds, six times at most: right after Home starts, the headset's log loses lines, and one lost line was a minute's wait.
   static string readSession;
+  static int readCount;
+  static float readNext;
   static void ReadState(string session) {
-   if(readSession==session)return;
-   readSession=session;
+   if(readSession!=session) {readSession=session;readCount=0;readNext=0f;}
+   if(readCount>=6||Time.realtimeSinceStartup<readNext)return;
+   readCount++;readNext=Time.realtimeSinceStartup+2f;
    string text="";
    foreach(string name in new string[]{"devfreq/max_freq","devfreq/min_freq","devfreq/cur_freq"}) {
     string value;
@@ -362,8 +366,8 @@ namespace Pdfm.Pointer.Ead06388 {
     text+=" gpu_"+name.Replace("devfreq/","").Replace("_freq","")+"="+value.Replace(" ","");
    }
    string scale;
-   try {scale=Scale((float)EyeScale().GetValue(null,null));} catch(Exception e) {scale=Failure(e);}
-   OwnLog.Write("PFDM_HOME_PERF READ"+text+" scale="+scale+" eye="+EyeSize()+" session="+session);
+   scale=PipelineText();
+   OwnLog.Write("PFDM_HOME_PERF READ"+text+" scale="+scale+" eye="+EyeSize()+" session="+session+" full="+(renderFull>0f?Scale(renderFull):scale));
   }
   // Immersion Adjustment set the way the headset's own control does: Home's EnvironmentSystem
   // SetImmersiveLevel(level, onLevelSwitched, immediately, isForce), reached through the immersion presenter in the
@@ -436,15 +440,25 @@ namespace Pdfm.Pointer.Ead06388 {
    }
    OwnLog.Write("PFDM_HOME_PERF RENDER_PROBE"+text);
   }
-  // Home's own eye-texture scale (XRSettings.eyeTextureResolutionScale), held like the other values.
+  // The scale Home draws at, held like the other values.
   // The value read before our first write is written back exactly once.
   static float renderOriginal;
-  static bool renderHeld,renderCheck;
+  static bool renderHeld;
   static int renderRequested=-1;
-  static PropertyInfo EyeScale() {
-   PropertyInfo scale=Type.GetType(XrSettings,true).GetProperty("eyeTextureResolutionScale",BindingFlags.Public|BindingFlags.Static);
-   if(scale==null||!scale.CanRead||!scale.CanWrite)throw new MissingMemberException("XRSettings.eyeTextureResolutionScale");
+  // Home draws at the render scale of its graphics pipeline, which writes the XR value again in every picture (seen on the
+  // headset: a size written there was gone a fifth of a second later). So the size is held where Home itself keeps it.
+  static object pipelineAsset;
+  static PropertyInfo PipelineScale() {
+   Type pipeline=Type.GetType("UnityEngine.Rendering.Universal.UniversalRenderPipeline, Unity.RenderPipelines.Universal.Runtime",true);
+   PropertyInfo current=pipeline.GetProperty("asset",BindingFlags.Public|BindingFlags.Static);
+   pipelineAsset=current==null?null:current.GetValue(null,null);
+   if(pipelineAsset==null)throw new MissingMemberException("UniversalRenderPipeline.asset");
+   PropertyInfo scale=pipelineAsset.GetType().GetProperty("renderScale",BindingFlags.Public|BindingFlags.Instance);
+   if(scale==null||!scale.CanRead||!scale.CanWrite)throw new MissingMemberException("UniversalRenderPipelineAsset.renderScale");
    return scale;
+  }
+  static string PipelineText() {
+   try {return Scale((float)PipelineScale().GetValue(pipelineAsset,null));} catch(Exception e) {return Failure(e);}
   }
   static string Scale(float value) {return value.ToString("0.###",CultureInfo.InvariantCulture);}
   static string EyeSize() {
@@ -454,42 +468,49 @@ namespace Pdfm.Pointer.Ead06388 {
            xr.GetProperty("eyeTextureHeight",BindingFlags.Public|BindingFlags.Static).GetValue(null,null).ToString();
    } catch(Exception e) {return Failure(e);}
   }
+  // Home's own scale before the first size of this Home process (1.333 in 4K, 1 in Reduced): 100 % is this, not 1.
+  static float renderFull;
+  static string renderEyeBefore;
+  static int renderChecks;
+  static float renderCheckAt;
   static void HoldRenderScale(int percent,string session) {
    if(percent==renderRequested) {
-    // The eye texture follows on a later frame: one more reading at the next poll.
-    if(renderCheck) {
-     renderCheck=false;
-     try {OwnLog.Write("PFDM_HOME_PERF RENDER_STATE scale="+Scale((float)EyeScale().GetValue(null,null))+" eye="+EyeSize());}
-     catch(Exception e) {OwnLog.Write("PFDM_HOME_PERF RENDER_STATE "+Failure(e));}
+    // The picture follows some frames later. Reported when its size changed, or after three seconds; and twice more, two
+    // seconds apart, as the headset's log can lose a line.
+    if(renderChecks>0&&(Time.realtimeSinceStartup>=renderCheckAt||(renderChecks==3&&EyeSize()!=renderEyeBefore))) {
+     renderChecks--;renderCheckAt=Time.realtimeSinceStartup+2f;
+     OwnLog.Write("PFDM_HOME_PERF RENDER_STATE scale="+PipelineText()+" eye="+EyeSize());
     }
     return;
    }
    renderRequested=percent;
    try {
-    PropertyInfo scale=EyeScale();
+    PropertyInfo scale=PipelineScale();
     if(!renderHeld) {
-     renderOriginal=(float)scale.GetValue(null,null);
-     OwnLog.Write("PFDM_HOME_PERF RENDER_BASELINE scale="+Scale(renderOriginal)+" eye="+EyeSize()+" session="+session);
+     renderOriginal=(float)scale.GetValue(pipelineAsset,null);
+     if(renderFull<=0f)renderFull=renderOriginal;
+     OwnLog.Write("PFDM_HOME_PERF RENDER_BASELINE scale="+Scale(renderOriginal)+" eye="+EyeSize()+" session="+session+" full="+Scale(renderFull));
      // Held before the write: even a failing write reaches one restore.
      renderHeld=true;
     }
-    float wanted=percent/100f;
+    float wanted=renderFull*percent/100f;
+    renderEyeBefore=EyeSize();renderCheckAt=Time.realtimeSinceStartup+3f;
     OwnLog.Write("PFDM_HOME_PERF RENDER_APPLY scale="+Scale(wanted)+" session="+session);
-    scale.SetValue(null,wanted,null);
-    renderCheck=true;
-    OwnLog.Write("PFDM_HOME_PERF RENDER_APPLIED scale="+Scale((float)scale.GetValue(null,null))+" eye="+EyeSize());
+    scale.SetValue(pipelineAsset,wanted,null);
+    renderChecks=3;
+    OwnLog.Write("PFDM_HOME_PERF RENDER_APPLIED scale="+Scale((float)scale.GetValue(pipelineAsset,null))+" eye="+EyeSize());
    } catch(Exception e) {OwnLog.Write("PFDM_HOME_PERF RENDER_ERROR "+(e.InnerException??e).GetType().Name+" "+(e.InnerException??e).Message);}
   }
   static void RestoreRenderScale(string reason) {
-   renderRequested=-1;renderCheck=false;
+   renderRequested=-1;renderChecks=0;
    if(!renderHeld)return;
    renderHeld=false;
    float original=renderOriginal;
    OwnLog.Write("PFDM_HOME_PERF RENDER_RESTORE scale="+Scale(original)+" reason="+reason);
    try {
-    PropertyInfo scale=EyeScale();
-    scale.SetValue(null,original,null);
-    OwnLog.Write("PFDM_HOME_PERF RENDER_RESTORED scale="+Scale((float)scale.GetValue(null,null))+" eye="+EyeSize());
+    PropertyInfo scale=PipelineScale();
+    scale.SetValue(pipelineAsset,original,null);
+    OwnLog.Write("PFDM_HOME_PERF RENDER_RESTORED scale="+Scale((float)scale.GetValue(pipelineAsset,null))+" eye="+EyeSize());
    } catch(Exception e) {OwnLog.Write("PFDM_HOME_PERF RENDER_ERROR "+(e.InnerException??e).GetType().Name+" "+(e.InnerException??e).Message);}
   }
   static bool perfKeep;
@@ -500,7 +521,7 @@ namespace Pdfm.Pointer.Ead06388 {
     if(perfHeld||capOriginal!=null||gpuCapOriginal!=null||renderHeld)OwnLog.Write("PFDM_HOME_PERF KEPT reason="+reason);
     perfRequested=-1;perfHeld=false;perfPlugin=null;perfRestore=null;
     capRequested=-1;capOriginal=null;gpuCapRequested=-1;gpuCapOriginal=null;
-    renderRequested=-1;renderHeld=false;renderCheck=false;
+    renderRequested=-1;renderHeld=false;renderChecks=0;
     return;
    }
    RestoreCpuCap(reason);

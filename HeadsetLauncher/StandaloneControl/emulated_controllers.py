@@ -223,11 +223,42 @@ class EmulatedControllers:
             raise RuntimeError('SteamVR could not ' + ('register' if verb == 'adddriver' else 'unregister') +
                                ' the controller driver: ' + (result.stderr or result.stdout or '').strip())
 
+    def _register(self):
+        """Our add-on into SteamVR's own record. SteamVR's path tool writes a folder with an accent in the Windows code page, and
+        then neither SteamVR nor the Manager could read the record again; so it is written here, as UTF-8. SteamVR is closed."""
+        if not self.registry.exists():
+            self._vrpathreg('adddriver', self.driver)       # SteamVR never ran: its tool makes the whole record
+            if not self.registry.exists():
+                return
+        data = steam_location.read_path_record(self.registry)
+        drivers = data.get('external_drivers')
+        drivers = [item for item in drivers if str(item) != str(self.driver)] if isinstance(drivers, list) else []
+        data['external_drivers'] = drivers + [str(self.driver)]
+        write_atomic(self.registry, json.dumps(data, indent='\t', ensure_ascii=False) + '\n')
+
+    def _unregister(self, original=None):
+        """Our add-on out of the record, every other entry as it is; the file as it was to the byte when nothing else changed."""
+        ours = self._registered()
+        if not ours:
+            return
+        data = steam_location.read_path_record(self.registry)
+        kept = [item for item in data['external_drivers'] if item not in ours]
+        data['external_drivers'] = kept or None
+        if original:
+            try:
+                was = json.loads(original.decode('utf-8-sig'))
+                if {**was, 'external_drivers': was.get('external_drivers') or None} == data:
+                    write_atomic(self.registry, original)
+                    return
+            except (ValueError, AttributeError, TypeError):
+                pass
+        write_atomic(self.registry, json.dumps(data, indent='\t', ensure_ascii=False) + '\n')
+
     def _registered(self):
         if not self.registry.exists():
             return []
-        drivers = json.loads(state_files.read_text(self.registry, 'utf-8')).get('external_drivers') or []
-        return [item for item in drivers if item.lower().replace('\\', '/').rstrip('/').split('/')[-1] == DRIVER_NAME]
+        drivers = steam_location.read_path_record(self.registry).get('external_drivers') or []
+        return [item for item in drivers if isinstance(item, str) and item.lower().replace('\\', '/').rstrip('/').split('/')[-1] == DRIVER_NAME]
 
     def recover(self):
         """Undo a prepare() whose restore() never ran. Returns True when something was undone."""
@@ -238,8 +269,7 @@ class EmulatedControllers:
         if self.steamvr_open():
             raise RuntimeError(STILL_OPEN)
         note = json.loads(state_files.read_text(self.pending, 'utf-8'))
-        for path in self._registered():
-            self._vrpathreg('removedriver', path)
+        self._unregister()
         if note.get('setting_changed') and current_hand_tracking(self.settings) is False:
             set_hand_tracking(self.settings, note.get('hand_tracking_before'),
                               remove_empty_section=not bool(note.get('section_existed_before')))
@@ -260,7 +290,7 @@ class EmulatedControllers:
         self.pending.parent.mkdir(parents=True, exist_ok=True)
         write_atomic(self.pending, json.dumps(note))
         self.prepared = True
-        self._vrpathreg('adddriver', self.driver)
+        self._register()
         # One of the optional fixes (workarounds.py pcvr_hand_tracking_off): switched off, SteamVR's own
         # hand tracking setting is left as it is, and nothing is put back after.
         if not hand_tracking_fix():
@@ -290,9 +320,8 @@ class EmulatedControllers:
             return ['Could not read whether SteamVR is still running, so the controller add-on and the hand tracking setting were not '
                     'put back: ' + str(error)]
         try:
-            for path in self._registered():
-                self._vrpathreg('removedriver', path)
             before = self.report.get('registry_before')
+            self._unregister(bytes.fromhex(before) if before else None)
             now = self.registry.read_bytes().hex() if self.registry.exists() else None
             self.report['registry_restored'] = now == before
             if now != before and self._registered():

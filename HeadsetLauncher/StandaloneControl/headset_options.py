@@ -145,6 +145,25 @@ def apply(s, wanted):
     requests = [(name,) + checked(name, value) for name, value in wanted.items()]
     before = read(s)
     changed = {}
+    try:
+        shutdown_alarm = _write(s, requests, before, changed)
+    except Exception as exc:
+        if not changed:
+            raise
+        # The ones before it are already on the headset: a person told "not applied" would believe nothing changed.
+        raise RuntimeError(PARTLY + ', '.join(WORDS.get(name, name.replace('_', ' ')) for name in changed) + '. ' + str(exc)) from exc
+    out = {'changed': changed, 'values': read(s)}
+    if shutdown_alarm is not None:
+        out['shutdown_alarm'] = shutdown_alarm
+    return out
+
+
+PARTLY = 'Only part was applied: '
+WORDS = {'screen_off_ms': 'screen off time', 'sleep_shutdown_s': 'shut down in sleep', 'fov_indicator': 'field of view indicator',
+         'position_tracking': 'tracking', 'keep_authorised': 'keep this PC allowed'}
+
+
+def _write(s, requests, before, changed):
     shutdown_alarm = None
     for name, key, value in requests:
         if before.get(name) == value:
@@ -160,10 +179,7 @@ def apply(s, wanted):
         if name == 'sleep_shutdown_s':
             shutdown_alarm = _refresh_shutdown_alarm_if_asleep(s)
         changed[name] = {'before': before.get(name), 'after': value}
-    out = {'changed': changed, 'values': read(s)}
-    if shutdown_alarm is not None:
-        out['shutdown_alarm'] = shutdown_alarm
-    return out
+    return shutdown_alarm
 
 
 SYNC_FAILED_TEXT = ("The headset now has the new value, but the Manager's own copy of this choice could not be saved. "

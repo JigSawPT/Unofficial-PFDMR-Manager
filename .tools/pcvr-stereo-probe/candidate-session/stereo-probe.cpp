@@ -462,7 +462,7 @@ int wmain(int argc,wchar_t** argv) {
       std::cout<<"{\"passed\":true,\"mode\":\"library-trust-check\",\"publisher\":"<<json(utf8(publisher.c_str()))<<",\"runtime_dll_loaded\":false}\n";return 0;
     }
     if(argc==3&&std::wstring(argv[1])==L"--verify-installed-files") {
-      checkPinnedFiles(utf8(argv[2]));
+      checkPinnedFiles(utf8(argv[2]),kUsualOpenVrDll);
       std::cout<<"{\"passed\":true,\"runtime_dll_loaded\":false,\"gpu_device_created\":false,\"windows_created\":0}\n";return 0;
     }
     if(argc==2&&std::wstring(argv[1])==L"--test-live-contracts")return liveContractTests();

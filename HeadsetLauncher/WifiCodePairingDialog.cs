@@ -75,6 +75,21 @@ namespace PFDMHeadset
         };
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private bool busy;
+        // This PC is paired, but the network does not tell it where the headset is: only the headset's own address is missing.
+        internal bool AddressOnly { get; private set; }
+        internal const string PairText = "Pair over Wi-Fi", ConnectText = "Connect headset";
+        private readonly Label hint = new Label
+        {
+            Name = "pairCodeHint",
+            Text = PairHint,
+            Dock = DockStyle.Fill,
+            ForeColor = Theme.Muted,
+            Font = Theme.Font(9F, FontStyle.Regular),
+            Margin = new Padding(0, 6, 0, 0),
+            UseMnemonic = false
+        };
+        internal const string PairHint = "In the headset, open PFDM Manager helper, then Pair device with pairing code. Keep that window open while you pair.";
+        internal const string ConnectHint = "In the headset, close the code window. The Wireless debugging page shows another IP address & port: type that one. No code is needed.";
 
         internal string PairedEndpoint { get; private set; }
         internal string PairedMessage { get; private set; }
@@ -161,15 +176,6 @@ namespace PFDMHeadset
                 UseMnemonic = false
             }, 2, 1);
 
-            Label hint = new Label
-            {
-                Text = "In the headset, open PFDM Manager helper, then Pair device with pairing code. Keep that window open while you pair.",
-                Dock = DockStyle.Fill,
-                ForeColor = Theme.Muted,
-                Font = Theme.Font(9F, FontStyle.Regular),
-                Margin = new Padding(0, 6, 0, 0),
-                UseMnemonic = false
-            };
             form.Controls.Add(hint, 0, 2);
             form.SetColumnSpan(hint, 3);
             card.Controls.Add(form);
@@ -242,6 +248,25 @@ namespace PFDMHeadset
             busy = value;
             foreach (Control control in new Control[] { endpointBox, codeBox, detectBtn, tutorialBtn, pairBtn, closeBtn })
                 control.Enabled = !value;
+            if (!value && AddressOnly) codeBox.Enabled = false;
+        }
+
+        // Detect on network goes back to pairing: it looks for the code window again.
+        internal void AskForAddress(bool only)
+        {
+            AddressOnly = only;
+            pairBtn.Text = only ? ConnectText : PairText;
+            hint.Text = only ? ConnectHint : PairHint;
+            codeBox.Enabled = !only && !busy;
+            if (!only) return;
+            codeBox.Text = "";
+            endpointBox.Text = "";
+        }
+
+        internal static string Arguments(string endpoint, bool addressOnly)
+        {
+            return "--action pair-code " + (addressOnly ? "--connect-endpoint " + LauncherForm.Quote(endpoint)
+                                                        : "--endpoint " + LauncherForm.Quote(endpoint) + " --code-stdin");
         }
 
         private void ShowTutorial()
@@ -254,6 +279,7 @@ namespace PFDMHeadset
         private async Task DetectAsync()
         {
             if (busy) return;
+            AskForAddress(false);
             SetBusy(true);
             statusLabel.ForeColor = Theme.Muted;
             statusLabel.Text = "Looking for a headset pairing service on the local network\u2026";
@@ -318,19 +344,32 @@ namespace PFDMHeadset
             finally { if (!IsDisposed) SetBusy(false); }
         }
 
+        // A Chinese, Japanese or Korean keyboard can write wide digits (１２３) and a wide colon, which look right in the box.
+        internal static string PlainDigits(string text)
+        {
+            return (text ?? "").Normalize(NormalizationForm.FormKC).Trim();
+        }
+
+        internal static bool IsAddress(string endpoint)
+        {
+            return endpoint != null && Regex.IsMatch(endpoint, @"^[0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]{1,5}$");
+        }
+
         private async Task PairAsync()
         {
             if (busy) return;
-            string endpoint = (endpointBox.Text ?? "").Trim();
-            string code = (codeBox.Text ?? "").Trim();
-            if (!Regex.IsMatch(endpoint, @"^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$"))
+            string endpoint = PlainDigits(endpointBox.Text);
+            string code = PlainDigits(codeBox.Text);
+            if (!IsAddress(endpoint))
             {
                 statusLabel.ForeColor = Theme.Warning;
-                statusLabel.Text = "Enter the pairing address shown in the headset as IP:port (for example 10.0.0.25:37123), or click Detect on network.";
+                statusLabel.Text = AddressOnly
+                    ? "Enter the IP address & port shown on the headset's Wireless debugging page (for example 10.0.0.25:38269)."
+                    : "Enter the pairing address shown in the headset as IP:port (for example 10.0.0.25:37123), or click Detect on network.";
                 endpointBox.Focus();
                 return;
             }
-            if (!Regex.IsMatch(code, @"^\d{6}$"))
+            if (!AddressOnly && !Regex.IsMatch(code, @"^[0-9]{6}$"))
             {
                 statusLabel.ForeColor = Theme.Warning;
                 statusLabel.Text = "Enter the 6-digit numeric pairing code shown inside the headset.";
@@ -340,10 +379,11 @@ namespace PFDMHeadset
 
             SetBusy(true);
             statusLabel.ForeColor = Theme.Muted;
-            statusLabel.Text = "Pairing over Wi-Fi with " + endpoint + "\u2026";
+            statusLabel.Text = (AddressOnly ? "Connecting to " : "Pairing over Wi-Fi with ") + endpoint + "\u2026";
             try
             {
-                string args = "--action pair-code --endpoint " + LauncherForm.Quote(endpoint) + " --code-stdin";
+                string args = Arguments(endpoint, AddressOnly);
+                if (AddressOnly) code = null;
                 Dictionary<string, object> reply = await Task.Run(delegate
                 {
                     return RunHelper(args, code, delegate(string step)
@@ -364,6 +404,13 @@ namespace PFDMHeadset
                     Close();
                     return;
                 }
+                if (reply != null && !AddressOnly && reply.ContainsKey("reason") && Convert.ToString(reply["reason"]) == "connect_address")
+                {
+                    AskForAddress(true);
+                    statusLabel.ForeColor = Theme.Warning;
+                    statusLabel.Text = Convert.ToString(reply["error"]);
+                    return;
+                }
                 string failure = reply != null && reply.ContainsKey("error") ? Convert.ToString(reply["error"]) : "Wi-Fi pairing by code did not finish.";
                 statusLabel.ForeColor = Theme.Danger;
                 statusLabel.Text = failure;
@@ -376,7 +423,7 @@ namespace PFDMHeadset
                     statusLabel.Text = error.Message;
                 }
             }
-            finally { if (!IsDisposed) SetBusy(false); }
+            finally { if (!IsDisposed) { SetBusy(false); if (AddressOnly) endpointBox.Focus(); } }
         }
 
         private Dictionary<string, object> RunHelper(string arguments, string stdinSecret, Action<string> progress)
@@ -550,7 +597,7 @@ namespace PFDMHeadset
     {
         internal static bool Valid(string endpoint)
         {
-            return endpoint != null && Regex.IsMatch(endpoint, @"^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$");
+            return WifiCodePairingDialog.IsAddress(endpoint);
         }
 
         internal static List<string> Distinct(System.Collections.IList services)

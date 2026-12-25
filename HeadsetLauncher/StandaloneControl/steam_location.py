@@ -63,13 +63,31 @@ def libraries(root):
 
 
 def steamvr_folder(registry=None):
-    """The SteamVR folder: the library holding app 250820's manifest or folder, else the one under Steam itself."""
+    """The SteamVR folder: the first library where SteamVR itself is, else the first with a folder of that name (a move to another
+    library can leave an old one behind), else the one under Steam itself."""
     roots = steam_roots(registry) or [FALLBACK]
     for root in roots:
-        for library in libraries(root):
-            if (library / 'steamapps' / 'common' / 'SteamVR').is_dir():
-                return library / 'steamapps' / 'common' / 'SteamVR'
+        named = [folder for library in libraries(root)
+                 for folder in [library / 'steamapps' / 'common' / 'SteamVR'] if folder.is_dir()]
+        whole = [folder for folder in named if (folder / 'bin/win64/vrserver.exe').is_file()]
+        if named:
+            return (whole or named)[0]
     return roots[0] / 'steamapps' / 'common' / 'SteamVR'
+
+
+def read_path_record(path):
+    """SteamVR's record of its folders (openvrpaths.vrpath) as a dict; OSError or ValueError when it cannot be read. SteamVR's own
+    path tool writes a folder with an accent in this PC's Windows code page, not in UTF-8: such a record is read as it was meant."""
+    import state_files
+    raw = state_files.while_busy(Path(path).read_bytes, state_files.READ_WAIT)      # SteamVR can hold it for a moment
+    try:
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        text = raw.decode('mbcs' if os.name == 'nt' else 'cp1252')
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError('SteamVR\'s path record is not a table.')
+    return data
 
 
 def runtimes(paths_file=None):
@@ -78,8 +96,7 @@ def runtimes(paths_file=None):
     only installed has none yet."""
     record = Path(paths_file) if paths_file else Path(os.environ.get('LOCALAPPDATA', '')) / 'openvr/openvrpaths.vrpath'
     try:
-        data = json.loads(record.read_text(encoding='utf-8'))
-        found = data.get('runtime', []) if isinstance(data, dict) else []
+        found = read_path_record(record).get('runtime', [])
     except (OSError, ValueError):
         found = []
     found = [item for item in found if isinstance(item, str) and item.strip()] if isinstance(found, list) else []

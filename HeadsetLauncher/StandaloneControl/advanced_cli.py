@@ -488,7 +488,7 @@ def _host_identity():
 
 def hold_wifi(session, *, stream=sys.stdin, holder_cls=None, check_seconds=WIFI_HOLD_CHECK_SECONDS,
               renew_seconds=WIFI_HOLD_RENEW_SECONDS, retry_seconds=WIFI_HOLD_RETRY_SECONDS,
-              clock=time.monotonic, wait=None, recovery_path=None):
+              clock=time.monotonic, wait=None, recovery_path=None, leave=os._exit):
     """Keep the headset's Wi-Fi low-latency lock held until stdin closes, renewing proactively before the
     12-hour lease expires and re-acquiring automatically if the headset disconnects or restarts overnight.
 
@@ -532,7 +532,11 @@ def hold_wifi(session, *, stream=sys.stdin, holder_cls=None, check_seconds=WIFI_
             payload['errors'] = [str(e) for e in errors if e]
         return payload
 
-    closed = threading.Event()
+    closed, looking = threading.Event(), threading.Event()
+    holder = None
+    acquired_at = None
+    cleanup_failed = False
+    last_cleanup_error = None
     if wait is None:
         def _watch_stdin():
             try:
@@ -542,16 +546,15 @@ def hold_wifi(session, *, stream=sys.stdin, holder_cls=None, check_seconds=WIFI_
                 pass
             finally:
                 closed.set()
+                # The Manager is closing and this is still looking for the headset (up to 42 s) with nothing held on it: there is
+                # nothing to give back, and waiting for the search kept the Manager's window frozen.
+                if looking.is_set() and holder is None and not cleanup_failed:
+                    leave(0)
 
         threading.Thread(target=_watch_stdin, daemon=True).start()
         wait_fn = closed.wait
     else:
         wait_fn = wait
-
-    holder = None
-    acquired_at = None
-    cleanup_failed = False
-    last_cleanup_error = None
 
     def _stop_holder(item):
         nonlocal cleanup_failed, last_cleanup_error
@@ -608,7 +611,11 @@ def hold_wifi(session, *, stream=sys.stdin, holder_cls=None, check_seconds=WIFI_
                 session.boot = None
             if hasattr(session, 'firmware'):
                 session.firmware = None
-        session.identity()
+        looking.set()
+        try:
+            session.identity()
+        finally:
+            looking.clear()
         try:
             import session_resources
             from wifi_latency import verify_helper
@@ -729,6 +736,8 @@ def main(argv=None):
                 result['values'] = store.load(args.load)
         elif args.action == 'apply' and args.scope == 'wifi':
             result = apply(None, values, scope='wifi')
+            import workarounds
+            result['wifi_now'] = workarounds.wifi_now()
         else:
             from session import Session, ANY
             session = Session('home', bridge=False)

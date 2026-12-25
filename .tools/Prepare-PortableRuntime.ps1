@@ -8,8 +8,14 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 # Set by other programs on some PCs: Java writes a line about them that Windows PowerShell takes for a failure, and
 # Python would look for its library elsewhere. Cleared for this process only, never in Windows.
-foreach ($name in 'PYTHONHOME', 'PYTHONPATH', 'PYTHONSTARTUP', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS') {
+foreach ($name in 'PYTHONHOME', 'PYTHONPATH', 'PYTHONSTARTUP', 'PYTHONSAFEPATH', 'TCL_LIBRARY', 'TK_LIBRARY', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS') {
     [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+}
+
+# With 'Stop', the first line Python writes about an error ends the preparation, and that line never says what went wrong.
+function Invoke-PortablePythonCheck($Python, $Check) {
+    $ErrorActionPreference = 'Continue'
+    & $Python -E -s -B -c $Check 2>&1 | ForEach-Object { "$_" } | Where-Object { $_.Trim() }
 }
 
 function Write-PortableProgress($Stage, $Name, $Completed, $Total, $Bytes = 0) {
@@ -573,6 +579,9 @@ function Wait-PortableProcess($Process, [string]$Text) {
     } finally { Close-PortableWaitWindow $handle }
 }
 
+# With no new byte for this long the download is given up. The window that waits for it has no close button.
+$script:PortableStallSeconds = 60
+
 function Receive-PortableFile([string]$Url, [string]$Destination, [string]$Text) {
     Set-PortableDownloadDefaults
     $client = New-Object Net.WebClient
@@ -581,9 +590,18 @@ function Receive-PortableFile([string]$Url, [string]$Destination, [string]$Text)
         $client.Proxy = [Net.WebRequest]::GetSystemWebProxy()
         $client.Proxy.Credentials = [Net.CredentialCache]::DefaultCredentials
         $task = $client.DownloadFileTaskAsync($Url, $Destination)
+        $size = 0L; $grew = [Diagnostics.Stopwatch]::StartNew()
         while (-not $task.IsCompleted) {
             if (Test-Path -LiteralPath $Destination) {
-                Update-PortableWaitWindow $handle ($Text + [Environment]::NewLine + ([int]((Get-Item -LiteralPath $Destination).Length / 1MB)) + ' MB downloaded so far.')
+                $now = (Get-Item -LiteralPath $Destination).Length
+                if ($now -ne $size) { $size = $now; $grew.Restart() }
+                Update-PortableWaitWindow $handle ($Text + [Environment]::NewLine + ([int]($now / 1MB)) + ' MB downloaded so far.')
+            }
+            if ($grew.Elapsed.TotalSeconds -ge $script:PortableStallSeconds) {
+                $client.CancelAsync()
+                try { $null = $task.Wait(5000) } catch { }
+                if ([IO.File]::Exists($Destination)) { try { [IO.File]::Delete($Destination) } catch { } }
+                throw 'The download stopped: nothing arrived for a minute.'
             }
             if ($handle) { [Windows.Forms.Application]::DoEvents() }
             Start-Sleep -Milliseconds 200
@@ -723,6 +741,38 @@ function Assert-PortableFolderWritable([string]$Base) {
     finally { if ([IO.File]::Exists($probe)) { [IO.File]::Delete($probe) } }
 }
 
+# Java and the reader of APK files take a folder name in this PC's Windows alphabet only. In a folder with other letters (Polish or
+# Cyrillic ones on an English Windows, for example) the preparation downloaded everything and then failed at the end, every time.
+function Assert-PortableFolderLetters([string]$Base) {
+    $ansi = [Text.Encoding]::Default
+    if ($ansi.GetString($ansi.GetBytes($Base)) -ceq $Base) { return }
+    throw ('One of the tools the Manager needs cannot run from this folder, because its name has letters that this Windows does not use:' +
+        [Environment]::NewLine + $Base + [Environment]::NewLine + [Environment]::NewLine +
+        'Move the whole folder to a place with a plain name, such as C:\PFDM, and open it again from there.')
+}
+
+# What a cancelled preparation or a power cut left: unpacked folders and half downloads, up to a few hundred MB each time. Only what
+# nobody touched for an hour, so that another preparation still at work keeps its own.
+function Remove-PortableLeftovers([string]$Base) {
+    $before = [DateTime]::UtcNow.AddHours(-1)
+    $stage = Resolve-PortablePath $Base '.tools/portable-stage'
+    if (Test-Path -LiteralPath $stage -PathType Container) {
+        foreach ($folder in @(Get-ChildItem -LiteralPath $stage -Directory -Force)) {
+            $recent = @($folder) + @(Get-ChildItem -LiteralPath $folder.FullName -Recurse -Force -ErrorAction SilentlyContinue) |
+                Where-Object { $_.LastWriteTimeUtc -gt $before -or $_.CreationTimeUtc -gt $before } | Select-Object -First 1
+            if ($recent -or ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+            try { Remove-Item -LiteralPath $folder.FullName -Recurse -Force -ErrorAction Stop } catch { }
+        }
+        Remove-PortableEmptyFolders $Base @('.tools/portable-stage')
+    }
+    $cache = Resolve-PortablePath $Base '.tools/portable-cache'
+    if (Test-Path -LiteralPath $cache -PathType Container) {
+        foreach ($file in @(Get-ChildItem -LiteralPath $cache -File -Filter '*.download' | Where-Object { $_.LastWriteTimeUtc -le $before })) {
+            try { $file.Delete() } catch [IO.IOException] { } catch [UnauthorizedAccessException] { }
+        }
+    }
+}
+
 function Invoke-PortableStartup {
     param([string]$Root, [switch]$Offline, [switch]$PrepareOnly,
         [scriptblock]$CheckSecurity, [scriptblock]$EnsureDotNet, [scriptblock]$Prepare, [scriptblock]$Launch)
@@ -732,6 +782,7 @@ function Invoke-PortableStartup {
         if (-not $Prepare) { $Prepare = { Initialize-PortableRuntime $Root -NoNetwork:$Offline } }
         if (-not $Launch) { $Launch = { Start-PortableManager $Root } }
         Assert-PortableFolderWritable $Root
+        Assert-PortableFolderLetters $Root
         # Smart App Control first: on a PC where Windows would block the Manager, the
         # person is told before .NET is downloaded and installed, not after.
         $null = & $CheckSecurity
@@ -759,24 +810,32 @@ function Start-PortableManager([string]$Base, [scriptblock]$Start) {
 
 function Initialize-PortableRuntime([string]$Base, [switch]$NoNetwork) {
     $Base = [IO.Path]::GetFullPath($Base)
+    Assert-PortableFolderLetters $Base
     # A failed or interrupted repair must not retain an earlier success marker.
     $readyPath = Resolve-PortablePath $Base '.tools/portable-runtime-ready.json'
     if (Test-Path -LiteralPath $readyPath) { Remove-Item -LiteralPath $readyPath }
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'This portable runtime requires 64-bit Windows.' }
     . (Join-Path $Base '.tools/InstallationSecurity.ps1')
-    Test-PfdmInstallationSecurity
+    # Its note about Evaluation mode is not the reason of a failure, and stood in front of the real one. A block still stops here.
+    Test-PfdmInstallationSecurity 3>$null
     $manifest = Get-Content -LiteralPath (Join-Path $Base '.tools/portable-runtime.json') -Raw | ConvertFrom-Json
     Assert-PortableManifest $manifest $Base
     $statePath = Resolve-PortablePath $Base '.tools/portable-runtime-state.json'
     $state = [ordered]@{schema=1; archives=@(); replaced=@()}
     if (Test-Path -LiteralPath $statePath) {
-        $old = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-        if ($old.schema -ne 1) { throw 'Unsupported installed runtime receipt.' }
-        $state.archives = @($old.archives)
-        # Older versions still in the folder whose new one was not downloaded because the person worked offline.
-        $state.replaced = @($old.replaced | Where-Object { $_ })
+        # A record cut short or emptied by a power cut is no record: every tool is checked again, and what is right stays.
+        $text = Get-Content -LiteralPath $statePath -Raw
+        $old = $null
+        if ($text) { try { $old = $text | ConvertFrom-Json } catch { } }
+        if ($old -and $null -ne $old.schema) {
+            if ($old.schema -ne 1) { throw 'Unsupported installed runtime receipt.' }
+            $state.archives = @($old.archives)
+            # Older versions still in the folder whose new one was not downloaded because the person worked offline.
+            $state.replaced = @($old.replaced | Where-Object { $_ })
+        }
     }
     Remove-PortableOld $Base
+    Remove-PortableLeftovers $Base
     $done = 0
     $skipped = @()
     # A first-use download can fail and offer Work offline. Have every required tool ready by then.
@@ -810,8 +869,8 @@ function Initialize-PortableRuntime([string]$Base, [switch]$NoNetwork) {
     $modules = if ($skipped -contains 'av') { 'tkinter,PIL.ImageTk,numpy' } else { 'tkinter,PIL.ImageTk,av,numpy' }
     $checked = if ($skipped -contains 'av') { 'tkinter,PIL,numpy' } else { 'tkinter,PIL,av,numpy' }
     $check = "import pathlib,sys,$modules; root=pathlib.Path(sys.executable).resolve().parent; assert pathlib.Path(sys.base_prefix).resolve()==root; assert all(pathlib.Path(m.__file__).resolve().is_relative_to(root) for m in ($checked)); assert tkinter.Tcl().eval('info patchlevel'); print('PRIVATE_RUNTIME_OK')"
-    $output = & $python -E -s -B -c $check 2>&1
-    if ($LASTEXITCODE -ne 0 -or 'PRIVATE_RUNTIME_OK' -notin $output) { throw ('Private Python check failed: ' + ($output -join [Environment]::NewLine)) }
+    $output = Invoke-PortablePythonCheck $python $check
+    if ($LASTEXITCODE -ne 0 -or 'PRIVATE_RUNTIME_OK' -notin $output) { throw ('Private Python check failed: ' + ($output | Select-Object -Last 1)) }
     $java = Resolve-PortablePath $Base '.tools/cpu-lease/toolchain/jdk-17.0.20.1+1/bin/java.exe'
     $modules = & $java --list-modules 2>&1
     if ($LASTEXITCODE -ne 0 -or -not ($modules -match '^jdk\.jdi@')) { throw 'Private Java runtime is missing jdk.jdi.' }
@@ -849,6 +908,7 @@ function New-PortableLauncherStartInfo([string]$Base) {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
+    [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false     # as the Manager reads it: the reason was unreadable in some languages
     try { Initialize-PortableRuntime $Root -NoNetwork:$Offline }
     catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }
 }

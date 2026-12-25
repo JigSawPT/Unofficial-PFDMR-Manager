@@ -31,6 +31,7 @@ Command line (used by the launcher): python steamlink_guard.py --action watch   
 """
 import argparse
 import json
+import os
 import re
 import sys
 import threading
@@ -920,8 +921,25 @@ def main(argv=None):
         from session import Session, ANY
         session = Session('home', bridge=False)
         session.firmware_policy = ANY     # reads Android's activity list only; no VR runtime contract
-        closed = threading.Event()
-        threading.Thread(target=lambda: (sys.stdin.read(), closed.set()), daemon=True).start()
+        closed, looking, started = threading.Event(), threading.Event(), []
+        connect = session.connect
+
+        def connecting(*args, **kwargs):
+            looking.set()
+            try:
+                return connect(*args, **kwargs)
+            finally:
+                looking.clear()
+
+        session.connect = connecting
+
+        def wait_for_the_manager():
+            sys.stdin.read()
+            closed.set()
+            if looking.is_set() and not started:
+                os._exit(0)      # still looking for the headset (up to 42 s) with nothing running on it: the Manager's window waited for this
+
+        threading.Thread(target=wait_for_the_manager, daemon=True).start()
         print(json.dumps({'success': True, 'result': {'state': 'watching'}}), flush=True)
         log = Path(session.reservation).parent / 'steamlink-guard.log'
 
@@ -944,6 +962,7 @@ def main(argv=None):
             # Read when each keeper starts: it holds Steam Link at a pause instead of closing it only when the person
             # switched that fix on (workarounds.py steamlink_keeper_hold; the next Steam Link, not the running one).
             mode = MODE_HOLD if fix_on('steamlink_keeper_hold') else MODE_CLOSE
+            started.append('keeper')
             return Keeper(lambda script: subprocess.Popen(
                 [str(session.adb), '-s', session.endpoint, 'shell', script], stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',
@@ -961,6 +980,7 @@ def main(argv=None):
                     local.write_bytes(script.encode('ascii'))
                     session.adb_run('push', str(local), remote, timeout=30)
 
+            started.append('hold')
             return presence_hold.Hold(lambda remote, number: subprocess.Popen(
                 [str(session.adb), '-s', session.endpoint, 'shell', '-T', 'sh', remote, number], stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',

@@ -43,6 +43,7 @@ namespace PFDMHeadset {
         internal bool FirmwareRead { get { return Flag(Facts,"supported_firmware")||Flag(Facts,"untested_firmware"); } }
         internal bool UsbVerified { get { return Flag(Facts,"usb_serial_confirmed")&&FirmwareRead; } }
         internal bool WifiVerified { get { return Flag(Facts,"wifi_confirmed")&&FirmwareRead&&Serial.Length>0; } }
+        internal bool OtherDevice { get { object value;return Facts.TryGetValue("looks_like_headset",out value)&&value is bool&&!(bool)value; } }
         internal bool UsbAbsent { get { return Text(Facts,"usb")=="absent"; } }
         internal void Go(string screen) { if(Screen!=screen) { History.Push(Screen);Screen=screen; } }
         internal void Choose(string choice) { if(choice!="yes"&&choice!="no"&&choice!="unsure")throw new ArgumentException("Unknown first-use choice.");Another=false;Choice=choice;Go(choice=="no"?"developer":"checking"); }
@@ -117,12 +118,15 @@ namespace PFDMHeadset {
             string issue="";object value;
             if(Issue!=null&&Map(Content["issues"]).TryGetValue(Issue,out value))issue=Text(Map(value),language);
             return text.Replace("{issue}",issue).Replace("{serial}",Serial.Length>0?Serial:"—")
-                .Replace("{firmware}",Text(Facts,"firmware")).Replace("{endpoint}",Text(Facts,"wifi_endpoint"));
+                .Replace("{firmware}",Text(Facts,"firmware")).Replace("{endpoint}",Text(Facts,"wifi_endpoint"))
+                .Replace("{model}",Text(Facts,"model").Length>0?Text(Facts,"model"):"—");
         }
         internal string Status(string language,bool delayed) {
             if(Detail!=null)return Detail;
             if(Screen=="welcome"||Screen=="issue")return "";
             if(Screen=="developer")return Common("developer_gap",language);
+            // A phone allowed on this PC was taken for the headset with a check mark. It is only said: the person decides.
+            if((Screen=="usb"||Screen=="serial")&&OtherDevice)return Fill(Common("other_device",language),language);
             if(CanContinue)return Common("verified",language);
             if(Screen=="image")return Common("image_waiting",language);
             if(Screen=="wifi"&&UsbVerified)return Common("wifi_waiting",language);

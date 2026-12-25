@@ -74,6 +74,15 @@ namespace PFDMHeadset
             {
                 Dictionary<string, object> found = await Task.Run(delegate { return CompanionState.Run(appFolder, "firewall_offer.py", "--action check", usbPreferred, 180000); });
                 string state = PermissionState(found);
+                if (state == "blocked")
+                {
+                    permissionSettled = true;
+                    object sentence;
+                    string text = found.TryGetValue("reason", out sentence) ? sentence as string : null;
+                    AppendLog("Steam Link permission: a Windows Firewall rule blocks SteamVR", true);
+                    if (!String.IsNullOrEmpty(text) && session == null && !IsDisposed) detail.Text = text;
+                    return;
+                }
                 if (state != "offer") { permissionSettled = state == "no" || ++permissionTries >= PermissionTries; return; }
                 if (!PermissionMayAsk()) return;            // something started meanwhile: a later reading asks
                 permissionSettled = true;

@@ -94,10 +94,9 @@ def log_folder(paths_file=None):
     """SteamVR's log folder from its own path record (the same file apk_install.py reads), or None."""
     paths_file = Path(paths_file) if paths_file else Path(os.environ.get('LOCALAPPDATA', '')) / 'openvr/openvrpaths.vrpath'
     try:
-        record = json.loads(paths_file.read_text(encoding='utf-8'))
+        from steam_location import read_path_record
+        record = read_path_record(paths_file)
     except (OSError, ValueError):
-        return None
-    if not isinstance(record, dict):
         return None
     candidates = [Path(entry) for entry in record.get('log') or [] if isinstance(entry, str) and entry.strip()]
     candidates += [Path(entry).parent / 'logs' for entry in record.get('config') or [] if isinstance(entry, str) and entry.strip()]

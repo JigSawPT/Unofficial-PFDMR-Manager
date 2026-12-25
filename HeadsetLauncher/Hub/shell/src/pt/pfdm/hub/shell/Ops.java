@@ -186,6 +186,11 @@ public final class Ops {
         return text.matches("-?[0-9]{1,6}") ? Integer.valueOf(text) : null;
     }
 
+    /** As settingValue, for a setting whose default in the headset is known: "null" (never written) is that default. */
+    public static Integer settingValue(String printed, int headsetDefault) {
+        return printed != null && printed.trim().equals("null") ? Integer.valueOf(headsetDefault) : settingValue(printed);
+    }
+
     /** The last "TrackingMode: <word>" line of the runtime's report (lower case as the headset prints it), or null. */
     public static String trackingMode(String report) {
         if (report == null) return null;
