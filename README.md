@@ -224,6 +224,7 @@ Root, bootloader unlocking, firmware flashing and changes to third-party APKs ar
 | Document | Content |
 |---|---|
 | [User guide](docs/user-guide.md) | How to use each window |
+| [What changed in each version](CHANGELOG.md) | One or two lines for each version, the newest first |
 | [Known limits](docs/limites.md) | What does not work, what is still open, and the security notes |
 | [Quick start for AI agents](docs/ai-quickstart.md) | Starting and checking a PC VR game from another project |
 | [Security](SECURITY.md) | How to report a security problem |
