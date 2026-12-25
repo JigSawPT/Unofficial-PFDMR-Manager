@@ -1095,6 +1095,16 @@ try {
                 $err = if ($null -ne $res.Data -and $res.Data.error) { [string]$res.Data.error } elseif ($res.Raw) { $res.Raw } else { 'The hub command failed.' }
                 Write-FailureAndExit -Message $err -RawJson $res.JsonLine
             }
+            if ($sub -eq 'install') {
+                # Installing stops the old helper. An open Manager starts the new one within a minute; here nobody would.
+                $started = Invoke-JsonProcess -Executable $python -Arguments @('-B', $script, '--action', 'start') -WorkingDir $standaloneRoot -TransportMode $resolvedMode
+                if ($null -eq $started.Data -or -not $started.Data.success) {        # an open Manager may be starting it at this moment
+                    $started = Invoke-JsonProcess -Executable $python -Arguments @('-B', $script, '--action', 'status') -WorkingDir $standaloneRoot -TransportMode $resolvedMode
+                }
+                $running = $null -ne $started.Data -and $started.Data.success -and [bool]$started.Data.result.ready
+                $res.Data.result | Add-Member -NotePropertyName ready -NotePropertyValue $running -Force
+                $res.JsonLine = $res.Data | ConvertTo-Json -Compress -Depth 8
+            }
             if ($Json) { Write-Output $res.JsonLine; exit 0 }
             $r = $res.Data.result
             Write-Output ("App in the headset: " + $(if ($r.installed_version) { "installed ($($r.installed_version))" } else { 'not installed' }))

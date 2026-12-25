@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 from session import APPS,ROOT,NO_WINDOW,Session
 from stereo_view import SECTION_SIZES,section_size
+import picture_choice
 
 HOME='com.yvr.spatialhome'
 
@@ -90,6 +91,7 @@ def main():
     parser.add_argument('--video-off-after',type=int,metavar='seconds',help='Trial only: stop the picture after this many seconds; the session stays.')
     parser.add_argument('--video-bit-rate',type=int,choices=range(2,25),metavar='2..24',help='Advanced: video bit rate of the headset picture in Mbit/s (8 when omitted).')
     parser.add_argument('--picture-queue',choices=['all','two','newest'],help='Advanced: which waiting pictures the window shows (two newest when omitted).')
+    picture_choice.add_arguments(parser)
     parser.add_argument('--wifi',choices=['normal','session'],help='Advanced: normal leaves the headset Wi-Fi as it is; session keeps it in low latency while the session is open (default).')
     parser.add_argument('--home-cpu-cap',type=int,metavar='kHz',help='Trial only, with --home-cpu-level: ask Home to hold this CPU maximum for the session (restored at the end).')
     parser.add_argument('--connection',choices=['wifi','usb'],default='wifi',help='Connection chosen in section 1: usb keeps the whole session on the cable.')
@@ -200,6 +202,7 @@ def main():
         import stay_awake;awake=stay_awake.StayAwake().start()
         from game_panel import play
         video={name:value for name,value in (('max_fps',args.max_fps),('max_size',args.max_size),('video_bit_rate',args.video_bit_rate*1000000 if args.video_bit_rate else None),('queue',args.picture_queue)) if value is not None}
+        video.update(picture_choice.from_arguments(args))  # nothing unless one of its flags was given
         options=live_options(selected,package) if args.live else {}
         audio_options={'audio_options':dict(enabled=True,codec=args.audio_codec,bit_rate=args.audio_bit_rate,
             buffer_ms=args.audio_buffer_ms,duplicate=args.audio_duplicate,

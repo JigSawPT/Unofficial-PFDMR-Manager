@@ -27,6 +27,7 @@ namespace PFDMHeadset
             t["fps"] = "Upper limit for the mirror's frame rate. Lower values ask less of the headset and the network.";
             t["captureQuality"] = "Size of the image sent to this PC: Economy 720 to Ultra 2560, or Native, the largest the headset gives without enlarging. It does not change what is seen inside the headset; Ultra and Native cost the headset more.";
             t["mirrorChoice"] = "Standard shows what you see in the lenses, including games' start screens and the room. Raw is the headset's own picture of the eye: sharper, and lighter on the headset and on Wi-Fi, but some games' start screens do not show, nor the room when the headset has no 6DoF; in the Home in 3DoF the Manager shows Standard by itself.";
+            t["pictureRenderer"] = "Processor: Works on any PC. Fewer pictures per second at the largest sizes.\nGraphics card: Smoother and quicker picture on a strong graphics card. Newer: if it fails on your PC, the Manager goes back to Processor by itself.";
             t["appList"] = "The headset apps this launcher knows, in sections that are not mixed: your favourites, 2D apps in their own window, VR games and apps, and system apps. Each system app says what it is. Choose one, then press Open on headset.";
             t["appPickerList"] = "Choose which installed headset apps appear in the launcher.";
             t["appPickerSearch"] = "Find apps by name. Checked apps stay selected while you search.";

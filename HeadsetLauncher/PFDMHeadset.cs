@@ -421,6 +421,9 @@ namespace PFDMHeadset
         internal static int MirrorForPowerMode(string profile, int current) { return profile == "ultra_eco" ? 1 : current; }
         internal const string CleanForUltraEco = "Mirror set to Raw: with Ultra eco it shows the picture about 5 times sooner. Standard is still in the Mirror list.";
         internal static string Help(bool clean, int sizeIndex) { return clean ? CleanHelp : StandardHelp + (sizeIndex >= 4 ? HeavyHelp : ""); }
+        // What draws the picture on this PC. Processor sends no flag at all: the session starts exactly as without this choice.
+        internal static readonly object[] RendererNames = { "Processor", "Graphics card" };
+        internal static string RendererFlags(bool graphicsCard) { return graphicsCard ? " --gpu-surface on --hw-decoder auto" : ""; }
     }
 
     internal static class LauncherAudio
@@ -610,7 +613,7 @@ namespace PFDMHeadset
         private bool connectionFailureSeen;
         private CheckBox headsetScreenOff;
         private TrackBar fps;
-        private ComboBox captureQuality, mirrorChoice;
+        private ComboBox captureQuality, mirrorChoice, pictureRenderer;
         private bool mirrorChosen;
         private Label fpsValue;
         private CheckBox playSound, muteSound;
@@ -944,6 +947,7 @@ namespace PFDMHeadset
             hero.Controls.AddRange(new Control[]{title,subtitle,batteryLine,fixTracking,wakeHeadset,clearQuestion,answerQuestion[0],answerQuestion[1],setup,statusBadge});
             Action headerLayout=delegate {
                 Place(title,46,3,270,36);Place(subtitle,317,3,362,36);
+                subtitle.Width=Math.Max(subtitle.Width,Theme.TextWidth(subtitle,6));      // at 150 % the last word went to a second line
                 int right=hero.ClientSize.Width;
                 statusBadge.SetBounds(right-Ui(164),Ui(8),Ui(164),Ui(28));
                 setup.SetBounds(compactHeader ? right-Ui(120) : statusBadge.Left-Ui(110),Ui(compactHeader ? 44 : 8),Ui(compactHeader ? 120 : 102),Ui(28));
@@ -1084,6 +1088,9 @@ namespace PFDMHeadset
             captureQuality=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,Font=Theme.Font(10F,FontStyle.Regular),BackColor=page};
             captureQuality.Items.AddRange(LauncherVideo.SizeNames);captureQuality.SelectedIndex=0;
             Label sizeTitle=MakeLabel("Quality",10.5F,FontStyle.Bold,ink);
+            Label rendererTitle=MakeLabel("Picture drawn by",10.5F,FontStyle.Bold,ink);rendererTitle.Name="rendererTitle";
+            pictureRenderer=new ComboBox {Name="pictureRenderer",DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,Font=Theme.Font(10F,FontStyle.Regular),BackColor=page};
+            pictureRenderer.Items.AddRange(LauncherVideo.RendererNames);pictureRenderer.SelectedIndex=0;
             Panel pictureLine=Separator();pictureLine.Dock=DockStyle.None;
             headsetScreenOff=new CheckBox {Text="Turn off headset displays",Checked=true,Font=Theme.Font(9.5F,FontStyle.Bold),ForeColor=ink,Cursor=Cursors.Hand};
             // Its ⓘ would say what the box's own help says: the box keeps only its help.
@@ -1096,7 +1103,7 @@ namespace PFDMHeadset
             foreach(Control proposed in new Control[]{playSound,soundVolume,muteSound,soundOptions}) {proposed.AccessibleDescription="Plays the headset's sound on this PC. Sound is off until you turn it on. Volume and Mute change only this session; the Windows volume and other apps stay as they are.";HoverHelp.Text[HoverHelp.Key(proposed)]=proposed.AccessibleDescription;}
             playSound.AccessibleDescription="Play headset sound on this PC. Sound is off until you enable it.";HoverHelp.Text[HoverHelp.Key(playSound)]=playSound.AccessibleDescription;
             picture.Controls.AddRange(new Control[]{pictureHeading,pictureUse,viewTitle,viewPair,trackingTitle,trackingHelp,trackPair,fpsTitle,fpsValue,fps,low,mid,high,
-                qualityTitle,mirrorChoice,sizeTitle,captureQuality,pictureLine,headsetScreenOff,soundStatus,playSound,volume,soundVolume,muteSound,soundOptions});
+                qualityTitle,mirrorChoice,sizeTitle,captureQuality,pictureLine,headsetScreenOff,rendererTitle,pictureRenderer,soundStatus,playSound,volume,soundVolume,muteSound,soundOptions});
             picture.Layout+=delegate {
                 int width=picture.ClientSize.Width,half=width/2+Ui(6);
                 pictureHeading.SetBounds(0,0,width,Ui(28));
@@ -1118,6 +1125,9 @@ namespace PFDMHeadset
                 sizeTitle.SetBounds(box,Ui(188),Ui(80),Ui(26));captureQuality.SetBounds(field,Ui(188),Math.Max(0,width-field),Ui(28));
                 pictureLine.SetBounds(0,Ui(230),width,1);
                 headsetScreenOff.SetBounds(0,Ui(237),Math.Min(width,Theme.TextWidth(headsetScreenOff,18)+Ui(12)),Ui(30));
+                // Beside the displays box, under Mirror and Quality: this row had room, so nothing else moved.
+                int renderer=box+Theme.TextWidth(rendererTitle,0)+Ui(10);
+                rendererTitle.SetBounds(box,Ui(239),renderer-box,Ui(26));pictureRenderer.SetBounds(renderer,Ui(239),Math.Max(0,width-renderer),Ui(26));
                 soundStatus.SetBounds(0,Ui(270),width,Ui(18));
                 if(width<Ui(560)){
                     Place(playSound,0,290,206,28);
@@ -1138,6 +1148,7 @@ namespace PFDMHeadset
             fps.ValueChanged+=delegate {SaveSection1Choices();};
             captureQuality.SelectedIndexChanged+=delegate {SaveSection1Choices();};
             mirrorChoice.SelectedIndexChanged+=delegate {SaveSection1Choices();};
+            pictureRenderer.SelectedIndexChanged+=delegate {SaveSection1Choices();};
             mirrorChoice.SelectionChangeCommitted+=delegate {MirrorChosenByPerson();};
             headsetScreenOff.CheckedChanged+=delegate {SaveSection1Choices();};
             playSound.CheckedChanged+=delegate {SaveSection1Choices();};
@@ -1411,6 +1422,7 @@ namespace PFDMHeadset
                 if (saved.TryGetValue("quality", out value) && value != null) { int index = Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture); if (index >= 0 && index < captureQuality.Items.Count) captureQuality.SelectedIndex = index; }
                 if (saved.TryGetValue("mirror_chosen", out value) && value is bool) mirrorChosen = (bool)value;
                 if (saved.TryGetValue("mirror", out value) && value is string) mirrorChoice.SelectedIndex = LauncherVideo.MirrorIndexFromSaved((string)value, mirrorChosen);
+                if (saved.TryGetValue("picture_renderer", out value)) pictureRenderer.SelectedIndex = (value as string) == "gpu" ? 1 : 0;
                 if (saved.TryGetValue("panels_off", out value) && value is bool) headsetScreenOff.Checked = (bool)value;
                 if (saved.TryGetValue("play_sound", out value) && value is bool) playSound.Checked = (bool)value;
                 if (saved.TryGetValue("volume", out value) && value != null) soundVolume.Value = Math.Max(soundVolume.Minimum, Math.Min(soundVolume.Maximum, Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture)));
@@ -1443,6 +1455,7 @@ namespace PFDMHeadset
                     {"play_sound", playSound.Checked}, {"volume", soundVolume.Value}, {"mute", muteSound.Checked},
                     {"connection", (connectionDuringTest ?? connection.SelectedIndex) == 0 ? "USB" : "WiFi"},
                     {"sound_preset", soundPreset}, {"sound_duplicate", soundDuplicate} };
+                if (pictureRenderer.SelectedIndex == 1) choices["picture_renderer"] = "gpu";
                 File.WriteAllText(Section1Path, new JavaScriptSerializer().Serialize(choices), new UTF8Encoding(false));
             }
             catch (Exception) { }
@@ -1713,7 +1726,7 @@ namespace PFDMHeadset
                         // Section 1 applies to the control window too: frame rate, capture quality, headset displays off and,
                         // while control is off, the tracking choice (control itself always runs in 6DoF).
                         + " --max-fps " + fps.Value + " --max-size " + LauncherVideo.SizeArgument(captureQuality.SelectedIndex) + (headsetScreenOff.Checked ? " --panels-off" : "")
-                        + " --tracking " + (tracking6.Checked ? "6dof" : "3dof") + AdvancedSettings.SessionFlags(appFolder) + LauncherVideo.Flags(stereoView.Checked) + LauncherVideo.MirrorFlag(mirrorChoice.SelectedIndex == 1 || ExtremeSavings.MirrorOn(stateFolder)) + (isolated ? "" : LauncherAudio.Flags(playSound.Checked,soundPreset,soundDuplicate,soundVolume.Value,muteSound.Checked));
+                        + " --tracking " + (tracking6.Checked ? "6dof" : "3dof") + AdvancedSettings.SessionFlags(appFolder) + LauncherVideo.Flags(stereoView.Checked) + LauncherVideo.MirrorFlag(mirrorChoice.SelectedIndex == 1 || ExtremeSavings.MirrorOn(stateFolder)) + (isolated ? "" : LauncherVideo.RendererFlags(pictureRenderer.SelectedIndex == 1)) + (isolated ? "" : LauncherAudio.Flags(playSound.Checked,soundPreset,soundDuplicate,soundVolume.Value,muteSound.Checked));
                 Process process = new Process { EnableRaisingEvents = true, StartInfo = new ProcessStartInfo {
                     FileName = python, Arguments = processArgs,
                     WorkingDirectory = Path.GetDirectoryName(root), UseShellExecute = false, CreateNoWindow = true,
@@ -2115,7 +2128,7 @@ namespace PFDMHeadset
             headsetScreenOff.Enabled = !active && !closing && !settingsOpen && !recenterBusy;
             options.Enabled = !closing && !mirrorBlocked && !recenterBusy;
             bool choicesEnabled=!active && options.Enabled;
-            flatView.Enabled=stereoView.Enabled=fps.Enabled=captureQuality.Enabled=mirrorChoice.Enabled=choicesEnabled;
+            flatView.Enabled=stereoView.Enabled=fps.Enabled=captureQuality.Enabled=mirrorChoice.Enabled=pictureRenderer.Enabled=choicesEnabled;
             tracking3.Enabled=tracking6.Enabled=choicesEnabled && !trackingHeld;
             RefreshSoundUi();
             if (RecoveryBlocked) { statusBadge.Text = "CHECK REQUIRED"; status.Text = "Previous restoration needs checking"; detail.Text = "Click Take back headset control to finish putting the headset back. Start and settings work again after it."; }

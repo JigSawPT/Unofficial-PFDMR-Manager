@@ -1079,6 +1079,12 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
     blocked_keys=set();blocked_buttons=set()
     aim={'model':None,'samples':None,'poses':None,'index':0,'ready_after':None,'generation':None}
     canvas.bind('<Configure>',lambda event:state.update(seq=-1))
+    # The newer picture code is loaded only when it was chosen; without a choice nothing below meets it.
+    from picture_choice import new_picture
+    chosen_video=(session_options or {}).get('video_options')
+    if new_picture(chosen_video,sandbox=sandbox_input,guest=is_guest):
+        from fast_picture import PictureWindow
+        state['picture_window']=PictureWindow(window,canvas,chosen_video)
     exit_note=tk.Label(canvas,background='#172435',foreground='white',padx=14,pady=10,
                        justify='center',font=('Segoe UI',11,'bold'))
     preparing = tk.Label(canvas, text='Preparing controls…', background='#172435',
@@ -1454,6 +1460,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                         if current.closed or state.get('session') is not current or state.get('video') is not None or startup_cancel.is_set():return
                         current.owner_awake=True
                         from following_video import FollowingVideo
+                        if state.get('picture_window'):from fast_picture import FollowingVideo
                         state['video']=FollowingVideo(current,view=state.get('video_view','2d')).start()
                 except Exception:
                     pass
@@ -1527,6 +1534,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 if getattr(s,'home_cpu_level',None) is not None and getattr(s,'home_widget',None):s.home_widget.set_cpu_level(s.home_cpu_level)
                 if live:
                     from following_video import FollowingVideo
+                    if state.get('picture_window'):from fast_picture import FollowingVideo
                     with early_video_lock:
                         if state.get('video') is None or state['video'].session is not s:state['video']=FollowingVideo(s,view=state.get('video_view','2d')).start()
                     if getattr(s,'panels_off',False):
@@ -1546,6 +1554,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                         threading.Thread(target=displays_off_after_first_picture,daemon=True).start()
                 else:
                     from following_video import FollowingVideo
+                    if state.get('picture_window'):from fast_picture import FollowingVideo
                     state['video']=FollowingVideo(s,view=state.get('video_view','2d')).start()
                 no_sound=None
                 if getattr(s,'audio_options',None):
@@ -3681,18 +3690,21 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             state['video_notice']=notice;status.set(notice[0])
         window_video=state.get('window_video')
         video=window_video or state['video']
+        fast=state.get('picture_window')
+        if fast and video:video=fast.turn(state,video,window_video,max(36,apps_bar.winfo_reqheight()+10) if state.get('app_windows') else 0)
         # The close worker can hold the video lock for seconds while stopping the decoder.
         if video and not shutting_down:
             frame=video.latest()
             if frame and frame[0]!=state['seq']:
-                state['seq']=frame[0];state['frame_time']=frame[1];image=Image.open(io.BytesIO(frame[2]));state['image_size']=image.size
+                made=fast is not None and not isinstance(frame[2],bytes)  # already made for this window
+                state['seq']=frame[0];state['frame_time']=frame[1];image=frame[2] if made else Image.open(io.BytesIO(frame[2]));state['image_size']=image.size
                 roll=0 if window_video else state.get('straighten') or 0
                 top=max(36,apps_bar.winfo_reqheight()+10) if state.get('app_windows') else 0
                 if window_video:image=trim_window(image)
                 pair=state['video_view']=='half_sbs' and not window_video
                 available=canvas.winfo_width(),canvas.winfo_height()
-                direct=False
-                if (surface and available[1]>top and min(available)>1
+                direct=made and fast.draw(state,image,show_opening)
+                if (not made and surface and available[1]>top and min(available)>1
                     and not getattr(state['session'],'app_opening',None)
                     and available[0]*available[1]>image.width*image.height):
                     if pair:
@@ -3735,7 +3747,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                     state['session'].report['window_video_transform']={'presentation':state['video_view'],
                         'view_dimensions':list(state['image_size']),'image_rect':list(state['image_rect']),
                         'eye_rects':state['eye_rects'],'canvas_dimensions':[canvas.winfo_width(),canvas.winfo_height()],
-                        'fullscreen':layout.fullscreen,'renderer':'gdi' if direct else 'tk','window_frame_sequence':frame[0],'capture_host_monotonic':frame[1],'straighten_degrees':roll}
+                        'fullscreen':layout.fullscreen,**(fast.report() if made else {'renderer':'gdi' if direct else 'tk'}),'window_frame_sequence':frame[0],'capture_host_monotonic':frame[1],'straighten_degrees':roll}
                 def painted(frame=frame):
                     if state['seq']==frame[0]:
                         state['painted_frame']=frame
@@ -3844,7 +3856,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
         if stop_file and not external_stop[0] and stop_file.exists() and not state['closing']:
             state['closing']=True;stop()
         state['tick_work']=state.get('tick_work',0.0)+time.perf_counter()-tick_started
-        window.after(5,tick)
+        window.after(state['picture_window'].delay() if state.get('picture_window') else 5,tick)
     def close():state['closing']=True;stop()
     def app_action(component=None):
         if ui_state['apps']['pending']:raise RuntimeError('Wait for the current app request.')
