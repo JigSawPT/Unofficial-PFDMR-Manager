@@ -15,7 +15,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class WifiCodePairingDialog : Form
+    internal sealed class WifiCodePairingDialog : PFDMHeadset.Shown.Form
     {
         private readonly string appFolder;
         private readonly TextBox endpointBox = new TextBox
@@ -470,9 +470,9 @@ namespace PFDMHeadset
         }
     }
 
-    internal sealed class WifiCodeTutorialDialog : Form
+    internal sealed class WifiCodeTutorialDialog : PFDMHeadset.Shown.Form
     {
-        private readonly TextBox body = new TextBox
+        private readonly TextBox body = new PFDMHeadset.Shown.NoteBox
         {
             Name = "pairCodeTutorialBody",
             Multiline = true,
@@ -616,7 +616,7 @@ namespace PFDMHeadset
 
     // More than one address was found, so the person chooses the one the headset in their hands shows. Nothing is chosen for them:
     // the button stays off until an address is selected, and closing the box chooses nothing.
-    internal sealed class PairingAddressChoice : Form
+    internal sealed class PairingAddressChoice : PFDMHeadset.Shown.Form
     {
         private readonly ListBox list = new ListBox { Name = "pairAddressList", Dock = DockStyle.Fill, IntegralHeight = false };
         private readonly Button use = new Button { Name = "pairAddressUse", Text = "Use this address", Size = new Size(170, 38), Margin = new Padding(8, 4, 0, 0), Enabled = false };

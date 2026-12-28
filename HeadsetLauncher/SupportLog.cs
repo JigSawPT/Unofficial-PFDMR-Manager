@@ -37,7 +37,7 @@ namespace PFDMHeadset
         {
             string target;
             using (SaveFileDialog picker = new SaveFileDialog {
-                Title = Title, Filter = "ZIP file (*.zip)|*.zip", DefaultExt = "zip", AddExtension = true, OverwritePrompt = true,
+                Title = Language.Show(Title), Filter = "ZIP file (*.zip)|*.zip", DefaultExt = "zip", AddExtension = true, OverwritePrompt = true,
                 FileName = DefaultName(DateTime.Now), InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) })
             {
                 if (picker.ShowDialog(owner) != DialogResult.OK) return;

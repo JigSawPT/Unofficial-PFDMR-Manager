@@ -359,7 +359,7 @@ namespace PFDMHeadset
         public void Dispose() { Stop(); }
     }
 
-    internal sealed class CompanionDialog : Form
+    internal sealed class CompanionDialog : PFDMHeadset.Shown.Form
     {
         internal const string Title = "Manager functions and fixes";
         internal const string Intro = "Leave the Manager open while you use the headset and these stay active.";
@@ -381,7 +381,7 @@ namespace PFDMHeadset
         internal static TaskDialogPage ChangeQuestion(string text)
         {
             return new TaskDialogPage {
-                Caption = Title, Text = text, Icon = new TaskDialogIcon(SystemIcons.Question),
+                Caption = Language.Show(Title), Text = Language.Show(text), Icon = new TaskDialogIcon(SystemIcons.Question),
                 Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
                 DefaultButton = TaskDialogButton.No
             };

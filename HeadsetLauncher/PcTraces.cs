@@ -163,7 +163,7 @@ namespace PFDMHeadset
     }
 
     // A TaskDialog shortens long file names in the middle. Both decisions must show the exact path.
-    internal sealed class OpenXrPathDialog : Form
+    internal sealed class OpenXrPathDialog : PFDMHeadset.Shown.Form
     {
         internal OpenXrPathDialog(string question)
         {
@@ -175,7 +175,7 @@ namespace PFDMHeadset
             Theme.Window(this);
             Icon = SystemIcons.Warning;
 
-            var body = new TextBox {
+            var body = new PFDMHeadset.Shown.NoteBox {
                 Name = "runtimeQuestion", Text = question, Multiline = true, WordWrap = true, ReadOnly = true,
                 ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Theme.Page, ForeColor = Theme.Ink,
                 BorderStyle = BorderStyle.None, TabIndex = 1
@@ -203,7 +203,7 @@ namespace PFDMHeadset
 
     /// <summary>Manager menu → Remove everything the Manager added to this PC…: a list read first (nothing changes),
     /// Remove or Cancel, then the same list read again after the removal.</summary>
-    internal sealed class PcTracesDialog : Form
+    internal sealed class PcTracesDialog : PFDMHeadset.Shown.Form
     {
         private readonly Func<string, Dictionary<string, object>> run;
         private readonly Func<string> blocked;

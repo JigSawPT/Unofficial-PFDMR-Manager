@@ -8,7 +8,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace PFDMHeadset {
-    internal sealed class SessionWarning : Form {
+    internal sealed class SessionWarning : PFDMHeadset.Shown.Form {
         // A missing result file is diagnostic evidence, not the reason a session ended.
         // Leave the full path in the log and prefer the last error from the session itself.
         internal static string ReportedError(string log, string fallback) {
@@ -100,7 +100,7 @@ namespace PFDMHeadset {
             Theme.Minimizable(this); MaximizeBox = false; Theme.Window(this);
             logSuffix = String.IsNullOrWhiteSpace(log) ? "" : Environment.NewLine + Environment.NewLine + "Log: " + log;
             CopyText = ForCopy(reason + logSuffix);
-            body = new TextBox {Name="WarningText", Text=reason?.ReplaceLineEndings(), ReadOnly=true, Multiline=true,
+            body = new PFDMHeadset.Shown.NoteBox {Name="WarningText", Text=reason?.ReplaceLineEndings(), ReadOnly=true, Multiline=true,
                 Dock=DockStyle.Fill, ScrollBars=ScrollBars.Vertical, Font=Theme.Font(10,FontStyle.Regular)};
             var copy = new Button {Text="Copy",AutoSize=true}; var ok = new Button {Text="OK",AutoSize=true, DialogResult=DialogResult.OK};
             copy.Click += delegate { try { Clipboard.SetDataObject(CopyText,true,4,60); }

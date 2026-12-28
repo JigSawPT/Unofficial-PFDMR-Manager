@@ -221,7 +221,7 @@ namespace PFDMHeadset
         }
     }
 
-    internal sealed class HubAppDialog : Form
+    internal sealed class HubAppDialog : PFDMHeadset.Shown.Form
     {
         internal const string Intro = "The Manager can also live inside the headset, as a window in its Home: your apps in a grid, Steam Link, Level headset view and a few settings the headset does not have. It is optional: the Manager works the same without it.";
         internal const string ReadyNote = "While the Manager is open, it gets the headset app ready each time the headset starts.";

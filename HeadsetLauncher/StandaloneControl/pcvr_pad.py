@@ -119,6 +119,7 @@ def run_pad(controllers, keep_going, *, title='Unofficial PFDMR Manager - SteamV
     activation=TestWindowDesktop(test_input)
     import window_theme
     window_theme.taskbar_identity()
+    import language; language.install()
     window = tk.Tk()
     prepare_test_window(window, test_input)
     window.title(title)

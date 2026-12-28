@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class HeadsetSettingsDialog : Form
+    internal sealed class HeadsetSettingsDialog : PFDMHeadset.Shown.Form
     {
         [DllImport("user32.dll")] private static extern bool HideCaret(IntPtr hWnd);
 
@@ -95,7 +95,7 @@ namespace PFDMHeadset
         private readonly Label freqObserved = new Label { Text = "Current refresh rate: checking…", AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Font(9.5F, FontStyle.Bold) };
         private readonly ListBox freqList = new ListBox { Name = "homeFrequency", IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Top, Font = Theme.Font(10.5F, FontStyle.Regular), Enabled = false };
         private readonly Marquee freqProgress = new Marquee { Dock = DockStyle.Fill, Visible = false };
-        private readonly TextBox freqResult = new TextBox { Text = "Refresh status reads the headset without waking or restarting it.", Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.None, BorderStyle = BorderStyle.None, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular), TabStop = false };
+        private readonly TextBox freqResult = new PFDMHeadset.Shown.NoteBox { Text = "Refresh status reads the headset without waking or restarting it.", Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.None, BorderStyle = BorderStyle.None, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular), TabStop = false };
         private readonly Button freqRefresh = new Button { Name = "freqRefresh", Text = "Refresh status" };
         private readonly Button freqApply = new Button { Text = "Apply and restart Home", Enabled = false };
 

@@ -49,7 +49,7 @@ namespace PFDMHeadset
         internal static bool Interactive(Control control)
         {
             if (control is ButtonBase || control is ComboBox || control is TrackBar || control is NumericUpDown ||
-                control is ListView || control is ListBox || control is LinkLabel || control is CheckedListBox) return true;
+                control is ListView || control is System.Windows.Forms.ListBox || control is LinkLabel || control is CheckedListBox) return true;
             // The edit box inside a number field is part of that field, not a control of its own.
             if (control.Parent is NumericUpDown) return false;
             TextBoxBase box = control as TextBoxBase;
@@ -158,7 +158,7 @@ namespace PFDMHeadset
             if (form != null) foreach (ToolStripItem item in MenuItems(form))
             {
                 string text;
-                if (Text.TryGetValue(item.Text ?? "", out text)) { item.ToolTipText = text; if (item.Owner != null) MenuTips(item.Owner); }
+                if (Text.TryGetValue(ToolStripMenuItem.OwnText(item), out text)) { item.ToolTipText = text; if (item.Owner != null) MenuTips(item.Owner); }
             }
         }
 
@@ -295,7 +295,7 @@ namespace PFDMHeadset
             foreach (ToolStripItem item in MenuItems(form))
             {
                 string text;
-                rows.Add(new Row { window = label, type = "MenuItem", name = "", text = item.Text ?? "", hover = Text.TryGetValue(item.Text ?? "", out text) ? text : null, interactive = true });
+                rows.Add(new Row { window = label, type = "MenuItem", name = "", text = ToolStripMenuItem.OwnText(item), hover = Text.TryGetValue(ToolStripMenuItem.OwnText(item), out text) ? text : null, interactive = true });
             }
             return rows;
         }

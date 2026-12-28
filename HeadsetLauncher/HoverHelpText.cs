@@ -69,7 +69,7 @@ namespace PFDMHeadset
             t["Read power mode"] = "Reads the headset's current CPU and GPU limits and reports which Power mode preset they match.";
             t["Apply custom limits"] = "Applies only custom CPU/GPU speed limits and performance levels to the headset and confirms by reading them back. Replaces any Power mode preset without changing Home appearance or Wi-Fi/video settings.";
             t["Apply Wi-Fi & video"] = "Saves only the headset Wi-Fi policy, Dream Box setting, and PC mirror video settings. Does not change CPU/GPU limits, Power mode, or Home appearance.";
-            t["Manager"] = "Opens the Manager app menu: Manager functions and fixes, the headset app, window placement, Save logs for a problem report, Remove everything the Manager added to this PC, and Exit Manager.";
+            t["Manager"] = "Opens the Manager app menu: Manager functions and fixes, the headset app, window placement, the language, Save logs for a problem report, Remove everything the Manager added to this PC, and Exit Manager.";
             t["Save logs for a problem report\u2026"] = "Saves one ZIP file with the logs of the last three days, to attach when you report a problem. Your headset's serial number, network addresses, Wi-Fi name, Windows user name and the names of your headset apps are taken out. Nothing is sent: you choose where it is saved and who gets it.";
             t["Remove everything the Manager added to this PC\u2026"] = "Shows what the Manager added to this PC outside its own folder (a firewall rule, the OpenXR setting, the USB driver, a startup shortcut, SteamVR changes) and removes it when you press Remove. Use it before you delete the Manager's folder.";
             t["PcTracesDialog/Remove"] = "Removes what the list marks, in that order. Windows asks once for administrator permission for the firewall rule, the OpenXR setting and, if you ticked it, the USB driver. Then each item is read again and the list shows what is left.";
@@ -112,6 +112,7 @@ namespace PFDMHeadset
             t["Show the field-of-view indicator"] = "Shows the headset's own field-of-view indicator inside the headset.";
             t["Safety boundary"] = "Turns the headset's safety boundary on or off. With it on, the headset warns when you leave the play area.";
             t["Motion compensation"] = "Turns the headset's motion compensation on or off, for use in a moving vehicle or seat.";
+            t["Language \u00b7 Sprache"] = "Choose the language of the Manager's windows: English or German (Deutsch). It applies the next time the Manager opens.";
             t["Exit Manager"] = "Closes the Manager and stops any session it started.";
             t["Manager functions and fixes"] = "What the Manager does for you while it stays open, and its fixes for faults of the headset, Steam Link, SteamVR and Virtual Desktop, each with its own switch.";
             t["Turn all fixes off"] = "Switches every fix in the list off at once, so the Manager does none of them. Use it to try a new version of the headset software, Steam Link, SteamVR or Virtual Desktop. The fixes that change the headset for good stay as they are.";

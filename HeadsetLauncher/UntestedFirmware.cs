@@ -152,7 +152,7 @@ namespace PFDMHeadset {
         }
     }
 
-    internal sealed class UntestedFirmwareDialog : Form {
+    internal sealed class UntestedFirmwareDialog : PFDMHeadset.Shown.Form {
         internal UntestedFirmwareDialog(string firmware) {
             Text = "Firmware not tested"; ClientSize = new Size(640, 360);
             UntestedFirmwareLayout.Build(this, "This headset has firmware " + firmware + ". This Manager has not been tested on it.\n" +
@@ -164,7 +164,7 @@ namespace PFDMHeadset {
     }
 
     // Shown after Continue when the headset's VR system differs from the one on the tested firmwares.
-    internal sealed class UntestedRuntimeDialog : Form {
+    internal sealed class UntestedRuntimeDialog : PFDMHeadset.Shown.Form {
         internal UntestedRuntimeDialog(string firmware) {
             Text = "VR system not tested"; ClientSize = new Size(640, 380);
             UntestedFirmwareLayout.Build(this, "On firmware " + firmware + " the headset's VR system is not the one this Manager was tested with.\n" +

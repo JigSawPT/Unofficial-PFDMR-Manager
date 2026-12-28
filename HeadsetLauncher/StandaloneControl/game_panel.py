@@ -23,6 +23,7 @@ from stereo_view import checked_view,canvas_point,canvas_image_point,fit_half_sb
 from confined_mouse import ConfinedMouse, EscapeChordHook
 from following_video import engine_from_options
 from simulated_session import CONTROL_LOST
+import language
 
 MIRROR_LABELS={'standard':'Standard mirror','clean':'Raw mirror'}
 def mirror_label(session_options):
@@ -798,12 +799,12 @@ def gamepad_ready(session,*,live,busy=False,calibrating=False):
 # the pictures keep arriving late and far below the rate asked, the window asks for 30 instead, once.
 SLOW_PICTURE_FPS=30
 def mirror_title(age,session):
-    title=f'Unofficial PFDMR Manager · Control · image {age:.2f}s old'
+    title='Unofficial PFDMR Manager · Control · '+language.show(f'image {age:.2f}s old')
     # Exit and other actions share the status line. Keep the changed request
     # next to the age while this session is still asking for that rate.
     change=getattr(session,'report',{}).get('picture_slowed')
     if change and (getattr(session,'video_options',None) or {}).get('max_fps')==change['now_asked']:
-        title+=f" · {change['now_asked']} fps requested (was {change['asked']})"
+        title+=' · '+language.show(f"{change['now_asked']} fps requested (was {change['asked']})")
     return title
 
 def slow_picture_notice(asked):
@@ -983,6 +984,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
     activation=TestWindowDesktop(test_input)
     window_theme.taskbar_identity()
     native_pixels=enable_monitor_dpi()
+    language.install()
     window=tk.Tk()
     window._native_pixels=native_pixels
     prepare_test_window(window,test_input);window.title(GUEST_TITLE if is_guest else 'Unofficial PFDMR Manager · Control')

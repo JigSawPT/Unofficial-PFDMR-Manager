@@ -14,7 +14,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class UltraEcoDialog : Form
+    internal sealed class UltraEcoDialog : PFDMHeadset.Shown.Form
     {
         internal const string OnlyLimits = "Only the processor and graphics limits are applied. Nothing restarts.";
         internal const string BackOnlyLimits = "Only the processor and graphics limits go back. Nothing restarts.";

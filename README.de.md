@@ -7,6 +7,8 @@
 Lass deine Play For Dream MR auf dem Schreibtisch liegen und bediene sie vom PC aus, mit Maus, Tastatur oder Gamepad: Apps öffnen, Einstellungen ändern, eine App installieren, ein PC-VR-Spiel zum Laufen bringen.
 Wenn du das Headset aufsetzt, ist es bereit. Während du PC VR spielst, bleibt der Manager im Hintergrund, hält das WLAN des Headsets wach und hilft Steam Link, sich zu erholen, wenn es hängt.
 
+Der Manager startet auf Englisch. Für deutsche Fenster: **Manager → Language · Sprache → Deutsch**, dann den Manager schließen und wieder öffnen.
+
 Kostenlos und Open Source. Kein Root, keine veränderten Apps, nichts wird geflasht.
 
 > Nicht von Play For Dream entwickelt, unterstützt oder befürwortet.
@@ -15,7 +17,7 @@ Kostenlos und Open Source. Kein Root, keine veränderten Apps, nichts wird gefla
 
 **Wolltest du schon mal das Home und die Apps des Headsets vom PC aus bedienen, mit Maus und Tastatur?**
 
-Der **Cursor mode** (Cursormodus) zeigt das Home auf deinem PC, und du kannst es mit der Maus anklicken. Öffne Apps, scrolle durch den App Store, ändere Android-Einstellungen, tippe mit deiner Tastatur.
+Der **Cursormodus** zeigt das Home auf deinem PC, und du kannst es mit der Maus anklicken. Öffne Apps, scrolle durch den App Store, ändere Android-Einstellungen, tippe mit deiner Tastatur.
 Wenn eine 2D-App offen ist, erscheint über dem Bild ein Knopf mit ihrem Namen. Drück darauf, und die App wird gerade und live angezeigt, wie ein Fenster auf deinem PC: klicken, ziehen, scrollen, tippen und zwischen PC und App kopieren und einfügen.
 Wenn Android oder das Headset eine Frage stellt, kannst du sie am PC lesen und beantworten.
 
@@ -25,7 +27,7 @@ Lass den Manager geöffnet, während du PC VR spielst, und er hilft, beides zu v
 
 **Wolltest du schon mal eine VR-App auf dem Headset testen, ohne es aufzusetzen oder die Controller anzufassen?**
 
-Der **Motion controllers mode** (Modus mit Bewegungscontrollern) stellt zwei virtuelle Controller im Headset bereit.
+Der **Controllermodus** stellt zwei virtuelle Controller im Headset bereit.
 Du zielst, drückst und bewegst dich mit Maus, Tastatur oder Gamepad deines PCs und siehst das Ergebnis am PC.
 Wie gut das klappt, hängt von der App ab.
 
@@ -39,7 +41,7 @@ Geh durch die Menüs, ändere die Einstellungen und setz das Headset auf, wenn a
 
 Das Headset vergisst deinen PC nach einer Woche ohne USB-Kabel und schaltet seine kabellose Verbindung jedes Mal ab, wenn sein WLAN abbricht oder es neu startet.
 Der Manager kümmert sich um beides, sodass dein PC das Headset in den Netzwerken, in denen du es schon benutzt hast, von selbst wiederfindet.
-Ist die Verbindung bereits verloren, stellt **Pair Wi-Fi by USB** (WLAN per USB koppeln) sie mit dem Kabel wieder her, und **Pair by code** (mit Code koppeln) ohne Kabel.
+Ist die Verbindung bereits verloren, stellt **WLAN per USB koppeln** sie mit dem Kabel wieder her, und **Mit Code koppeln** ohne Kabel.
 
 **Wolltest du schon mal mehr Kontrolle über den Akku und den Stromverbrauch deines Headsets?**
 
@@ -60,8 +62,8 @@ Wecke es vom PC aus auf, prüfe Akku und Verbindung, öffne eine App und bereite
 
 **Hattest du schon mal das Gefühl, dass der Horizont im Headset leicht schief ist?**
 
-**Level headset view** (experimentell) richtet ihn im Headset gerade, bis zu 2° in jede Richtung. Im Steuerungsfenster heißt das **Adjust horizon in headset** (Horizont im Headset anpassen). Die Neigung, die du siehst, kann sich trotzdem noch ändern, wenn du den Kopf drehst.
-Und wenn das Headset schräg auf deinem Schreibtisch liegt, richtet **Straighten picture on PC** (Bild am PC gerade richten) das Bild auf deinem PC aus, und deine Klicks folgen mit.
+**Level headset view** (experimentell) richtet ihn im Headset gerade, bis zu 2° in jede Richtung. Im Steuerungsfenster heißt das **Horizont im Headset anpassen**. Die Neigung, die du siehst, kann sich trotzdem noch ändern, wenn du den Kopf drehst.
+Und wenn das Headset schräg auf deinem Schreibtisch liegt, richtet **Bild am PC begradigen** das Bild auf deinem PC aus, und deine Klicks folgen mit.
 
 **Wolltest du schon mal genau sehen, was das Headset anzeigt?**
 
@@ -107,27 +109,27 @@ Der Manager hat auch eine eigene App für das Headset. Sie ist optional und öff
 - Halte das WLAN des Headsets ständig wach, damit auch andere Streaming-Apps weniger ruckeln.
 - Beseitige eine hängende Lost-Tracking-Meldung.
 
-Sie kommt von selbst zurück, wenn du ein VR-Spiel verlässt. Installiere sie am PC über **Manager → Headset app**. Öffne nach jedem Neustart des Headsets einmal den Manager auf deinem PC; von da an funktioniert die Headset-App auch bei ausgeschaltetem PC. Mehr im [Benutzerhandbuch](docs/user-guide.de.md#der-manager-im-headset).
+Sie kommt von selbst zurück, wenn du ein VR-Spiel verlässt. Installiere sie am PC über **Manager → Headset-App**. Öffne nach jedem Neustart des Headsets einmal den Manager auf deinem PC; von da an funktioniert die Headset-App auch bei ausgeschaltetem PC. Mehr im [Benutzerhandbuch](docs/user-guide.de.md#der-manager-im-headset).
 
 ## Was er noch kann
 
-**Sharper picture through Steam Link** (schärferes Bild über Steam Link). Ein Kästchen in **PC VR Direct**, standardmäßig aus. SteamVR sendet dann 1920 Pixel pro Auge statt der bei Steam Link üblichen 1536, mit bis zu 400 Mbps und eigener Nachschärfung: Feiner Text und Kanten sehen deutlich schärfer aus. In unserem Test blieb das Bild bei 80 Bildern pro Sekunde, mit etwa 1 ms mehr Verzögerung. Es braucht ein starkes WLAN in der Nähe des Headsets und verlangt deiner Grafikkarte und dem Headset mehr ab: Wenn das Bild ruckelt oder zerfällt, entferne den Haken.
+**Schärferes Bild über Steam Link**. Ein Kästchen in **PC VR Direct**, standardmäßig aus. SteamVR sendet dann 1920 Pixel pro Auge statt der bei Steam Link üblichen 1536, mit bis zu 400 Mbps und eigener Nachschärfung: Feiner Text und Kanten sehen deutlich schärfer aus. In unserem Test blieb das Bild bei 80 Bildern pro Sekunde, mit etwa 1 ms mehr Verzögerung. Es braucht ein starkes WLAN in der Nähe des Headsets und verlangt deiner Grafikkarte und dem Headset mehr ab: Wenn das Bild ruckelt oder zerfällt, entferne den Haken.
 
-**Lost Tracking behoben, ohne das Headset zu tragen.** Hängt das Headset auf einer Lost-Tracking-Karte fest, behebt der Manager das beim Start einer Sitzung. In Sitzungen mit Cursor mode, Motion controllers mode und Spiegelung behebt er es auch von selbst, wenn die Karte 15 Sekunden lang stehen bleibt, und der Knopf **Fix tracking** (Tracking reparieren) behebt es sofort.
+**Lost Tracking behoben, ohne das Headset zu tragen.** Hängt das Headset auf einer Lost-Tracking-Karte fest, behebt der Manager das beim Start einer Sitzung. In Sitzungen mit Cursormodus, Controllermodus und Spiegelung behebt er es auch von selbst, wenn die Karte 15 Sekunden lang stehen bleibt, und der Knopf **Tracking reparieren** behebt es sofort.
 
 **Eine Ansicht, die stillhält.** Ein Headset, das auf dem Schreibtisch liegt, dreht seine Ansicht langsam von selbst. Der Manager stoppt das, sogar in einem dunklen Raum, sodass das Home und deine App vor dir bleiben. Im Home kannst du die Ansicht auch mit der Maus oder mit Q und E drehen und sie mit einem Knopf zurückholen.
 
-**Apps laufen weiter, ohne dass du das Headset trägst.** Während einer Sitzung laufen Apps weiter, während das Headset auf deinem Schreibtisch liegt, und auch, wenn du es nach dem Tragen abnimmst. In den **Headset settings** (Headset-Einstellungen) kannst du wählen, dass sie beim Abnehmen pausieren, oder dass Apps dein Blinzeln sehen, während du es trägst (experimentell).
+**Apps laufen weiter, ohne dass du das Headset trägst.** Während einer Sitzung laufen Apps weiter, während das Headset auf deinem Schreibtisch liegt, und auch, wenn du es nach dem Tragen abnimmst. In den **Headset-Einstellungen** kannst du wählen, dass sie beim Abnehmen pausieren, oder dass Apps dein Blinzeln sehen, während du es trägst (experimentell).
 
-**WLAN-Verbindungstest.** Vergleiche in den **Headset settings** Ping und kurze Datenaussetzer mit und ohne die gewählte WLAN-Einstellung und sieh, ob niedrige Latenz in deinem Netzwerk hilft. Wenn du keine Dream Box benutzt, kannst du auch die Suche des Headsets nach einer solchen während Sitzungen pausieren.
+**WLAN-Verbindungstest.** Vergleiche in den **Headset-Einstellungen** Ping und kurze Datenaussetzer mit und ohne die gewählte WLAN-Einstellung und sieh, ob niedrige Latenz in deinem Netzwerk hilft. Wenn du keine Dream Box benutzt, kannst du auch die Suche des Headsets nach einer solchen während Sitzungen pausieren.
 
 **Ein Gamepad in 2D-Apps.** Benutze das Gamepad deines PCs in den 2D-Android-Apps des Headsets.
 
 **Läuft im Hintergrund.** Schließ das Fenster, und der Manager läuft als Symbol neben der Uhr weiter. Er kann mit Windows starten, und jedes seiner Fenster öffnet sich auf dem Monitor, den du wählst.
 
-**Bildschirme früher aus am Ladegerät (experimentell).** Eine Option in den **Headset settings**, standardmäßig aus: Wenn das Headset am Ladegerät aufwacht und niemand es trägt, sollen die Bildschirme nach etwa 20 Sekunden ausgehen. Nützlich, wenn **Screen off after** (Bildschirm aus nach) lang eingestellt ist. Es kann auch helfen, die Bildschirme vor Einbrennen zu schützen (nicht getestet).
+**Bildschirme früher aus am Ladegerät (experimentell).** Eine Option in den **Headset-Einstellungen**, standardmäßig aus: Wenn das Headset am Ladegerät aufwacht und niemand es trägt, sollen die Bildschirme nach etwa 20 Sekunden ausgehen. Nützlich, wenn **Bildschirm aus nach** lang eingestellt ist. Es kann auch helfen, die Bildschirme vor Einbrennen zu schützen (nicht getestet).
 
-**Fast jede Korrektur hat ihren eigenen Schalter.** Manches, was der Manager tut, umgeht nur Fehler in der Headset-Software, in Steam Link, SteamVR oder Virtual Desktop. **Manager → Manager functions and fixes** (Funktionen und Korrekturen des Managers) listet jede einzeln auf: was passiert, was der Manager tut und wo wir es gesehen haben. Wenn eine neue Version das Problem behebt, schalte diese Korrektur aus. Mit **Turn all fixes off** (alle Korrekturen ausschalten) kannst du eine neue Version so ausprobieren, wie sie ist. Vier automatische Aktionen haben keinen Schalter; der letzte Tab erklärt sie.
+**Fast jede Korrektur hat ihren eigenen Schalter.** Manches, was der Manager tut, umgeht nur Fehler in der Headset-Software, in Steam Link, SteamVR oder Virtual Desktop. **Manager → Manager-Funktionen und Korrekturen** listet jede einzeln auf: was passiert, was der Manager tut und wo wir es gesehen haben. Wenn eine neue Version das Problem behebt, schalte diese Korrektur aus. Mit **Alle aus** kannst du eine neue Version so ausprobieren, wie sie ist. Vier automatische Aktionen haben keinen Schalter; der letzte Tab erklärt sie.
 
 **Kommandozeile.** Das meiste von oben geht auch in einem Terminal mit `pfdm.ps1`, mit JSON-Ausgabe für deine eigenen Skripte. Im Ordner des Managers listet `powershell -ExecutionPolicy Bypass -File pfdm.ps1 help` auf, was er kann.
 
@@ -139,7 +141,7 @@ Vollständige App-Verwaltung, das Headset-Mikrofon am PC und eine Leistungsanzei
 
 - Eine Play For Dream MR mit Firmware `D3_4.7.0.191` oder `D3_4.7.0.190`. Bei anderer Firmware warnt der Manager und lässt es dich versuchen; siehe [Eine Headset-Firmware, mit der dieser Manager nicht getestet wurde](docs/user-guide.de.md#eine-headset-firmware-mit-der-dieser-manager-nicht-getestet-wurde).
 - Einen Windows-11-PC (64-Bit) im selben WLAN wie das Headset.
-- Ein USB-Datenkabel für die erste Verbindung, oder **Pair by code**, wenn du keines hast.
+- Ein USB-Datenkabel für die erste Verbindung, oder **Mit Code koppeln**, wenn du keines hast.
 - Im Headset aktiviertes USB Debugging: Settings → General → About → Developer Mode → USB Debugging.
 
 Der Manager braucht außerdem die .NET 8 Desktop Runtime von Microsoft (oder eine neuere). Wenn dein PC sie nicht hat, fragt der Manager einmal und installiert sie, und Windows fragt nach deiner Erlaubnis.
@@ -152,11 +154,11 @@ Der Manager braucht außerdem die .NET 8 Desktop Runtime von Microsoft (oder ein
 | `PFDM-Manager-offline.zip` | Etwa 310 MB | Fast alles ist enthalten, auch .NET, aber dieser PC braucht einmal Internet: Es fehlen nur noch drei Downloads, zusammen etwa 191 MB (PyAV, FFmpeg und Android-APK-Werkzeuge). Sie sind aus Lizenzgründen nicht im ZIP. |
 
 1. Lade eine der beiden Dateien herunter. Klick vor dem Entpacken mit der rechten Maustaste auf das ZIP, wähle **Eigenschaften** (Properties), setz den Haken bei **Zulassen** (Unblock) und drück **OK**. Das verhindert die Warnung „Der Computer wurde durch Windows geschützt“ („Windows protected your PC“), wenn du das Programm öffnest. Entpacke es dann an einem beliebigen Ort.
-2. Öffne `Start-PFDM-Manager.cmd` (Doppelklick). Beim ersten Mal installiert es .NET, falls dein PC es braucht, und richtet die eigenen Werkzeuge des Managers in seinem Ordner ein. Es lädt sie bei ihren Herausgebern herunter und prüft jede Datei. Mit dem Offline-ZIP und ohne Internet setz den Haken bei **Work offline** (offline arbeiten) und drück **Prepare tools** (Werkzeuge vorbereiten): Der Manager öffnet sich und bietet diese drei Downloads an, wenn du sie zum ersten Mal brauchst. Das kleine ZIP braucht beim ersten Mal Internet.
-3. Folge der Einrichtungshilfe: Steck das USB-Kabel ein, drück **Install USB driver** (USB-Treiber installieren; Windows verlangt Administratorrechte), erlaube diesen PC im Headset, koppel das WLAN, zieh das Kabel ab, sieh das Bild des Headsets. Ohne Kabel nimm **Pair by code**; dafür ist kein Treiber nötig.
+2. Öffne `Start-PFDM-Manager.cmd` (Doppelklick). Beim ersten Mal installiert es .NET, falls dein PC es braucht, und richtet die eigenen Werkzeuge des Managers in seinem Ordner ein. Es lädt sie bei ihren Herausgebern herunter und prüft jede Datei. Mit dem Offline-ZIP und ohne Internet setz den Haken bei **Offline arbeiten** und drück **Werkzeuge vorbereiten**: Der Manager öffnet sich und bietet diese drei Downloads an, wenn du sie zum ersten Mal brauchst. Das kleine ZIP braucht beim ersten Mal Internet.
+3. Folge der Einrichtungshilfe: Steck das USB-Kabel ein, drück **USB-Treiber installieren** (USB-Treiber installieren; Windows verlangt Administratorrechte), erlaube diesen PC im Headset, koppel das WLAN, zieh das Kabel ab, sieh das Bild des Headsets. Ohne Kabel nimm **Mit Code koppeln**; dafür ist kein Treiber nötig.
 4. Wenn Windows fragt, ob das adb des Managers das Netzwerk benutzen darf, wähle **Zulassen** (Allow), sonst kann der Manager das Headset nicht über WLAN finden.
 
-Vielleicht musst du das Headset aufsetzen, um eine Berechtigung zu bestätigen. Du kannst die Einrichtungshilfe jederzeit mit **Setup guide** wieder öffnen.
+Vielleicht musst du das Headset aufsetzen, um eine Berechtigung zu bestätigen. Du kannst die Einrichtungshilfe jederzeit mit **Einrichtung** wieder öffnen.
 
 **Wenn Windows dich warnt.** Der Manager ist freie Software und nicht mit einem Herausgeberzertifikat signiert, deshalb kennt Windows ihn noch nicht. Zeigt Windows „Der Computer wurde durch Windows geschützt“ („Windows protected your PC“) an, drück **Weitere Informationen** (More info) und dann **Trotzdem ausführen** (Run anyway). Zeigt es „Datei öffnen – Sicherheitswarnung“ („Open File - Security Warning“) an, drück **Ausführen** (Run). Wenn die Intelligente App-Steuerung (Smart App Control) ihn blockiert, lies zuerst [Ehrliche Grenzen](#ehrliche-grenzen).
 
@@ -164,15 +166,15 @@ Vielleicht musst du das Headset aufsetzen, um eine Berechtigung zu bestätigen. 
 
 | Karte | Wofür sie da ist |
 |---|---|
-| **Headset connection** | WLAN oder USB, **Pair Wi-Fi by USB** und **Pair by code** |
-| **Picture, tracking and sound** | Einstellungen für Spiegelung, Steuerung und PC VR auf diesem PC: 2D oder 3D, Tracking, Bildrate, Spiegelung Raw oder Standard, Qualität, Ton |
-| **See or control the headset** | **Start mirroring** (nur ansehen), **Cursor mode** für Home und 2D-Apps, **Motion controllers** für immersive Apps |
-| **PC VR games on this PC** | **PC VR Direct**: PC-VR-Spiele über SteamVR oder Virtual Desktop öffnen und steuern |
-| **Apps on the headset** | Apps öffnen, eine APK installieren oder aktualisieren, Steam Link aktualisieren |
+| **Headset-Verbindung** | WLAN oder USB, **WLAN per USB koppeln** und **Mit Code koppeln** |
+| **Bild, Tracking und Ton** | Einstellungen für Spiegelung, Steuerung und PC VR auf diesem PC: 2D oder 3D, Tracking, Bildrate, Spiegelung Raw oder Standard, Qualität, Ton |
+| **Headset ansehen oder steuern** | **Spiegelung starten** (nur ansehen), **Cursormodus** für Home und 2D-Apps, **Controllermodus** für immersive Apps |
+| **PC-VR-Spiele auf diesem PC** | **PC VR Direct**: PC-VR-Spiele über SteamVR oder Virtual Desktop öffnen und steuern |
+| **Apps auf dem Headset** | Apps öffnen, eine APK installieren oder aktualisieren, Steam Link aktualisieren |
 
-Unter den Karten: **Headset settings** und das Menü **Manager**. Ganz unten: **Stop session** (Sitzung beenden), **SOS · recovery controls** (Notfallsteuerung) und **Take back headset control (Ctrl+Alt+F10)** (Steuerung des Headsets zurückholen).
+Unter den Karten: **Headset-Einstellungen** und das Menü **Manager**. Ganz unten: **Beenden**, **SOS · Notfallsteuerung** und **Steuerung zurückholen (Ctrl+Alt+F10)**.
 
-**Das Headset zurückbekommen.** **Stop session** beendet die Sitzung und stellt die Einstellungen wieder her, die sie geändert hat. Wenn etwas schiefgeht, holt **Take back headset control** oder Ctrl+Alt+F10 das Headset sofort zurück: Es gibt die PC-Maus frei, stoppt unsere Hilfsprogramme, geht zum Home, schaltet Tracking und Displays wieder ein und stellt das Hand-Tracking so wieder her, wie es war.
+**Das Headset zurückbekommen.** **Beenden** beendet die Sitzung und stellt die Einstellungen wieder her, die sie geändert hat. Wenn etwas schiefgeht, holt **Steuerung zurückholen** oder Ctrl+Alt+F10 das Headset sofort zurück: Es gibt die PC-Maus frei, stoppt unsere Hilfsprogramme, geht zum Home, schaltet Tracking und Displays wieder ein und stellt das Hand-Tracking so wieder her, wie es war.
 Wenn der Manager oder der PC mitten in einer Sitzung ausfällt, stellt das Headset Tracking, Hand-Tracking und seine Sensoren innerhalb von etwa 15 Sekunden selbst wieder her, und beim nächsten Öffnen des Managers bietet er an, auch den Rest wieder so herzustellen, wie er war.
 
 Die ausführliche Anleitung steht im [Benutzerhandbuch](docs/user-guide.de.md).
@@ -183,10 +185,10 @@ Die ausführliche Anleitung steht im [Benutzerhandbuch](docs/user-guide.de.md).
 - **Deine echten Controller benutzen.** Bei Firmware 191 kannst du die echten Controller laden lassen, während du die virtuellen benutzt. Nimm einen echten Controller in die Hand, und er übernimmt die Steuerung. Wenn der Manager dich bittet, einen auszuschalten, halte seine Menu-Taste ein paar Sekunden lang gedrückt. Das Hand-Tracking ist aus, solange die virtuellen Controller laufen, und kommt zurück, wenn du sie beendest.
 - **Manche Spiele werden über den Debugger von Android gesteuert.** Bei einigen Spielen hängt der Manager den Debugger an das laufende Spiel und lädt seine eigene Eingabebibliothek. Die Dateien des Spiels werden nicht verändert.
 - **Das kabellose Debugging bleibt eingeschaltet.** Der Manager spricht mit dem Headset über das kabellose Debugging von Android. Nur ein PC, den du im Headset autorisiert hast, kann es nutzen, aber es ist in jedem Netzwerk erreichbar, mit dem sich das Headset verbindet. Schalte USB Debugging im Headset aus, bevor du es in ein Netzwerk mitnimmst, dem du nicht vertraust.
-- **Dein PC bleibt erlaubt.** Android vergisst einen PC nach einer Woche ohne USB-Kabel. **Keep this PC allowed** (diesen PC erlaubt lassen) schaltet das im Headset ab, für jeden PC, den du autorisiert hast. Es ist von Anfang an eingeschaltet: Der Manager sagt es dir beim ersten Öffnen, und du kannst es dort ausschalten. Details stehen in den [Sicherheitshinweisen](docs/limites.md#security-notes).
+- **Dein PC bleibt erlaubt.** Android vergisst einen PC nach einer Woche ohne USB-Kabel. **Diesen PC im Headset „erlaubt“ halten** schaltet das im Headset ab, für jeden PC, den du autorisiert hast. Es ist von Anfang an eingeschaltet: Der Manager sagt es dir beim ersten Öffnen, und du kannst es dort ausschalten. Details stehen in den [Sicherheitshinweisen](docs/limites.md#security-notes).
 - **Werkzeuge, die er in seinen eigenen Ordner herunterlädt:** scrcpy mit dem mitgelieferten adb (Genymobile), die Android build-tools (Google), FFmpeg, Python mit drei Modulen (Pillow, PyAV und NumPy) und eine Java-Laufzeitumgebung. Im Offline-Paket sind sie schon enthalten, außer PyAV, FFmpeg und den Android build-tools. Versionen und Lizenzen stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Der eigene Code des Managers steht unter der MIT-Lizenz: siehe [LICENSE](LICENSE).
 - **Quellcode der freien Softwareteile.** Die Java-Laufzeitumgebung im Offline-Paket steht unter der GPL (mit der Classpath Exception): Wir bieten ihren Quellcode schriftlich an, und Adoptium veröffentlicht ihn ebenfalls. PyAV und FFmpeg (GPL) werden bei ihren eigenen Herausgebern heruntergeladen, und die Bibliotheken in scrcpy stehen unter der LGPL. Siehe *Offer of source code* in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#offer-of-source-code-gpl-and-lgpl-parts).
-- **Bevor du den Ordner des Managers löschst,** drück **Manager → Remove everything the Manager added to this PC** (alles entfernen, was der Manager diesem PC hinzugefügt hat). Es listet auf, was der Manager außerhalb seines Ordners hinzugefügt hat, und entfernt es, mit einer einzigen Windows-Abfrage. Der USB-Treiber bleibt, außer du setzt den Haken bei **Also remove the USB driver** (auch den USB-Treiber entfernen), weil andere Android-Werkzeuge ihn vielleicht benutzen. Den Ordner schon gelöscht? Ein kleines Skript findet dieselben Dinge: siehe [What stays on this PC](docs/limites.md#what-stays-on-this-pc).
+- **Bevor du den Ordner des Managers löschst,** drück **Manager → Alles vom Manager auf diesem PC Hinzugefügte entfernen**. Es listet auf, was der Manager außerhalb seines Ordners hinzugefügt hat, und entfernt es, mit einer einzigen Windows-Abfrage. Der USB-Treiber bleibt, außer du setzt den Haken bei **USB-Treiber auch entfernen**, weil andere Android-Werkzeuge ihn vielleicht benutzen. Den Ordner schon gelöscht? Ein kleines Skript findet dieselben Dinge: siehe [What stays on this PC](docs/limites.md#what-stays-on-this-pc).
 
 ## Ehrliche Grenzen
 
@@ -195,7 +197,7 @@ Die ausführliche Anleitung steht im [Benutzerhandbuch](docs/user-guide.de.md).
 - Virtuelle Controller funktionieren nicht in jeder App gleich. Das Zielen auf bewegte Ziele in Spielen ist noch nicht zuverlässig.
 - Das Bild auf dem PC kommt mit Verzögerung an.
 - Die Intelligente App-Steuerung (Smart App Control) von Windows blockiert Programme, die nicht von einem vertrauenswürdigen Herausgeber signiert sind und die Microsoft noch nicht kennt. PFDM Manager ist nicht signiert, daher blockiert Windows ihn, wenn die Intelligente App-Steuerung eingeschaltet ist, und das Startfenster des Managers sagt das auch. Die einzige Möglichkeit, ihn auszuführen, ist, die Intelligente App-Steuerung auszuschalten (Windows-Sicherheit > App- und Browsersteuerung > Einstellungen für die Intelligente App-Steuerung). Das ist deine Entscheidung. Unter einem aktuell gehaltenen Windows 11 kannst du sie später an derselben Stelle wieder einschalten; bei älteren Versionen lässt sie sich nicht wieder einschalten, ohne Windows neu zu installieren. Der Manager ändert diese Einstellung nie.
-- Getestet auf einem Windows-11-PC und einer sauberen virtuellen Maschine, mit einem Headset. Wenn etwas kaputtgeht, sag uns bitte Bescheid: Eröffne ein GitHub-Issue in diesem Repository oder schreib auf dem Discord von Play For Dream. **Manager → Save logs for a problem report…** (Protokolle für eine Problemmeldung speichern) erstellt ein ZIP zum Anhängen, aus dem deine persönlichen Daten entfernt sind. Sicherheitsprobleme: siehe [SECURITY.md](SECURITY.md).
+- Getestet auf einem Windows-11-PC und einer sauberen virtuellen Maschine, mit einem Headset. Wenn etwas kaputtgeht, sag uns bitte Bescheid: Eröffne ein GitHub-Issue in diesem Repository oder schreib auf dem Discord von Play For Dream. **Manager → Protokolle für Problembericht speichern…** erstellt ein ZIP zum Anhängen, aus dem deine persönlichen Daten entfernt sind. Sicherheitsprobleme: siehe [SECURITY.md](SECURITY.md).
 
 Die vollständige Liste steht unter [bekannte Grenzen](docs/limites.md).
 

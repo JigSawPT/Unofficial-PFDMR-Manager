@@ -142,7 +142,7 @@ namespace PFDMHeadset
         internal static TaskDialogPage PcVrExitPage(string caption, string question)
         {
             return new TaskDialogPage {
-                Caption = caption, Text = question, Icon = TaskDialogIcon.Warning,
+                Caption = Language.Show(caption), Text = Language.Show(question), Icon = TaskDialogIcon.Warning,
                 Buttons = { TaskDialogButton.OK, TaskDialogButton.Cancel },
                 DefaultButton = TaskDialogButton.Cancel, AllowCancel = true
             };
@@ -920,7 +920,7 @@ namespace PFDMHeadset
         // would pass the right edge moves to the next one. One line stays centred in its height, as before.
         private static void FlowEmphasis(Graphics g, Label label, Font strong)
         {
-            string[] parts = (string[])label.Tag;
+            string[] parts = Array.ConvertAll((string[])label.Tag, Language.Show);
             const TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
             Size huge = new Size(int.MaxValue, int.MaxValue);
             int width = label.ClientSize.Width, lineHeight = Math.Max(TextRenderer.MeasureText(g, "Ag", label.Font, huge, flags).Height, TextRenderer.MeasureText(g, "Ag", strong, huge, flags).Height);
@@ -966,7 +966,7 @@ namespace PFDMHeadset
                 }
             else width += TextRenderer.MeasureText(control.Text ?? "", control.Font, new Size(int.MaxValue, int.MaxValue), flags).Width;
             // A label drawn by GDI+ (a window built before SetCompatibleTextRenderingDefault, as in the previews) needs a little more.
-            Label label = control as Label;
+            System.Windows.Forms.Label label = control as System.Windows.Forms.Label;      // a link is one too
             if (label != null && label.UseCompatibleTextRendering && parts == null)
                 using (Bitmap bitmap = new Bitmap(1, 1))
                 using (Graphics g = Graphics.FromImage(bitmap))
@@ -1035,7 +1035,7 @@ namespace PFDMHeadset
         {
             box.BackColor = Surface;
             box.ForeColor = Ink;
-            foreach (Control child in box.Controls) if (child is Label) child.BackColor = Color.Transparent;
+            foreach (Control child in box.Controls) if (child is System.Windows.Forms.Label) child.BackColor = Color.Transparent;
             box.Paint += delegate(object sender, PaintEventArgs e)
             {
                 using (SolidBrush brush = new SolidBrush(Surface)) e.Graphics.FillRectangle(brush, box.ClientRectangle);
@@ -1350,10 +1350,10 @@ namespace PFDMHeadset
                 else if (control is GroupBox) Section((GroupBox)control);
                 else if (control is CheckBox || control is RadioButton) Mark((ButtonBase)control);
                 else if (control is TrackBar) { control.BackColor = Behind(control); Slider((TrackBar)control); }
-                else if (control is ListBox || control is TextBoxBase) { control.BackColor = control is TextBoxBase && ((TextBoxBase)control).ReadOnly ? Behind(control) : Raised; control.ForeColor = Ink; DarkScroll(control); }
+                else if (control is System.Windows.Forms.ListBox || control is TextBoxBase) { control.BackColor = control is TextBoxBase && ((TextBoxBase)control).ReadOnly ? Behind(control) : Raised; control.ForeColor = Ink; DarkScroll(control); }
                 else if (control is ScrollableControl && ((ScrollableControl)control).AutoScroll) DarkScroll(control);
                 // A status line with "Apply Wi-Fi & video" lost its & (Windows took it as a shortcut letter).
-                else if (control is Label) ((Label)control).UseMnemonic = false;
+                else if (control is System.Windows.Forms.Label) ((System.Windows.Forms.Label)control).UseMnemonic = false;
             });
         }
 

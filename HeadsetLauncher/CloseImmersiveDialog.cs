@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class CloseImmersiveDialog : Form
+    internal sealed class CloseImmersiveDialog : PFDMHeadset.Shown.Form
     {
         internal static string Question(string openApp, string newApp)
         {

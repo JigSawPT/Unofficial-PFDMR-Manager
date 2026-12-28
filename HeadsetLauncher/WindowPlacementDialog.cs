@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class WindowPlacementDialog : Form
+    internal sealed class WindowPlacementDialog : PFDMHeadset.Shown.Form
     {
         private readonly string appFolder;
         private readonly WindowLayout layout;
@@ -198,7 +198,7 @@ namespace PFDMHeadset
             Rectangle all = screens[0].Bounds;
             foreach (Screen screen in screens) all = Rectangle.Union(all, screen.Bounds);
             Rectangle area = Rectangle.Inflate(preview.ClientRectangle, -14, -12);
-            const string legend = "Arranged windows in green (up to four at once), fixed places in orange; the main window's monitor has the orange edge.";
+            string legend = Language.Show("Arranged windows in green (up to four at once), fixed places in orange; the main window's monitor has the orange edge.");
             if (area.Width <= 4) return;
             int legendHeight = (int)Math.Ceiling(g.MeasureString(legend, Font, area.Width).Height);
             using (SolidBrush muted = new SolidBrush(Theme.Muted)) g.DrawString(legend, Font, muted,
@@ -245,7 +245,7 @@ namespace PFDMHeadset
                     using (StringFormat format = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                     {
                         g.DrawString((detail ? marker + "   " : "") + MonitorNames.Name(screen, names), bold, ink, new RectangleF(box.X + 6, box.Y + 4, box.Width - 12, line), format);
-                        g.DrawString(MonitorNames.Size(screen), small, muted, new RectangleF(box.X + 6, box.Y + 4 + line, box.Width - 12, line), format);
+                        g.DrawString(Language.Show(MonitorNames.Size(screen)), small, muted, new RectangleF(box.X + 6, box.Y + 4 + line, box.Width - 12, line), format);
                     }
                 }
                 // Keep each window relative to its own screen below the label.
@@ -302,7 +302,7 @@ namespace PFDMHeadset
                 using (SolidBrush ink = new SolidBrush(Theme.Ink))
                 using (StringFormat format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 {
-                    foreach (var caption in captions) g.DrawString(caption.Text, bold, ink, caption.Box, format);
+                    foreach (var caption in captions) g.DrawString(Language.Show(caption.Text), bold, ink, caption.Box, format);
                 }
             }
         }
@@ -321,7 +321,7 @@ namespace PFDMHeadset
             using (StringFormat format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 g.FillPath(fill, path); g.DrawPath(pen, path);
-                if (text.Length > 0) g.DrawString(text, font, ink, RectangleF.Inflate(box, -2, -1), format);
+                if (text.Length > 0) g.DrawString(Language.Show(text), font, ink, RectangleF.Inflate(box, -2, -1), format);
             }
         }
 

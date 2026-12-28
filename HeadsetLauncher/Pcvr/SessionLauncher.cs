@@ -70,7 +70,7 @@ namespace Pfdm.PcvrCandidate {
  // What section 1 of the main window chose; the PC VR window no longer asks for these again.
  internal sealed class SessionSettings { public bool Wifi=true,SixDof,Stereo,PanelsOff=true; public int Fps=60;
   internal string Summary(){return (Wifi?"Wi-Fi":"USB")+" \u00b7 "+(SixDof?"6DoF":"3DoF")+" \u00b7 "+(Stereo?"3D Half SBS":"2D left eye")+" \u00b7 "+Fps+" fps \u00b7 headset displays "+(PanelsOff?"off":"on");} }
- internal sealed class SessionForm:Form {
+ internal sealed class SessionForm:PFDMHeadset.Shown.Form {
   private readonly string workspace,candidate,recovery,activeMarker;private readonly bool testInput;private readonly RecoveryGate recoveryGate=new RecoveryGate();private string recoveryWriteFailure;
   private readonly ComboBox games=new ComboBox(),displays=new ComboBox(),views=new ComboBox(),connection=new ComboBox(),tracking=new ComboBox();
   private readonly NumericUpDown fps=new NumericUpDown();private readonly TrackBar fpsSlider=new TrackBar();private readonly CheckBox fullscreen=new CheckBox(),panelsOff=new CheckBox();

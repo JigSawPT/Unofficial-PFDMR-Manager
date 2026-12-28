@@ -150,7 +150,7 @@ namespace PFDMHeadset {
         public void Dispose(){if(threadId!=0)PostThreadMessage(threadId,0x12,UIntPtr.Zero,IntPtr.Zero);}
     }
 
-    internal sealed class RecoveryPanel : Form {
+    internal sealed class RecoveryPanel : PFDMHeadset.Shown.Form {
         [DllImport("user32.dll",SetLastError=true)] static extern bool ClipCursor(IntPtr rectangle);
         readonly string folder;
         readonly Func<string> stopSignal,runFolder;

@@ -7,7 +7,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace PFDMHeadset {
-    internal sealed class PortableSetupDialog:Form {
+    internal sealed class PortableSetupDialog:PFDMHeadset.Shown.Form {
         readonly string root;readonly Label status=new Label();readonly ProgressBar progress=new ProgressBar();
         readonly Button prepare=new Button(),cancel=new Button();readonly CheckBox offline=new CheckBox();
         readonly ToolTip details=new ToolTip();

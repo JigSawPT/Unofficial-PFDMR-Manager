@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class PowerRestartDialog : Form
+    internal sealed class PowerRestartDialog : PFDMHeadset.Shown.Form
     {
         internal const string Later = "You can change this later in Headset settings › Power & Performance: “Reapply the power mode after the headset restarts”.";
 

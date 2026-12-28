@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class SteamLinkPermissionDialog : Form
+    internal sealed class SteamLinkPermissionDialog : PFDMHeadset.Shown.Form
     {
         internal const string Title = "Steam Link on this PC";
         internal const string Body = "Steam Link can fail to show its picture in the headset, with \u201cHost not responding, error 450\u201d.\r\n\r\n" +

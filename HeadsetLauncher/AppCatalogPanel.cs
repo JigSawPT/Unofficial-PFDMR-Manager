@@ -173,7 +173,7 @@ namespace PFDMHeadset {
                 Enabled?ForeColor:Theme.DisabledText,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
         }
     }
-    internal sealed class AppPickerDialog : Form {
+    internal sealed class AppPickerDialog : PFDMHeadset.Shown.Form {
         readonly AppPickerPages pages;
         readonly CheckedListBox list;
         readonly Button previous,next;
@@ -695,7 +695,7 @@ namespace PFDMHeadset {
         }
         async Task InstallApk() {
             if(busy)return;
-            using(OpenFileDialog picker=new OpenFileDialog { Title="Select an APK to install or update on the headset",Filter="Android package (*.apk)|*.apk",CheckFileExists=true,Multiselect=false }) {
+            using(OpenFileDialog picker=new OpenFileDialog { Title=Language.Show("Select an APK to install or update on the headset"),Filter="Android package (*.apk)|*.apk",CheckFileExists=true,Multiselect=false }) {
                 if(picker.ShowDialog(FindForm())!=DialogResult.OK)return;
                 await InstallFile(picker.FileName);
             }

@@ -5,7 +5,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace PFDMHeadset {
-    internal sealed class HelperInstallDialog : Form {
+    internal sealed class HelperInstallDialog : PFDMHeadset.Shown.Form {
         // Offered for Steam Link (helper_install.REASONS), the first line says why in Steam Link's words.
         internal const string SteamLinkReason = "Steam Link needs a small helper on the headset, so it can connect again safely.";
         // For Manager functions and fixes, "Find the headset again" (StandaloneControl/wifi_reconnect.py).

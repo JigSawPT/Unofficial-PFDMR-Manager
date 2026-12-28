@@ -53,6 +53,7 @@ namespace PFDMHeadset
             if (args.Length >= 1 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?" || args[0] == "help"))
                 return ShowCliHelp();
             string appFolder = RuntimePaths.AppFolder;
+            Language.Start(appFolder);
             if ((args.Length == 4 || args.Length == 5) && args[0] == "--confirm-helper-install")
                 return HelperInstallDialog.RunFor(args[1], args[2], args[3], args.Length == 5 ? args[4] : null);
             if (args.Length == 1 && args[0] == "--mouse-plan") {
@@ -441,7 +442,7 @@ namespace PFDMHeadset
         }
     }
 
-    internal sealed class AudioOptionsDialog : Form
+    internal sealed class AudioOptionsDialog : PFDMHeadset.Shown.Form
     {
         readonly ComboBox preset=new ComboBox {Name="audioPreset",DropDownStyle=ComboBoxStyle.DropDownList,Dock=DockStyle.Fill};
         readonly CheckBox duplicate=new CheckBox {Text="Mute the headset while its sound plays on this PC",Dock=DockStyle.Fill};
@@ -591,7 +592,7 @@ namespace PFDMHeadset
         }
     }
 
-    internal sealed partial class LauncherForm : Form
+    internal sealed partial class LauncherForm : PFDMHeadset.Shown.Form
     {
         private readonly Color navy = Theme.Navy;
         private readonly Color ink = Theme.Ink;
@@ -1239,7 +1240,7 @@ namespace PFDMHeadset
             ToolStripMenuItem logsMenuItem=new ToolStripMenuItem(SupportLog.MenuText);logsMenuItem.Click+=async delegate {await SupportLog.SaveAsync(this,appFolder,logsMenuItem);};
             ToolStripMenuItem exitManager = new ToolStripMenuItem("Exit Manager");
             exitManager.Click += delegate { Close(); };
-            managerMenu.Items.AddRange(new ToolStripItem[]{companionMenuItem,hubMenuItem,windowsMenuItem,new ToolStripSeparator(),logsMenuItem,tracesMenuItem,exitManager});
+            managerMenu.Items.AddRange(new ToolStripItem[]{companionMenuItem,hubMenuItem,windowsMenuItem,Language.Menu(this,appFolder),new ToolStripSeparator(),logsMenuItem,tracesMenuItem,exitManager});
             managerButton.Click+=delegate {if(closing)return;SetActive(session!=null);managerMenu.Show(managerButton,new Point(0,managerButton.Height));};
 
             TableLayoutPanel footer=new TableLayoutPanel {Name="footer",Dock=DockStyle.Fill,ColumnCount=4,RowCount=1,Margin=new Padding(0,8,0,0)};

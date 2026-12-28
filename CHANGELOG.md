@@ -1,5 +1,9 @@
 # What changed in each version
 
+**1.0.5** · 28 December 2026
+
+- The program in German: **Manager → Language · Sprache → Deutsch**.
+
 **1.0.4** · 25 December 2026
 
 - New choice, **Picture drawn by**: let your graphics card draw the picture, and large pictures move much more smoothly.

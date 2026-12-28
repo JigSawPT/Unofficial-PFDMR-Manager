@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace PFDMHeadset {
-    internal sealed class FirstUseDialog : Form {
+    internal sealed class FirstUseDialog : PFDMHeadset.Shown.Form {
         readonly string appFolder;
         readonly FirstUseModel model;
         readonly Func<Action<string>,Task<Dictionary<string,object>>> pair;

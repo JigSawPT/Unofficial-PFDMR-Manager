@@ -324,7 +324,7 @@ namespace PFDMHeadset
             return (DateTime.UtcNow - trayLeftFront).TotalMilliseconds < 700;
         }
 
-        private sealed class TrayNotice : Form
+        private sealed class TrayNotice : PFDMHeadset.Shown.Form
         {
             protected override bool ShowWithoutActivation { get { return true; } }
         }
@@ -368,7 +368,7 @@ namespace PFDMHeadset
         {
             Font plain = new Font("Segoe UI", 9f), bold = new Font("Segoe UI", 9f, FontStyle.Bold);
             trayMenu = new ContextMenuStrip { Renderer = new TrayMenuRenderer(), ShowImageMargin = false, Font = plain, BackColor = Theme.Surface, ForeColor = Theme.Ink, Padding = new Padding(2, 6, 2, 6) };
-            trayState = new ToolStripLabel("No session") { Font = plain, Padding = new Padding(8, 0, 8, 4) };
+            trayState = new ToolStripLabel(Language.Show("No session")) { Font = plain, Padding = new Padding(8, 0, 8, 4) };
             trayOpen = new ToolStripMenuItem("Show Manager") { Font = bold, Padding = new Padding(8, 3, 8, 3) };
             trayControl = new ToolStripMenuItem("Control window") { Padding = new Padding(8, 3, 8, 3) };
             trayPcvr = new ToolStripMenuItem("PC VR Direct") { Padding = new Padding(8, 3, 8, 3) };
@@ -390,7 +390,7 @@ namespace PFDMHeadset
         internal void TrayPreview(string folder)
         {
             BuildTrayMenu();
-            trayState.Text = "Steam Link - connected";
+            trayState.Text = Language.Show("Steam Link - connected");
             trayMenu.CreateControl();
             trayMenu.PerformLayout();
             Size size = trayMenu.GetPreferredSize(Size.Empty);
@@ -529,7 +529,7 @@ namespace PFDMHeadset
             trayControl.Visible = control != IntPtr.Zero;
             trayPcvr.Visible = pc;
             trayRestore.Visible = lastDisconnect != null;
-            if (line + "\n" + menuLine != trayLine) { trayLine = line + "\n" + menuLine; trayState.Text = menuLine; tray.Text = "Unofficial PFDMR Manager\n" + line; }
+            if (line + "\n" + menuLine != trayLine) { trayLine = line + "\n" + menuLine; trayState.Text = Language.Show(menuLine); tray.Text = "Unofficial PFDMR Manager\n" + Language.Show(line); }
             if (count == trayCount) return;
             trayCount = count;
             if (count == 2 && trayTwo == null) trayTwo = TaskbarIdentity.Badged(Icon, 2);

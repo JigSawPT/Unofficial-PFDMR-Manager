@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 namespace PFDMHeadset
 {
-    internal sealed class LeftoverChoiceDialog : Form
+    internal sealed class LeftoverChoiceDialog : PFDMHeadset.Shown.Form
     {
         internal const string Title = "The last session did not finish";
         internal const string Body = "The last session ended before it could put the headset back, for example because Windows was shut down. " +
