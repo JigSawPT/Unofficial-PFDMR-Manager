@@ -1,5 +1,7 @@
 # Unofficial PFDMR Manager
 
+[Deutsch](README.de.md)
+
 **Put your headset on to enjoy it. Do everything else from your PC.**
 
 Leave your Play For Dream MR on the desk and use it from your PC, with your mouse, keyboard or gamepad: open apps, change settings, install an app, get a PC VR game running.
