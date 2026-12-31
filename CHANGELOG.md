@@ -1,5 +1,9 @@
 # What changed in each version
 
+**1.0.6** · 31 December 2026
+
+- In German, one of the fixes for error 450 no longer lies over its description in **Manager → Manager functions and fixes**.
+
 **1.0.5** · 28 December 2026
 
 - The program in German: **Manager → Language · Sprache → Deutsch**.
