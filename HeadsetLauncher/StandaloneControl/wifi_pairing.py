@@ -38,9 +38,9 @@ NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 SETTING = 'adb_wifi_enabled'
 HELPER_SERVICE = 'pt.pfdm.standaloneinput/.WifiReturnService'
 DONE = 'Wi-Fi is working again; you can unplug the cable.'
-PRESS = 'press Pair Wi-Fi by USB'
-NEW_HEADSET = ('If that is a new headset, press Setup guide in the main window, answer No, connect it with the USB cable and press '
-               'Use this headset instead.')
+PRESS = 'press the "Pair Wi-Fi by USB" button'
+NEW_HEADSET = ('If that is a new headset, press the "Setup guide" button in the main window, answer No, connect it with the USB cable and press the '
+               '"Use this headset instead" button.')
 NOTHING_CHANGED = 'Nothing was changed.'
 USB_NOT_ALLOWED = ('The headset is on the USB cable, but this PC is not allowed yet. In the headset, accept '
                    '"Allow USB debugging" and choose to always allow this PC, then ' + PRESS + ' again.')
@@ -69,7 +69,7 @@ class NotAnnounced(RuntimeError):
 
     def __init__(self):
         super().__init__('This PC is paired, but this network does not tell it where the headset is. In the headset, close the code window: '
-                         'the Wireless debugging page shows another IP address & port. Type that one here and press Connect headset.')
+                         'the Wireless debugging page shows another IP address & port. Type that one here and press the "Connect headset" button.')
 
 
 def run_adb(*args, timeout=10, input=None):
@@ -243,7 +243,7 @@ def status_message(r):
         return text + 'The device on the USB cable reports serial ' + str(r['usb_serial']) + ', not the expected headset.'
     if r['usb'] == 'unauthorized':
         return text + USB_NOT_ALLOWED
-    return text + 'Connect the USB cable and ' + PRESS + ', or use Pair by code.'
+    return text + 'Connect the USB cable and ' + PRESS + ', or use the "Pair by code" button.'
 
 
 def pair(adb, serial, resolve, cache, progress=lambda text: None, stopped=lambda: False):
@@ -255,10 +255,10 @@ def pair(adb, serial, resolve, cache, progress=lambda text: None, stopped=lambda
         if others:
             raise Refused('The expected headset is not on the USB cable (only ' + ', '.join(others) + ' is connected). '
                           'Connect it with a USB data cable and ' + PRESS + ' again. If it is connected already, this PC may need its '
-                          'USB driver: Setup guide in the main window installs it. ' + NEW_HEADSET + ' ' + NOTHING_CHANGED, 'usb_absent')
+                          'USB driver: the "Setup guide" button in the main window installs it. ' + NEW_HEADSET + ' ' + NOTHING_CHANGED, 'usb_absent')
         raise Refused('The headset was not found on the USB cable. Connect it with a USB data cable, keep it awake and ' + PRESS +
-                      ' again. If it is connected already, this PC may need its USB driver: Setup guide in the main window installs it. '
-                      'Without a cable, use Pair by code. ' + NOTHING_CHANGED, 'usb_absent')
+                      ' again. If it is connected already, this PC may need its USB driver: the "Setup guide" button in the main window installs it. '
+                      'Without a cable, use the "Pair by code" button. ' + NOTHING_CHANGED, 'usb_absent')
     if usb == 'unauthorized':
         raise Refused(USB_NOT_ALLOWED + ' ' + NOTHING_CHANGED, 'usb_not_allowed')
     if usb != 'device':
@@ -409,13 +409,13 @@ def first_identity(adb, pairing_endpoint, *, tries=6, pause=time.sleep, connect_
             pause(2)
     if unread:
         raise RuntimeError('Paired, but the headset did not tell its firmware version. Keep it awake on the same Wi-Fi as '
-                           'this PC and press Pair again. Nothing was saved.')
+                           'this PC and press the "Pair over Wi-Fi" button again. Nothing was saved.')
     if connect_endpoint:
         raise RuntimeError(NO_ANSWER_AT + connect_endpoint + '. ' + CHECK_ADDRESS)
     if not announced:
         raise NotAnnounced()
     raise RuntimeError('Paired, but the headset was not found on the network to confirm its serial. Keep it awake '
-                       'on the same Wi-Fi as this PC and press Pair again.')
+                       'on the same Wi-Fi as this PC and press the "Pair over Wi-Fi" button again.')
 
 
 def save_identity(root, serial, firmware):
@@ -449,7 +449,7 @@ def pair_by_code(adb, serial, endpoint, code, resolve, cache, progress=lambda te
         return _confirm_paired(adb, serial, address, resolve, cache, progress, root, pause, connect_endpoint=address)
     cleaned_ep = _valid_ip_endpoint(endpoint)
     if not cleaned_ep:
-        raise Refused('Enter a valid IP:port address (for example 10.0.0.25:41899), or click Detect on network. ' + NOTHING_CHANGED, 'invalid_endpoint')
+        raise Refused('Enter a valid IP:port address (for example 10.0.0.25:41899), or click the "Detect on network" button. ' + NOTHING_CHANGED, 'invalid_endpoint')
     cleaned_code = unicodedata.normalize('NFKC', code).strip() if isinstance(code, str) else ''     # a Chinese or Japanese keyboard writes １２３
     if not PAIR_CODE_RE.match(cleaned_code):
         raise Refused('Enter the 6-digit Wi-Fi pairing code shown on the headset. ' + NOTHING_CHANGED, 'invalid_code')

@@ -51,8 +51,8 @@ def steamlink_display(activities):
 
 
 HEADSET_ENDED = 'The headset stopped answering'
-STEAMVR_RUNNING = ('SteamVR is already running on this PC. Press Close SteamVR in this window, or close it yourself, '
-                   'then press Connect again. Nothing was changed.')
+STEAMVR_RUNNING = ('SteamVR is already running on this PC. Press the "Close SteamVR" button in this window, or close it yourself, '
+                   'then press the "Connect" button again. Nothing was changed.')
 RENDERED_EVENT = '[SceneStream] Stream was rendered, transitioning to STREAM_SCENE_STATE_STREAMING'
 VRLINK = PACKAGE + '/com.valvesoftware.steamlink.VRLink'
 
@@ -228,10 +228,10 @@ class SteamLinkConnection:
     # Shown only after SteamVR's own log confirmed the headset for this connection's SteamVR.
     connected_detail = 'Steam Link is connected. SteamVR is running with the headset.'
     # Where to look after every try failed; Virtual Desktop has nothing of the kind.
-    failed_help = ' Press Check Steam Link in PC VR Direct: it shows what is missing and fixes it.'
+    failed_help = ' Press the "Check Steam Link" button in PC VR Direct: it shows what is missing and can fix it.'
     no_headset = 'SteamVR started on this PC but did not get the headset.'
     not_installed = ('Steam Link is not installed on the headset. In the main window, under Apps on the headset, press '
-                     'Update Steam Link: it installs the one that comes with SteamVR. Then press Connect again. '
+                     'Update Steam Link: it installs the one that comes with SteamVR. Then press the "Connect" button again. '
                      'Nothing was changed.')
     # Not one of the optional fixes (workarounds.py): a check that Connected is true for this Connect, so it has no switch.
     no_video = 'SteamVR has the headset, but Steam Link did not confirm video for this connection.'
@@ -271,7 +271,7 @@ class SteamLinkConnection:
     # The headset stopped answering (Wi-Fi gone, restarted, switched off) or its battery got too hot: the connection ends, but
     # SteamVR and the game stay on the PC.
     headset_lost_detail = ('The connection to the headset ended. SteamVR and your game were left open on this PC: open {name} '
-                           'in the headset to go on, or press Close SteamVR when you are done.')
+                           'in the headset to go on, or press the "Close SteamVR" button when you are done.')
     steamvr_closed = 'SteamVR closed on this PC. {name} was closed and the headset is back as it was.'
 
     def __init__(self, *, seconds=0, status=None, session=None, processes=pc_processes, stop_process=stop_pc_process,
@@ -692,7 +692,7 @@ class SteamLinkConnection:
         else:
             attempt['result'] = ('The headset did not switch to Steam Link and SteamVR was not running on the PC. '
                                  'If this headset and this PC were never connected with Steam Link before, open Steam Link in '
-                                 'the headset, choose this PC and pair it there once. Then press Connect again.')
+                                 'the headset, choose this PC and pair it there once. Then press the "Connect" button again.')
         return False
 
     def wait_for_headset(self, record, stream_ready=None, seen_server=None):
@@ -864,12 +864,12 @@ class SteamLinkConnection:
             # 'It was left untouched.' alone does not say how to go on. Someone
             # else's Steam Link is still never closed by the Manager.
             raise RuntimeError(self.name + ' is already open in the headset, so the Manager left it as it is. '
-                               'Carry on there, or close it in the headset and press Connect again.')
+                               'Carry on there, or close it in the headset and press the "Connect" button again.')
         front = front_app(s.shell('dumpsys', 'activity', 'activities'))
         if front and front != self.package and not front.startswith(SYSTEM_PREFIXES):
             # A game left open in front (kept after a Motion controllers session) stopped
             # Steam Link from opening; the launch waited behind it and opened later, after this connection had ended.
-            raise RuntimeError(app_label(front) + ' is open in the headset. Close it there, then press Connect again. '
+            raise RuntimeError(app_label(front) + ' is open in the headset. Close it there, then press the "Connect" button again. '
                                'Nothing was changed.')
         self._check_app()
         self._check_start()
@@ -1480,7 +1480,7 @@ class SteamLinkConnection:
                 self._save()
                 if not (confirmed and alive):
                     self._stop_panels_off()
-                    raise RuntimeError('The headset displays did not turn off. Press Headset displays on / off to try again.')
+                    raise RuntimeError('The headset displays did not turn off. Press the "Headset displays on / off" button to try again.')
                 return False
             except Exception:
                 if self.panels_off is helper:

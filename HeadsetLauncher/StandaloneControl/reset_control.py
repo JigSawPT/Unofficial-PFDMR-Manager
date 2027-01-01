@@ -454,7 +454,7 @@ def auto_recover_other_boot(s,state=None):
     if unrestored:
         raise RuntimeError('Automatic recovery after a headset restart could not confirm '
                            + ', '.join(sorted(unrestored))
-                           + '. Click Take back headset control, then try again.')
+                           + '. Click the "Take back headset control" button, then try again.')
     # Step 2: every setting is confirmed; now remove the old boot's files and verify each removal.
     import session_resources
     import control_recovery
@@ -496,7 +496,7 @@ def auto_recover_other_boot(s,state=None):
     if file_errors:
         raise RuntimeError('Automatic recovery after a headset restart did not finish: '
                            + '; '.join(file_errors)
-                           + '. Click Take back headset control, then try again.')
+                           + '. Click the "Take back headset control" button, then try again.')
     return {'current_boot':current_boot,'restored':restored,'leftover_files':leftover_files,'recovery':rec}
 
 def finished(folder):
@@ -569,7 +569,7 @@ def dead_reserved_session(state):
 
 
 LEFTOVER_REFUSAL = ('The last session did not finish, so nothing was started. Put the headset back first: run '
-                    'pfdm.ps1 recover take-back, or click Take back headset control in the Manager.')
+                    'pfdm.ps1 recover take-back, or click the "Take back headset control" button in the Manager.')
 
 def leftover_warning(state):
     """The warning "The last session did not finish" is still on. A session that left
@@ -669,7 +669,7 @@ def pc_leftovers(state):
     if not found:
         return ''
     return ('SteamVR is still changed by the Manager (' + ' and '.join(found) + '). They go back at the next Connect, at a Take back '
-            'with the headset connected and SteamVR closed, or with Remove everything the Manager added.')
+            'with the headset connected and SteamVR closed, or with "Remove everything the Manager added to this PC".')
 
 
 def note_pc_leftovers(report, state):

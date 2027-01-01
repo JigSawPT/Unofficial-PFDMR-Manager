@@ -32,7 +32,7 @@ namespace Pfdm.PcvrCandidate {
    // The authorized serial belongs to this installation's configuration (see Configure-Installation.ps1).
    string config=Path.Combine(Protocol.LocalPath(workspace),"local","config.json");
    Dictionary<string,object> values;
-   if(!File.Exists(config))throw new InvalidOperationException("Headset setup is missing: no headset is set up on this PC yet. Press Setup guide in the Manager window to connect one.");
+   if(!File.Exists(config))throw new InvalidOperationException("Headset setup is missing: no headset is set up on this PC yet. Press the \"Setup guide\" button in the Manager window to connect one.");
    try{values=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(config));}
    catch(Exception error){throw new InvalidOperationException("Cannot read local/config.json. Correct the installation configuration.",error);}
    object schema,serial;

@@ -59,7 +59,7 @@ namespace PFDMHeadset
             bool goodBefore = worstBefore <= 30 && dropsBefore <= 2, goodTest = worstTest <= 30 && dropsTest <= 2;
             if (goodBefore && goodTest) return "Measured: the connection is good both ways, so this Wi-Fi choice changes little here." + pingOnly;
             bool testBetter = worstTest * 2 <= worstBefore || dropsTest * 2 < dropsBefore, beforeBetter = worstBefore * 2 <= worstTest || dropsBefore * 2 < dropsTest;
-            if (testBetter && !beforeBetter) return "Measured: this Wi-Fi choice is better here. Apply Wi-Fi & video keeps it." + pingOnly;
+            if (testBetter && !beforeBetter) return "Measured: this Wi-Fi choice is better here. The \"Apply Wi-Fi & video\" button keeps it." + pingOnly;
             if (beforeBetter && !testBetter) return "Measured: this Wi-Fi choice did not help here." + pingOnly;
             return "Measured: no clear difference here." + pingOnly;
         }
@@ -272,7 +272,7 @@ namespace PFDMHeadset
             string detail = errBox != null ? System.Threading.Volatile.Read(ref errBox[0]) : null;
             if (timedOut)
             {
-                NotifyCleanupFailure("Wi-Fi low-latency guard timed out while releasing the headset lock; recovery receipt kept for next reconnect or Take back headset control.");
+                NotifyCleanupFailure("Wi-Fi low-latency guard timed out while releasing the headset lock; recovery receipt kept for next reconnect or the \"Take back headset control\" button.");
             }
             else if (hasExit && exitCode != 0)
             {

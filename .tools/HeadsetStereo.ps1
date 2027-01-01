@@ -86,7 +86,7 @@ function Start-HeadsetStereoView {
         $scrcpyCommand = Get-Command -Name $ScrcpyPath -CommandType Application -ErrorAction Stop | Select-Object -First 1
         $ownFfplay = Join-Path $PSScriptRoot 'ffmpeg\bin\ffplay.exe'
         $ffplayCommand = Get-Command -Name $(if (Test-Path -LiteralPath $ownFfplay) { $ownFfplay } else { 'ffplay.exe' }) -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($null -eq $ffplayCommand) { throw 'The 3D view needs FFmpeg, which is not on this PC yet. Open the Manager, press Start mirroring and choose Yes to download it.' }
+        if ($null -eq $ffplayCommand) { throw 'The 3D view needs FFmpeg, which is not on this PC yet. Open the Manager, press the "Start mirroring" button and choose Yes to download it.' }
         $scrcpyExecutable = $scrcpyCommand.Source
         $ffplayExecutable = $ffplayCommand.Source
         if (-not (Test-Path -LiteralPath $LogFolder -PathType Container)) {

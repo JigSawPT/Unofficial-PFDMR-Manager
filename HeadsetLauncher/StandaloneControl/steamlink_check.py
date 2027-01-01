@@ -129,7 +129,7 @@ def check(run=udp_rule.powershell, headset=firewall_offer._headset):
         facts['steam_link'] = steam_link_version(dump)
         headset_ip = udp_rule.headset_address(session.shell, getattr(session, 'endpoint', None))
         if not facts['steam_link']:
-            items.append(item('steam_link', PROBLEM, 'Steam Link is not on the headset. Press Update Steam Link in the main window to install it.'))
+            items.append(item('steam_link', PROBLEM, 'Steam Link is not on the headset. Press the "Update Steam Link" button in the main window to install it.'))
         else:
             items.append(item('steam_link', OK, 'Steam Link is on the headset.'))
             import steamlink_guard

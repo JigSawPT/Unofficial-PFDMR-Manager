@@ -364,14 +364,14 @@ namespace PFDMHeadset
         internal const string Title = "Manager functions and fixes";
         internal const string Intro = "Leave the Manager open while you use the headset and these stay active.";
         // This PC is kept allowed from the start, and the person is told here, before the headset is touched.
-        internal const string KeepAllowedNotice = "This PC is kept allowed in the headset: the headset no longer forgets it after 7 days, and every PC you allowed stays allowed until you remove it there. To switch this off, untick \u201cKeep this PC allowed in the headset, so it does not forget it after 7 days\u201d below and press Save.";
+        internal const string KeepAllowedNotice = "This PC is kept allowed in the headset: the headset no longer forgets it after 7 days, and every PC you allowed stays allowed until you remove it there. To switch this off, untick \u201cKeep this PC allowed in the headset, so it does not forget it after 7 days\u201d below and press the \"Save\" button.";
         internal const string FixesHeading = "Fixes";
         internal const string StartHeading = "Manager options";
         internal const string AllOffText = "Turn all fixes off";
         internal const string RecommendedText = "Back to recommended";
         internal const string MineText = "Back to my choices";
-        internal const string AllOffDone = "All fixes are off, except those that stay on the headset. Turn them back on one at a time, or press Back to my choices or Back to recommended.";
-        internal const string MineDone = "The fixes are back to what you had before Turn all fixes off or Back to recommended.";
+        internal const string AllOffDone = "All fixes are off, except those that stay on the headset. Turn them back on one at a time, or press the \"Back to my choices\" or \"Back to recommended\" button.";
+        internal const string MineDone = "The fixes are back to what you had before you pressed the \"Turn all fixes off\" or \"Back to recommended\" button.";
         internal const string RecommendedDone = "The fixes are back to the recommended settings, except those that stay on the headset. Back to my choices brings your own choices back.";
 
         // The three buttons ask first (Turn all fixes off can be pressed by mistake), and say in a few words
@@ -405,9 +405,9 @@ namespace PFDMHeadset
         /// <summary>changing: how many fixes would change in the window, or -1 when unknown.</summary>
         internal static string AskMine(int changing)
         {
-            if (changing < 0) return "Back to my choices? Your fixes will go back to what you had before Turn all fixes off or Back to recommended.";
+            if (changing < 0) return "Back to my choices? Your fixes will go back to what you had before you pressed the \"Turn all fixes off\" or \"Back to recommended\" button.";
             if (changing == 0) return "Back to my choices? Every fix is already as you had it, so nothing will change.";
-            return "Back to my choices? " + Fixes(changing) + " will go back to what you had before Turn all fixes off or Back to recommended.";
+            return "Back to my choices? " + Fixes(changing) + " will go back to what you had before you pressed the \"Turn all fixes off\" or \"Back to recommended\" button.";
         }
 
         // The fixes are in tabs, with no scroll, and the three buttons, the status line and Save are always in view.
@@ -586,7 +586,7 @@ namespace PFDMHeadset
         /// <summary>The files where the fixes' choices are kept (workarounds.py and its stores), in the state folder.</summary>
         internal static readonly string[] ChoiceFiles = { "workarounds.json", "workarounds-before-off.json", "session-options.json", "companion.json",
             "advanced-current.json", "headset-care.json", "power-mode-reapply.json", "udp-rule-pending.json", "ipv6-rule-pending.json" };
-        internal const string OutsideKept = "A fix was changed outside this window. Your changes here are kept: press Save to keep them, or Close to drop them.";
+        internal const string OutsideKept = "A fix was changed outside this window. Your changes here are kept: press the \"Save\" button to keep them, or the \"Close\" button to drop them.";
 
         /// <summary>Raised (on a worker thread) a moment after one of ChoiceFiles changed.</summary>
         internal event Action ExternallyChanged;
@@ -890,7 +890,7 @@ namespace PFDMHeadset
             finally { SetBusy(false); }
         }
 
-        internal const string NotSavedYet = "Shown here, not saved yet. Press Save to keep it, or close this window to leave the fixes as they were.";
+        internal const string NotSavedYet = "Shown here, not saved yet. Press the \"Save\" button to keep it, or close this window to leave the fixes as they were.";
         internal const string BackToSaved = "Back to what is saved. Nothing was changed.";
         private string pendingAll;
     }

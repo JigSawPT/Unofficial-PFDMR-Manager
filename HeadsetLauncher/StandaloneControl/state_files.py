@@ -176,8 +176,8 @@ def own_session_words(path):
         except (ImportError, OSError):
             pass
     if str(data.get('o_que_vai_mudar') or '').startswith(('Steam Link connection:', 'Virtual Desktop connection:')):
-        return 'PC VR Direct is connected in this Manager. Press Disconnect in PC VR Direct, then try again.'
-    return 'A session is already running in this Manager. Press Stop session in the main window, then try again.'
+        return 'PC VR Direct is connected in this Manager. Press the "Disconnect" button in PC VR Direct, then try again.'
+    return 'A session is already running in this Manager. Press the "Stop session" button in the main window, then try again.'
 
 
 def describe_reservation(path):

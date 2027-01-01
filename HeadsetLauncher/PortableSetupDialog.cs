@@ -49,7 +49,7 @@ namespace PFDMHeadset {
             progress.Dock=DockStyle.Fill;progress.Margin=new Padding(0,4,0,8);progress.Maximum=100;
             int complete=tools.FindAll(tool=>tool.Present).Count;
             status.Text=tools.Exists(tool=>tool.Partial) || (complete>0 && complete<tools.Count)
-                ? complete+" of "+tools.Count+" tools have all their files. Select Prepare tools to check the files and finish setup."
+                ? complete+" of "+tools.Count+" tools have all their files. Press the \"Prepare tools\" button to check the files and finish setup."
                 : "Ready to prepare. Headset setup comes next.";status.Dock=DockStyle.Fill;status.AutoEllipsis=true;
             offline.Text="Work offline: use only files already in this folder";offline.Dock=DockStyle.Fill;
             var actions=new FlowLayoutPanel {Dock=DockStyle.Fill,FlowDirection=FlowDirection.RightToLeft,WrapContents=false,Margin=Padding.Empty};
@@ -109,10 +109,10 @@ namespace PFDMHeadset {
             var names=MissingFirstUse(tools,out megabytes);
             if(names.Count==0||!packaged)return "";
             if(tools.Exists(tool=>!tool.FirstUse&&!tool.Present))
-                return "\n\nSelect Prepare tools to finish installing the required tools. Stay online unless you have all the required files in this folder. "+
+                return "\n\nPress the \"Prepare tools\" button to finish installing the required tools. Stay online unless you have all the required files in this folder. "+
                     "Additional downloads for mirroring, video recording or APK install include "+JoinNames(names)+".";
             return "\n\nThe Manager still needs "+JoinNames(names)+". The one-time download totals about "+megabytes.ToString("0")+
-                " MB. If you have no internet connection now, select Work offline. You can download the missing files later when you use mirroring, video recording or APK install.";
+                " MB. If you have no internet connection now, select \"Work offline\". You can download the missing files later when you use mirroring, video recording or APK install.";
         }
 
         // The tools listed in .tools/portable-runtime.json, with where each comes from and whether it is already here.
@@ -186,7 +186,7 @@ namespace PFDMHeadset {
                 if(!line.StartsWith("Could not download ",StringComparison.Ordinal) ||
                    !line.Contains("It is not in this package"))continue;
                 int reason=line.IndexOf(" (",StringComparison.Ordinal);
-                if(reason>0)status.Text=line.Substring(0,reason)+". Try Prepare tools again or select Work offline and press Prepare tools to continue without it.";
+                if(reason>0)status.Text=line.Substring(0,reason)+". Try the \"Prepare tools\" button again or select \"Work offline\" and press the \"Prepare tools\" button to continue without it.";
                 break;
             }
             details.SetToolTip(status,full);

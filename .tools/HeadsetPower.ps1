@@ -82,7 +82,7 @@ function Assert-PowerFirmwarePins {
     . (Join-Path $toolsRoot 'InstallationConfig.ps1')
     $script:expectedSerial = (Get-PFDMInstallationConfig -Root $projectRoot).HeadsetSerial
     $pins = @(
-        @('.tools\HeadsetTransport.ps1', '625E88555FE93DD929AE4F86763A7204EBB5AA3588D91CFCFC6CDA561ADAF174'),
+        @('.tools\HeadsetTransport.ps1', '78695B328C7BAFFF878D7D1A6D0F46B11249BD6F6934CE485B333E46A434D53B'),
         @('.tools\android\platform-tools\adb.exe', 'B4A6B455702684652CCCF7B46258B29E653538904359A58FD4931CF3EF286B3F'),
         @('.tools\firmware-contracts\fw190\contract.json', '72EACE6DF57D601404BD5387A664CA47A35C543375BBF868C8C3A1071E16A5F0')
     )
@@ -280,7 +280,7 @@ function Restore-PowerBaseline {
 function Assert-PowerWifi {
     # The restart goes ahead over Wi-Fi only with wireless debugging on: with it off the headset could not be found again.
     if ((Read-PowerValue @('settings', 'get', 'global', 'adb_wifi_enabled')) -ne '1') {
-        throw 'Wireless debugging is off in the headset, so it could not be found again after restarting. Nothing was changed. Connect the USB cable and press Pair Wi-Fi by USB, or use Pair by code.'
+        throw 'Wireless debugging is off in the headset, so it could not be found again after restarting. Nothing was changed. Connect the USB cable and press the "Pair Wi-Fi by USB" button, or use the "Pair by code" button.'
     }
 }
 
@@ -439,7 +439,7 @@ try {
                 if ($remainingMs -gt 0) { Start-Sleep -Milliseconds ([Math]::Min(1500, $remainingMs)) }
             }
             if (-not $result.Success) {
-                $wayBack = if ($Mode -eq 'WiFi' -and -not $result.Reconnected) { ' If the headset is on and is not found over Wi-Fi, connect the USB cable and press Pair Wi-Fi by USB, or use Pair by code.' } else { '' }
+                $wayBack = if ($Mode -eq 'WiFi' -and -not $result.Reconnected) { ' If the headset is on and is not found over Wi-Fi, connect the USB cable and press the "Pair Wi-Fi by USB" button, or use the "Pair by code" button.' } else { '' }
                 throw "Could not confirm the profile within 160 seconds of the restart request. $lastReconnectError$wayBack"
             }
         }

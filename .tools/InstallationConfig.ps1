@@ -3,7 +3,7 @@ function Get-PFDMInstallationConfig {
     param([Parameter(Mandatory=$true)][string]$Root)
     $path = Join-Path $Root 'local/config.json'
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw 'Headset setup is missing: no headset is set up on this PC yet. Press Setup guide in the Manager window to connect one.'
+        throw 'Headset setup is missing: no headset is set up on this PC yet. Press the "Setup guide" button in the Manager window to connect one.'
     }
     try { $values = Get-Content -Raw -LiteralPath $path -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop }
     catch { throw 'Cannot read local/config.json. Correct the installation configuration.' }

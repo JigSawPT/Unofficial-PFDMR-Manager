@@ -1411,7 +1411,7 @@ def main(argv=None):
             if not result.get('restored'):
                 print(json.dumps({
                     'success': False,
-                    'error': 'Stopped, but restoring the headset was not confirmed. Use Take back headset control.',
+                    'error': 'Stopped, but restoring the headset was not confirmed. Use the "Take back headset control" button.',
                     'result': result,
                 }, ensure_ascii=False), flush=True)
                 return 1

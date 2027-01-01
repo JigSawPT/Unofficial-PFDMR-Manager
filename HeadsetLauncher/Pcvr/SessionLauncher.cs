@@ -79,7 +79,7 @@ namespace Pfdm.PcvrCandidate {
   // An empty list says so instead of staying blank.
   internal const string NoGame="No game running",NoMonitor="No monitor found";
   // The status line says the next step.
-  internal const string ChooseText="Choose the game and the monitor, then press Show game on monitor.",NoGameText="No game is running in SteamVR yet. Start one, then press Refresh.",NoMonitorText="No monitor found. Connect one, then press Refresh.",EndedText="The game has closed. Start a game in SteamVR, then press Refresh.";
+  internal const string ChooseText="Choose the game and the monitor, then press the \"Show game on monitor\" button.",NoGameText="No game is running in SteamVR yet. Start one, then press the \"Refresh\" button.",NoMonitorText="No monitor found. Connect one, then press the \"Refresh\" button.",EndedText="The game has closed. Start a game in SteamVR, then press the \"Refresh\" button.";
   // On the headset the SteamVR menu stays in front of
   // a game when the game itself starts SteamVR, or for an OpenXR game started outside Steam, through Steam Link and Virtual Desktop.
   internal const bool ShowSteamVrMenuLine=true;
@@ -301,7 +301,7 @@ namespace Pfdm.PcvrCandidate {
   }
 
   private Panel linkHost;private bool openXrShown;private PFDMHeadset.InfoMark togetherMark;
-  internal const string IdleLinkText="Choose Steam Link or Virtual Desktop, then press Connect.";
+  internal const string IdleLinkText="Choose Steam Link or Virtual Desktop, then press the \"Connect\" button.";
   private void ShowOpenXrLine(bool shown){openXrShown=shown;openXrLine.Visible=shown;FitLinkCard();}
   private void FitLinkCard(){
    if(linkHost==null||linkHost.Controls.Count==0)return;Control box=linkHost.Controls[0];
@@ -370,7 +370,7 @@ namespace Pfdm.PcvrCandidate {
   }
   internal static string OpenXrNote(bool cancelled,int code,bool nowActive){
    if(cancelled)return "Windows did not get administrator permission. Nothing was changed.";
-   if(code==OpenXrRuntime.Changed&&nowActive)return "Changed. This stays on your PC until you press Remove everything the Manager added, in the Manager menu.";
+   if(code==OpenXrRuntime.Changed&&nowActive)return "Changed. This stays on your PC until you press \"Remove everything the Manager added to this PC\", in the Manager menu.";
    if(code==OpenXrRuntime.Refused)return "The change was refused. Nothing was changed.";
    if(code==OpenXrRuntime.NotRecorded)return "The previous setting could not be saved first. Nothing was changed.";
    if(code==OpenXrRuntime.WriteFailed)return "Windows did not accept the change. Nothing was changed.";
@@ -443,7 +443,7 @@ namespace Pfdm.PcvrCandidate {
     if(result!=null&&result.TryGetValue("closed",out value)&&value is bool&&(bool)value)return "SteamVR closed.";
     System.Collections.IEnumerable left=result!=null&&result.TryGetValue("left",out value)?value as System.Collections.IEnumerable:null;
     bool any=false,window=false;if(left!=null&&!(left is string))foreach(object name in left){any=true;window|=String.Equals(Convert.ToString(name,CultureInfo.InvariantCulture),"vrmonitor.exe",StringComparison.OrdinalIgnoreCase);}
-    return any&&!window?"SteamVR is stuck without its window. End vrserver.exe in Task Manager, then press Connect again.":"SteamVR did not close. Close it from SteamVR's own menu.";
+    return any&&!window?"SteamVR is stuck without its window. End vrserver.exe in Task Manager, then press the \"Connect\" button again.":"SteamVR did not close. Close it from SteamVR's own menu.";
    }catch(Exception){return "SteamVR did not confirm that it closed.";}
   }
   internal string ConnectionStopFile { get { return linkStop; } }

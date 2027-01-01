@@ -155,9 +155,9 @@ function Assert-RecenterAwake {
     # "Wake the headset", which nobody could do. Recentering is safe with the headset
     # awake and settled, so only those two are checked.
     $power = Invoke-RecenterShell @('dumpsys', 'power')
-    if ($power -notmatch '(?m)^\s*mWakefulness=Awake\s*$') { throw 'The headset is asleep. Wake it, wait a few seconds and press Recenter view again.' }
+    if ($power -notmatch '(?m)^\s*mWakefulness=Awake\s*$') { throw 'The headset is asleep. Wake it, wait a few seconds and press the "Recenter headset view" button again.' }
     $woke = [regex]::Match($power, 'mLastWakeTime=\d+ \((\d+) ms ago\)')
-    if (-not $woke.Success -or [int64]$woke.Groups[1].Value -lt 15000) { throw 'The headset has only just woken up. Wait a few seconds and press Recenter view again.' }
+    if (-not $woke.Success -or [int64]$woke.Groups[1].Value -lt 15000) { throw 'The headset has only just woken up. Wait a few seconds and press the "Recenter headset view" button again.' }
 }
 
 function Read-RecenterState {

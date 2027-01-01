@@ -242,7 +242,7 @@ function Resolve-HeadsetConnection {
         $hint = if ($other -and $other -ne $adbPath) {
             ' If the headset is on: another program''s adb is running on this PC (' + $other + ') and may not see it. Close that program, end adb.exe in Task Manager and try again.'
         }
-        throw ('The headset is not answering. Switch it on, or wake it, and check that it is on the same Wi-Fi as this PC, then try again. After hours asleep the headset switches itself off unless changed in Headset settings. If it still does not connect, plug in the USB cable and press Pair Wi-Fi by USB, or use Pair by code.' + $hint)
+        throw ('The headset is not answering. Switch it on, or wake it, and check that it is on the same Wi-Fi as this PC, then try again. After hours asleep the headset switches itself off unless changed in Headset settings. If it still does not connect, plug in the USB cable and press the "Pair Wi-Fi by USB" button, or use the "Pair by code" button.' + $hint)
     }
     $detail = if ($said -match '(?i)unauthorized|authentication|authenticate|certificate|certificado') {
         'The headset refused wireless debugging authorisation. '

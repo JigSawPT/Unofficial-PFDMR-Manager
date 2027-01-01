@@ -50,7 +50,7 @@ namespace PFDMHeadset
 
         internal const string FullNote = "Full per-eye resolution (3840 \u00d7 3552); sharpest inside the headset.";
 
-        internal const string RestartNote = "Applying can restart the headset and take about 2 minutes. If it does not come back over Wi-Fi, use Pair Wi-Fi by USB or Pair by code.";
+        internal const string RestartNote = "Applying can restart the headset and take about 2 minutes. If it does not come back over Wi-Fi, use the \"Pair Wi-Fi by USB\" or \"Pair by code\" button.";
 
         internal static string BuildHelperArguments(string helper, string mode, string action, string renderMode)
         {

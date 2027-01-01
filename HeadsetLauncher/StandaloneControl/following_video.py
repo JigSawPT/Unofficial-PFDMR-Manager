@@ -51,7 +51,7 @@ BLACK_EXPLAINED = ('The Raw mirror still shows only black. If you switched to th
                    'double-press it again to return. Face the menus or choose Standard mirror to see the camera view.')
 # The headset can go to sleep during a session (Pause apps if I take the headset off was ticked and it had been worn
 # and set down); the window used to keep an old picture with no word.
-ASLEEP_NOTICE = ('The headset went to sleep, so the picture stopped. Wake it with Wake headset in the main window, '
+ASLEEP_NOTICE = ('The headset went to sleep, so the picture stopped. Wake it with the "Wake headset" button in the main window, '
                  'or put it on.')
 AWAKE_AGAIN = 'The headset is awake again; the picture is back.'
 

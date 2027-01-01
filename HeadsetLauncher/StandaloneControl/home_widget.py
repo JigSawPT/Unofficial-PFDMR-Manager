@@ -459,7 +459,7 @@ class HomeWidget:
         existing = self.s.shell('test -e /sdcard/Download/pfdm-home-input-mode.txt && echo EXISTS || echo ABSENT')
         if existing != 'ABSENT':
             raise RuntimeError('Leftovers from a previous session are blocking a new one. '
-                               'Click Take back headset control, then start again.')
+                               'Click the "Take back headset control" button, then start again.')
         self.report['abandoned_acks_removed'] = self.guards.reap_abandoned_acks(self.s, CONFIG)
 
     def stage_install(self, *, check=False):

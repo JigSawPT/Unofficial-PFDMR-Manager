@@ -72,7 +72,7 @@ def place_pad(window):
 
 # Shown once the virtual controllers are stopped. Nothing restarts unless the user presses the button.
 RESTART_NOTICE = ('The virtual controllers are off. SteamVR gives the left and right roles back to the physical controllers '
-                  'only after it restarts. Restart SteamVR closes the game; nothing restarts unless you press it.')
+                  'only after it restarts. The "Restart SteamVR" button closes the game; nothing restarts unless you press it.')
 
 
 def restart_refusal(session_folder):
@@ -81,7 +81,7 @@ def restart_refusal(session_folder):
         bound = binding(session_folder) is not None
     except (OSError, ValueError):
         bound = True
-    return 'Press Stop showing in the PC VR Direct window first.' if bound else None
+    return 'Press the "Stop showing" button in the PC VR Direct window first.' if bound else None
 
 
 def window_has_focus(window):

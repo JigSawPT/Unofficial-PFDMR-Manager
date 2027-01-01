@@ -233,7 +233,7 @@ def adjust_volume(s, direction):
     after = read_volume(s)
     if (after['minimum'], after['maximum'], after['value']) != (before['minimum'], before['maximum'], target):
         raise RuntimeError('The volume key was sent, but media volume reads ' + str(after['value']) +
-                           ' instead of ' + str(target) + '. Read from headset before trying again.')
+                           ' instead of ' + str(target) + '. Press the "Read from headset" button before trying again.')
     return {**after, 'before': before['value'], 'changed': True, 'key_sent': True}
 
 

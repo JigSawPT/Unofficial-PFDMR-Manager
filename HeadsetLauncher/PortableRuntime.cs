@@ -26,7 +26,7 @@ namespace PFDMHeadset {
                     }
                     int code=child.Wait();lock(sync){if(cancelled)throw new OperationCanceledException();}
                     if(code!=0)throw new InvalidOperationException(errors.Length>0?errors.ToString().Trim():"App tools could not be prepared. Check the connection and try again.");
-                    if(!PortableRuntime.Prepared(root))throw new InvalidOperationException("Some app tools are damaged. Press Prepare tools to repair them.");
+                    if(!PortableRuntime.Prepared(root))throw new InvalidOperationException("Some app tools are damaged. Press the \"Prepare tools\" button to repair them.");
                 }finally{lock(sync){owned=null;}}
             }
         }
@@ -114,7 +114,7 @@ namespace PFDMHeadset {
         // extra line that reads as an error. Cleared for this Manager and what it starts, never in Windows.
         internal static readonly string[] OtherProgramsVariables={"PYTHONHOME","PYTHONPATH","PYTHONSTARTUP","PYTHONSAFEPATH","TCL_LIBRARY","TK_LIBRARY","JAVA_TOOL_OPTIONS","_JAVA_OPTIONS","JDK_JAVA_OPTIONS"};
         internal static void ConfigureEnvironment(string root) {
-            if(RuntimePaths.VerifiedPrivatePython(root)==null)throw new InvalidOperationException("Some app tools are damaged. Press Prepare tools to repair them.");
+            if(RuntimePaths.VerifiedPrivatePython(root)==null)throw new InvalidOperationException("Some app tools are damaged. Press the \"Prepare tools\" button to repair them.");
             foreach(string name in OtherProgramsVariables)Environment.SetEnvironmentVariable(name,null,EnvironmentVariableTarget.Process);
             // The person's own Python of the same version keeps its packages where the private one also looks, and first.
             Environment.SetEnvironmentVariable("PYTHONNOUSERSITE","1",EnvironmentVariableTarget.Process);

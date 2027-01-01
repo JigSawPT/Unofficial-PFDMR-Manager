@@ -121,7 +121,7 @@ namespace Pfdm.PcvrCandidate {
    string now=state==null||state.Kind==OpenXrKind.NoneSet||state.Kind==OpenXrKind.Unreadable?"do not reach the headset now":"open in "+state.Name+" now";
    return "Games you start from Steam already reach the headset through Steam Link. OpenXR games you start outside Steam "+now
     +": this makes them open in SteamVR, so they reach the headset too. Windows asks for administrator permission. "
-    +"This stays on your PC until you press Remove everything the Manager added, in the Manager menu.";
+    +"This stays on your PC until you press \"Remove everything the Manager added to this PC\", in the Manager menu.";
   }
   internal static string Target(string choice,OpenXrState state){
    if(choice==SteamVrChoice)return state.SteamVrManifest;if(choice==VirtualDesktopChoice)return state.VirtualDesktopManifest;

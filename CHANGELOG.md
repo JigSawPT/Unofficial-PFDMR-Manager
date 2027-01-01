@@ -1,5 +1,10 @@
 # What changed in each version
 
+**1.0.8** · 1 January 2027
+
+- Texts only: every text that tells you to press a button now names it as a button, by the name written on it, in English and German.
+- **Check Steam Link** says what the "Fix it" button does and where you can switch each fix off.
+
 **1.0.7** · 1 January 2027
 
 - New button **Check Steam Link**: when Steam Link shows error 450, it says what is missing and fixes it.

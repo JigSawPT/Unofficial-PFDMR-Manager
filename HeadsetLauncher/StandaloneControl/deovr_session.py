@@ -62,7 +62,7 @@ class DeovrSession(LiveSession):
         verify_build()
         info = self.inspect()
         if not info['running'].isdecimal():
-            raise RuntimeError('Open DeoVR in the headset first, then press Motion controllers mode again.')
+            raise RuntimeError('Open DeoVR in the headset first, then press the "Motion controllers mode" button again.')
         write_reservation(self.reservation, {'sessao': self.id, 'projeto': 'PDFM_MANAGER', 'inicio_utc': utc(),
                        'o_que_vai_mudar': 'Experimental DeoVR with the physical right controller: owner, hands off and payloads only; restore and confirm with an independent readback.'})
         self.reserved = True
@@ -202,7 +202,7 @@ class DeovrSession(LiveSession):
                     self.reader_done.wait(2)
                     self.paused_for_foreground = True
                     self.observed_package = self.active_package = package
-                    self.changed('unavailable', 'DeoVR left the foreground. Virtual input stopped. Press Stop session and start it again in the app you want.')
+                    self.changed('unavailable', 'DeoVR left the foreground. Virtual input stopped. Press the "Stop session" button and start it again in the app you want.')
                 elif not self.input_ready:
                     self.input_generation += 1
                     self.input_changed_at = time.monotonic()

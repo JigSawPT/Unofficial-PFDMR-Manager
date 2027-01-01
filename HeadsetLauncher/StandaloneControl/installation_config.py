@@ -25,7 +25,7 @@ def load(root):
     except FileNotFoundError as exc:
         raise InstallationConfigError(
             # No PowerShell command here: the Setup guide makes the setup.
-            'Headset setup is missing: no headset is set up on this PC yet. Press Setup guide in the Manager window '
+            'Headset setup is missing: no headset is set up on this PC yet. Press the "Setup guide" button in the Manager window '
             'to connect one.') from exc
     except (OSError, ValueError) as exc:
         raise InstallationConfigError('Cannot read local/config.json. Correct the installation configuration.') from exc

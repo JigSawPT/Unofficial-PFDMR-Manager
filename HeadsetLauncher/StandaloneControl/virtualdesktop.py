@@ -126,9 +126,9 @@ class VirtualDesktopConnection(SteamLinkConnection):
     # Shown only after SteamVR's own log confirmed the headset.
     connected_with_controllers = 'Virtual Desktop is connected. SteamVR is running with the headset.'
     not_linked = ('Virtual Desktop on the headset did not connect to this PC. Open it in the headset, connect to this PC '
-                  'there once, then press Connect again.')
+                  'there once, then press the "Connect" button again.')
     not_installed = ('Virtual Desktop is not installed on the headset. Install it there and connect it to this PC once, '
-                     'then press Connect again. Nothing was changed.')
+                     'then press the "Connect" button again. Nothing was changed.')
     link_wait_seconds = 30   # the link opened about 7 s after the app
     # The app on the headset can ask for an update when opened (showAppNeedUpgradeDialog in the
     # log) and never come in front; trying again blindly would look stuck. Say it, and stop there.

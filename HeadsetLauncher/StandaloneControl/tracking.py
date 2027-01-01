@@ -284,7 +284,7 @@ def repair_idle_tracking_loss(session, *, auto=False, sleep=time.sleep, options_
             return {'repaired': False, 'skipped': 'awake_unknown', 'reason': 'Could not confirm the headset is awake; nothing was changed.'}
         if tracking_restore_pending(session, pending_path):
             return {'repaired': False, 'skipped': 'restore_pending',
-                    'reason': 'Position tracking is off. Press Fix tracking to turn 6DoF back on.'}
+                    'reason': 'Position tracking is off. Press the "Fix tracking" button to turn 6DoF back on.'}
         status = read_tracking_loss(session, now=now, strict=True)
         if not status['lost']:
             return {'repaired': False, 'skipped': 'not_lost', 'reason': 'Headset tracking already recovered.'}

@@ -457,7 +457,7 @@ def connection_test(session, values, *, seconds=20, sleep=time.sleep, drops=None
             raise TestCancelled('Connection test cancelled. The temporary Wi-Fi lock was released; nothing was left changed on the headset.', restored=True) from cancelled_exc
         detail = '; '.join(str(err) for err in (holder.report.get('stop_errors') or []) if err)
         suffix = (': ' + detail) if detail else ''
-        raise TestCancelled('Connection test cancelled, but releasing the temporary Wi-Fi lock was not confirmed' + suffix + '. Use Take back headset control if needed.', restored=False) from cancelled_exc
+        raise TestCancelled('Connection test cancelled, but releasing the temporary Wi-Fi lock was not confirmed' + suffix + '. Use the "Take back headset control" button if needed.', restored=False) from cancelled_exc
     if other_exc is not None:
         if not released:
             detail = '; '.join(str(err) for err in (holder.report.get('stop_errors') or []) if err)

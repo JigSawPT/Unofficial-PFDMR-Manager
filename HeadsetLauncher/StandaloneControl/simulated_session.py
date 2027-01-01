@@ -100,19 +100,19 @@ PITCH_OFFSETS = {'com.deovs': 80.0}
 
 # Shown when a physical controller switched on during a session took control from the virtual ones.
 CONTROL_LOST = ('A controller was switched on, so control from this PC is off. The picture stays. '
-                'Switch the controller off (hold its Menu button for a few seconds), then press Motion controllers mode '
-                'or Cursor mode to take control again.')
+                'Switch the controller off (hold its Menu button for a few seconds), then press the "Motion controllers mode" '
+                'or "Cursor mode" button to take control again.')
 CHARGING_LOST = ('Controller charging interrupted control from this PC. The picture stays. '
-                 'Press Motion controllers mode or Cursor mode to take control again.')
+                 'Press the "Motion controllers mode" or "Cursor mode" button to take control again.')
 # Shown when fixing tracking (vr_tracking_enabled 0 -> 1) ended the virtual controllers: the headset drops every
 # controller connection when tracking goes off (which could be read as "a controller was switched on").
 TRACKING_RESET_LOST = ('Fixing tracking switched the virtual controllers off, so control from this PC is off. '
-                       'The picture stays. Press Motion controllers mode or Cursor mode to take control again.')
+                       'The picture stays. Press the "Motion controllers mode" or "Cursor mode" button to take control again.')
 # Shown when the headset went to sleep while resting (e.g. pause_on_take_off -> screenOffTimeout=60000 ->
 # "Screen off timer expired" stops the controller service).
 HEADSET_SLEEP_LOST = ('The headset went to sleep while resting, so control from this PC is off. '
-                      'The picture stays. Put the headset on or wake it, then press Motion controllers mode '
-                      'or Cursor mode to take control again.')
+                      'The picture stays. Put the headset on or wake it, then press the "Motion controllers mode" '
+                      'or "Cursor mode" button to take control again.')
 # How long after a tracking repair started an ended controller helper is put down to that repair (the helper ends
 # a fraction of a second after it; a Home it restarts follows within 2 s).
 TRACKING_RESET_WINDOW_SECONDS = 12.0
@@ -1152,7 +1152,7 @@ class SimulatedSession(DeovrSession):
                     if package == 'com.android.permissioncontroller':
                         raise RuntimeError('An Android permission request is in front. Answer it in the headset, then switch control on.')
                     if cursor_only and package != HOME:
-                        raise RuntimeError('Cursor mode needs Home. Select Motion controllers, press Home, then select Cursor mode.')
+                        raise RuntimeError('Cursor mode needs Home. Press the "Motion controllers mode" button, the "Home" button, then the "Cursor mode" button.')
                     pid = self.shell('pidof', package, check=False)
                     if not pid.isdecimal():
                         raise RuntimeError('One foreground app process is required.')

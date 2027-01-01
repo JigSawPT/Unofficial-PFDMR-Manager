@@ -15,9 +15,10 @@ namespace PFDMHeadset
         internal const string Reading = "Checking this PC and the headset\u2026";
         internal const string Fixing = "Fixing what is missing. Windows may ask you to confirm.";
         internal const string AllReady = "Everything Steam Link needs is ready.";
-        internal const string SomeMissing = "Something is missing. Press Fix it.";
+        internal const string SomeMissing = "Something is missing. Press the \"Fix it\" button.";
         internal const string YourTurn = "Something needs you: see the lines marked !";
-        internal const string StillThere = "Still error 450? Switch off any VPN, allow SteamVR in any other firewall, and unplug a network cable from the headset. If it stays, press Copy summary and send it when you ask for help.";
+        internal const string StillThere = "Still error 450? Switch off any VPN, allow SteamVR in any other firewall, and unplug a network cable from the headset. If it stays, press the \"Copy summary\" button and send the text when you ask for help.";
+        internal const string WhatFixDoes = "The \"Fix it\" button only turns on the fixes that are missing. You can switch each one off in Manager › Manager functions and fixes.";
         internal const string Copied = "Copied. Paste it in your message.";
         internal const string Failed = "The check did not finish. Try again in a moment.";
 
@@ -39,25 +40,27 @@ namespace PFDMHeadset
             read = reader;
             Text = Title;
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(700, 490);
+            ClientSize = new Size(700, 540);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MinimizeBox = false; MaximizeBox = false; ShowInTaskbar = false;
             Theme.Window(this);
-            var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(20, 14, 20, 14) };
+            var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(20, 14, 20, 14) };
             table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             table.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
             table.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
             headline.Font = Theme.Font(12F, FontStyle.Bold);
             rows.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 28));
             rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Margin = new Padding(0) };
             foreach (Button button in new[] { close, copy, again, fix }) { button.Size = new Size(156, 38); button.Margin = new Padding(8, 6, 0, 0); buttons.Controls.Add(button); }
-            table.Controls.Add(headline, 0, 0); table.Controls.Add(rows, 0, 1); table.Controls.Add(buttons, 0, 3);
+            table.Controls.Add(headline, 0, 0); table.Controls.Add(rows, 0, 1); table.Controls.Add(buttons, 0, 4);
             // Always there: a cause the check cannot see must not end at "everything is ready".
             table.Controls.Add(new Label { Name = "steamLinkCheckStill", Text = StillThere, Dock = DockStyle.Fill, UseMnemonic = false, TextAlign = ContentAlignment.MiddleLeft }, 0, 2);
+            table.Controls.Add(new Label { Name = "steamLinkCheckWhatFixDoes", Text = WhatFixDoes, Dock = DockStyle.Fill, UseMnemonic = false, TextAlign = ContentAlignment.MiddleLeft }, 0, 3);
             Controls.Add(table);
             CancelButton = close;
             Theme.Apply(this, fix);

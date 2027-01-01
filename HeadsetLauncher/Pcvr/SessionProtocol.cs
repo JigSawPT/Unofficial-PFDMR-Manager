@@ -179,8 +179,8 @@ namespace Pfdm.PcvrCandidate {
         }
     }
     internal sealed class Discovery {
-        internal const string ClosedText="SteamVR was closed at the last check. Press Refresh to check again.";
-        internal const string MissingText="SteamVR was not found on this PC. Install it from Steam, then press Refresh.";
+        internal const string ClosedText="SteamVR was closed at the last check. Press the \"Refresh\" button to check again.";
+        internal const string MissingText="SteamVR was not found on this PC. Install it from Steam, then press the \"Refresh\" button.";
         internal ProcessPin Server, Compositor; internal List<ProcessPin> Games=new List<ProcessPin>();
         // The window can still list physical displays before SteamVR starts.
         // Keep the failure visible and remove any game from a previous scan.
@@ -211,7 +211,7 @@ namespace Pfdm.PcvrCandidate {
                     else if (common.Any(root => Protocol.Under(pin.Image,root)) && !Protocol.Under(pin.Image,steamVr)) result.Games.Add(pin);
                 }
             } finally { foreach (Process process in processes) process.Dispose(); }
-            if (servers.Count!=1 || compositors.Count!=1) throw new InvalidOperationException(servers.Count==0 && compositors.Count==0 ? (File.Exists(server) ? ClosedText : MissingText) : "SteamVR was not ready at the last check. Press Refresh once SteamVR is running.");
+            if (servers.Count!=1 || compositors.Count!=1) throw new InvalidOperationException(servers.Count==0 && compositors.Count==0 ? (File.Exists(server) ? ClosedText : MissingText) : "SteamVR was not ready at the last check. Press the \"Refresh\" button once SteamVR is running.");
             result.Server=servers[0]; result.Compositor=compositors[0];
             uint foregroundPid;List<GameWindow> windows=GameWindows.Read(cancel,out foregroundPid);
             result.Games=GameChoices.Select(result.Games,windows,foregroundPid);return result;

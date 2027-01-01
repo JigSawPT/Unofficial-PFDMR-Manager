@@ -118,13 +118,13 @@ function Assert-HeadsetBackendPins {
     # Retain read-only file handles, preventing hot replacement for this session.
     $pins = @(
         @('.tools\android\platform-tools\adb.exe', 'B4A6B455702684652CCCF7B46258B29E653538904359A58FD4931CF3EF286B3F'),
-        @('.tools\HeadsetTransport.ps1', '625E88555FE93DD929AE4F86763A7204EBB5AA3588D91CFCFC6CDA561ADAF174'),
+        @('.tools\HeadsetTransport.ps1', '78695B328C7BAFFF878D7D1A6D0F46B11249BD6F6934CE485B333E46A434D53B'),
         @('.tools\pfdm-awake-lease.sh', 'B89F04DDAED9F3C8E9331BB656E57CCCD04832600584F93581C91B871752BA83'),
         @('.tools\firmware-contracts\fw190\contract.json', '72EACE6DF57D601404BD5387A664CA47A35C543375BBF868C8C3A1071E16A5F0'),
         @('.tools\scrcpy-win64-v5.0.1\scrcpy.exe', '64BCEE493D9243DAB1E84093928014348738E31F3225E67558210E6B6CFB9CD6'),
         @('.tools\scrcpy-win64-v5.0.1\scrcpy-server', '764EB6F79811D5211FE9DF341120882BA9994C7A61B897D7BF3FB662E53BC536')
     )
-    if ($ViewMode -eq '3D') { $pins += ,@('.tools\HeadsetStereo.ps1', 'B316613C711CEDF3CC9B3E3D9B144FABF645D3D808133D9B27577E29C5D95619') }
+    if ($ViewMode -eq '3D') { $pins += ,@('.tools\HeadsetStereo.ps1', '04755A3AC610FCA5B38671DA11E0DA1812745D8B923C77F5DDCAAD8DC09D579B') }
     foreach ($pin in $pins) {
         $stream = $null
         $hasher = $null

@@ -12,14 +12,14 @@ namespace PFDMHeadset
             t["connection"] = "How this PC reaches the headset: Wi-Fi (no cable) or USB. Used by the mirror and by Headset settings.";
             t["Pair Wi-Fi by USB"] = "With the USB cable connected, makes the Wi-Fi connection to the headset work again and tells you when the cable can be unplugged.";
             t["Pair by code"] = "Pairs this PC over Wi-Fi without a USB cable, with a 6-digit code from the headset. Opens a window with a step-by-step guide.";
-            t["pairCodeEndpoint"] = "IP address and pairing port shown inside the headset under Wireless debugging \u2192 Pair device with pairing code (or filled automatically by Detect on network).";
+            t["pairCodeEndpoint"] = "IP address and pairing port shown inside the headset under Wireless debugging \u2192 Pair device with pairing code (or filled automatically by the \"Detect on network\" button).";
             t["Detect on network"] = "Scans the local network (mDNS) for a headset currently showing its Wireless debugging pairing code and fills in its IP:port.";
             t["pairCodeInput"] = "The 6-digit numeric pairing code currently shown inside the headset. Sent privately to adb pair and never written to log files.";
             t["How to get the code (tutorial)\u2026"] = "Opens an optional guide explaining when to use pairing by code, how to open Wireless debugging in VR, and how to keep this PC allowed afterwards.";
             t["Connect headset"] = "Connects to the address you typed, checks that it is your headset and saves it. No code is sent: this PC is already paired.";
             t["Pair over Wi-Fi"] = "Pairs this PC with the headset over Wi-Fi using the IP:port and 6-digit code above, then verifies the headset serial number.";
             // Someone who puts the headset on during a session sees black.
-            t["Turn off headset displays"] = "While mirroring, switches the headset's own screens off to save battery and heat; someone who puts the headset on sees black. They come back on when the session ends, or with Headset displays on / off in the control window.";
+            t["Turn off headset displays"] = "While mirroring, switches the headset's own screens off to save battery and heat; someone who puts the headset on sees black. They come back on when the session ends, or with the \"Headset displays on / off\" button in the control window.";
             t["2D \u00b7 left eye"] = "Shows the left eye's image in the mirror window: use as the default choice for your 2D monitor.";
             t["3D \u00b7 Half SBS"] = "Shows both eyes side by side (Half SBS), for a 3D monitor or player that takes that format.";
             t["3DoF \u00b7 rotation only"] = "The headset follows rotation only; the controllers are not tracked. Good for the Home screen and 2D apps. For 3D apps it is a compatibility option, if needed.";
@@ -28,7 +28,7 @@ namespace PFDMHeadset
             t["captureQuality"] = "Size of the image sent to this PC: Economy 720 to Ultra 2560, or Native, the largest the headset gives without enlarging. It does not change what is seen inside the headset; Ultra and Native cost the headset more.";
             t["mirrorChoice"] = "Standard shows what you see in the lenses, including games' start screens and the room. Raw is the headset's own picture of the eye: sharper, and lighter on the headset and on Wi-Fi, but some games' start screens do not show, nor the room when the headset has no 6DoF; in the Home in 3DoF the Manager shows Standard by itself.";
             t["pictureRenderer"] = "Processor: Works on any PC. Fewer pictures per second at the largest sizes.\nGraphics card: Smoother and quicker picture on a strong graphics card. Newer: if it fails on your PC, the Manager goes back to Processor by itself.";
-            t["appList"] = "The headset apps this launcher knows, in sections that are not mixed: your favourites, 2D apps in their own window, VR games and apps, and system apps. Each system app says what it is. Choose one, then press Open on headset.";
+            t["appList"] = "The headset apps this launcher knows, in sections that are not mixed: your favourites, 2D apps in their own window, VR games and apps, and system apps. Each system app says what it is. Choose one, then press the \"Open on headset\" button.";
             t["appPickerList"] = "Choose which installed headset apps appear in the launcher.";
             t["appPickerSearch"] = "Find apps by name. Checked apps stay selected while you search.";
             t["appPickerPrevious"] = "Shows the previous page and keeps the checked apps selected.";
@@ -71,14 +71,14 @@ namespace PFDMHeadset
             t["Apply Wi-Fi & video"] = "Saves only the headset Wi-Fi policy, Dream Box setting, and PC mirror video settings. Does not change CPU/GPU limits, Power mode, or Home appearance.";
             t["Manager"] = "Opens the Manager app menu: Manager functions and fixes, the headset app, window placement, the language, Save logs for a problem report, Remove everything the Manager added to this PC, and Exit Manager.";
             t["Save logs for a problem report\u2026"] = "Saves one ZIP file with the logs of the last three days, to attach when you report a problem. Your headset's serial number, network addresses, Wi-Fi name, Windows user name and the names of your headset apps are taken out. Nothing is sent: you choose where it is saved and who gets it.";
-            t["Remove everything the Manager added to this PC\u2026"] = "Shows what the Manager added to this PC outside its own folder (a firewall rule, the OpenXR setting, the USB driver, a startup shortcut, SteamVR changes) and removes it when you press Remove. Use it before you delete the Manager's folder.";
+            t["Remove everything the Manager added to this PC\u2026"] = "Shows what the Manager added to this PC outside its own folder (a firewall rule, the OpenXR setting, the USB driver, a startup shortcut, SteamVR changes) and removes it when you press the \"Remove\" button. Use it before you delete the Manager's folder.";
             t["PcTracesDialog/Remove"] = "Removes what the list marks, in that order. Windows asks once for administrator permission for the firewall rule, the OpenXR setting and, if you ticked it, the USB driver. Then each item is read again and the list shows what is left.";
             t["PcTracesDialog/Cancel"] = "Closes this window. Nothing is changed.";
             t["Also remove the USB driver"] = "Removes the headset's USB driver from Windows too. It stays unless you tick this, because other Android tools that use this driver may stop seeing their device when it goes.";
             t["Cancel test"] = "Cancels the connection test and restores the headset's Wi-Fi state.";
             t["PC VR Direct"] = "Opens the PC VR Direct window: it connects the headset to this PC by Steam Link or Virtual Desktop for PC VR games, and can show the game on a monitor.";
-            t["Motion controllers mode"] = "Opens the control window with the mouse and keyboard acting as the two motion controllers inside the headset, for immersive apps and games. Hand tracking is off meanwhile. If a physical controller is switched on, the Manager asks you to switch it off first (hold its Menu button for a few seconds). With the window already open, switches control on in this mode or changes to it; when this mode is already on, switches control off and the picture keeps running. Press Stop session to end and restore the headset.";
-            t["Cursor mode"] = "Opens the control window in cursor mode: click and scroll on the Home and 2D apps with this PC's mouse, like on a 2D screen. The keyboard types into the selected field. With the window already open, switches control on in this mode or changes to it; when this mode is already on, switches control off and the picture keeps running. Press Stop session to end and restore the headset.";
+            t["Motion controllers mode"] = "Opens the control window with the mouse and keyboard acting as the two motion controllers inside the headset, for immersive apps and games. Hand tracking is off meanwhile. If a physical controller is switched on, the Manager asks you to switch it off first (hold its Menu button for a few seconds). With the window already open, switches control on in this mode or changes to it; when this mode is already on, switches control off and the picture keeps running. Press the \"Stop session\" button to end and restore the headset.";
+            t["Cursor mode"] = "Opens the control window in cursor mode: click and scroll on the Home and 2D apps with this PC's mouse, like on a 2D screen. The keyboard types into the selected field. With the window already open, switches control on in this mode or changes to it; when this mode is already on, switches control off and the picture keeps running. Press the \"Stop session\" button to end and restore the headset.";
             // The idle mode buttons of the main window also say what each mode is for.
             t[ControlSwitch.CursorIdle] = t["Cursor mode"];
             t["cursorControl"] = t["Cursor mode"];
@@ -96,7 +96,7 @@ namespace PFDMHeadset
             t["ultraApply"] = "Applies the power mode with the ticked settings. The button and the line above it say what restarts.";
             t["ultraCancel"] = "Closes this window. Nothing is changed on the headset and nothing restarts.";
             t["leftoverQuiet"] = "Puts back only what that session changed, to how it was before it: tracking, hand tracking and the presence sensor. The headset is not woken and Home does not open.";
-            t["LeftoverChoiceDialog/Take back headset control"] = "Does what Take back headset control does: tracking, the presence sensor and the screens on, the headset wakes up and Home is requested, and hand tracking goes back to how it was before the session.";
+            t["LeftoverChoiceDialog/Take back headset control"] = "Does what the \"Take back headset control\" button does: tracking, the presence sensor and the screens on, the headset wakes up and Home is requested, and hand tracking goes back to how it was before the session.";
             t["leftoverStartAnyway"] = "Starts what you asked for now, without putting the headset back first. What the last session left on the headset, such as hand tracking switched off, stays as it is.";
             t["powerAskYes"] = "The Manager applies your power mode again after each headset restart. If the headset has just restarted, it applies it now.";
             t["powerAskNo"] = "The headset stays in Default after a restart until you apply a mode yourself. Nothing is applied now.";
@@ -116,9 +116,9 @@ namespace PFDMHeadset
             t["Exit Manager"] = "Closes the Manager and stops any session it started.";
             t["Manager functions and fixes"] = "What the Manager does for you while it stays open, and its fixes for faults of the headset, Steam Link, SteamVR and Virtual Desktop, each with its own switch.";
             t["Turn all fixes off"] = "Switches every fix in the list off at once, so the Manager does none of them. Use it to try a new version of the headset software, Steam Link, SteamVR or Virtual Desktop. The fixes that change the headset for good stay as they are.";
-            t["Turn all fixes off"] = t["Turn all fixes off"] + " What you had is kept for Back to my choices. It asks you first.";
-            t["Back to my choices"] = "Puts every fix back to what you had before you first pressed Turn all fixes off or Back to recommended, your own choices included (for example how the headset view is levelled). Available after one of those two buttons. It asks you first.";
-            t["Back to recommended"] = "Puts every fix in the list back to the recommended choice, whatever you had chosen before; Back to my choices brings your own choices back. The fixes that change the headset for good stay as they are. It asks you first.";
+            t["Turn all fixes off"] = t["Turn all fixes off"] + " What you had is kept for the \"Back to my choices\" button. It asks you first.";
+            t["Back to my choices"] = "Puts every fix back to what you had before you first pressed the \"Turn all fixes off\" or \"Back to recommended\" button, your own choices included (for example how the headset view is levelled). Available after one of those two buttons. It asks you first.";
+            t["Back to recommended"] = "Puts every fix in the list back to the recommended choice, whatever you had chosen before; the \"Back to my choices\" button brings your own choices back. The fixes that change the headset for good stay as they are. It asks you first.";
             t["Headset app"] = "Install or remove the Manager's own app inside the headset: a window in its Home with your apps, Steam Link, Level headset view and a few settings. Optional.";
             t["HubAppDialog/Install"] = "Installs the headset app and gets it ready. Your other apps and the headset's settings are not changed.";
             t["hubAutoUpdate"] = "Allow this Manager to update a recognised older headset app in the background. Off by default. A stopped helper can update separately.";
@@ -154,7 +154,7 @@ namespace PFDMHeadset
             t["advCpuLevel"] = "The processor performance level Home asks the headset for: 0 is the lowest, 4 the highest.";
             t["advGpuLevel"] = "The graphics performance level Home asks the headset for: 0 is the lowest, 5 the highest.";
             t["advScale"] = "How large Home draws its picture for each eye, as a percentage of the normal size. Smaller is lighter for the headset and less sharp.";
-            t["advImmersion"] = "How much of your room Home shows: 0 shows your room through the headset's cameras, 2 shows the environment chosen in the headset's Environment Settings instead, and 1 is in between. It changes as soon as you press Apply.";
+            t["advImmersion"] = "How much of your room Home shows: 0 shows your room through the headset's cameras, 2 shows the environment chosen in the headset's Environment Settings instead, and 1 is in between. It changes as soon as you press the \"Apply Home appearance\" button.";
             t["advBitRate"] = "How much data per second the headset uses for the picture it sends to this PC. More is sharper and asks more of the network.";
             t["advQueue"] = "What the control window does when several pictures arrive together: show them all in order, only the two newest, or only the newest.";
             t["advProfile"] = "Type a name to save the values shown, or choose a saved profile to show its values.";
@@ -162,7 +162,7 @@ namespace PFDMHeadset
             t["Test the connection"] = "Measures the ping to the headset for 20 seconds, then counts data drops for 20 seconds (moments when the data from the headset stops or halves, which show as stutter in a streamed picture). It does both as the headset is and again with the Wi-Fi choice shown. Takes about a minute and a half. Nothing stays changed.";
             t["Save profile"] = "Saves the values shown under the name typed in the list.";
             t["Delete profile"] = "Deletes the saved profile named in the list. The headset is not changed.";
-            t["Reset to defaults"] = "Shows the headset's normal values again. Nothing is sent until you press Apply.";
+            t["Reset to defaults"] = "Shows the headset's normal values again. Nothing is sent until you press an \"Apply\" button.";
             t["Close"] = "Closes this window without changing anything.";
             t["Apply and restart"] = "Applies the chosen rendering mode and restarts the headset. Wait for it to come back.";
             t["Apply and restart Home"] = "Applies the chosen refresh rate and restarts the headset's Home screen.";
@@ -179,15 +179,15 @@ namespace PFDMHeadset
             t["Home"] = "Sends Home to the headset: returns to its main screen. Does the same as the Home (RCtrl+H) button in the control window.";
             t["RecoveryPanel/Recenter headset view"] = "Makes the direction the headset is facing the new forward direction in VR. Works directly even when no mirroring session is open.";
             t["Close current app"] = "Closes the app that is in front on the headset. Anything unsaved in that app is lost.";
-            t["Stop and restore everything"] = "Ends any session of this app and restores tracking, hand tracking, presence sensor and screens. Does the same as Stop session in the main window.";
+            t["Stop and restore everything"] = "Ends any session of this app and restores tracking, hand tracking, presence sensor and screens. Does the same as the \"Stop session\" button in the main window.";
             t["Steam Link"] = "Connect through Valve's Steam Link app on the headset. Steam must be open and signed in on this PC.";
             t["Virtual Desktop"] = "Connect through the Virtual Desktop app. Its Streamer must be installed and paired; it is started if needed and closed again when you disconnect, so your monitors go back as they were.";
-            t["pcLink"] = "Connects the headset to this PC with the chosen method. Press Disconnect to cancel a connection in progress or end the session and restore the headset.";
+            t["pcLink"] = "Connects the headset to this PC with the chosen method. Press the \"Disconnect\" button to cancel a connection in progress or end the session and restore the headset.";
             t["Use this PC's mouse and keyboard as SteamVR virtual controllers"] = "Off by default. Adds two virtual controllers to SteamVR on this PC and opens a small window to drive them with the mouse and keyboard, bypassing the headset's own controllers. They are removed again on Disconnect.";
             t["Sharper picture through Steam Link"] = "Off by default. Sends a sharper picture to the headset through Steam Link. It asks more of the headset, the Wi-Fi and this PC's graphics card: if the picture stutters, turn it off. SteamVR's own settings go back as they were when you disconnect.";
-            t["Make SteamVR the OpenXR runtime"] = "Games you start from Steam already reach the headset through Steam Link. OpenXR games you start outside Steam open in another program now: this makes them open in SteamVR, so they reach the headset too. Windows asks for administrator permission. This stays on your PC until you press Remove everything the Manager added, in the Manager menu.";
-            t["Make Virtual Desktop the OpenXR runtime"] = "Makes Virtual Desktop's runtime (VDXR) the one that OpenXR games on this PC use. Windows asks for administrator permission. The setting from before is kept, so it can be put back. This stays on your PC until you press Remove everything the Manager added, in the Manager menu.";
-            t["pcGame"] = "The running PC VR game to show. Press Refresh if it is not in the list.";
+            t["Make SteamVR the OpenXR runtime"] = "Games you start from Steam already reach the headset through Steam Link. OpenXR games you start outside Steam open in another program now: this makes them open in SteamVR, so they reach the headset too. Windows asks for administrator permission. This stays on your PC until you press \"Remove everything the Manager added to this PC\", in the Manager menu.";
+            t["Make Virtual Desktop the OpenXR runtime"] = "Makes Virtual Desktop's runtime (VDXR) the one that OpenXR games on this PC use. Windows asks for administrator permission. The setting from before is kept, so it can be put back. This stays on your PC until you press \"Remove everything the Manager added to this PC\", in the Manager menu.";
+            t["pcGame"] = "The running PC VR game to show. Press the \"Refresh\" button if it is not in the list.";
             t["pcMonitor"] = "The monitor that will show the game.";
             t["Fullscreen on that monitor, without taking focus from the game"] = "The picture covers the whole chosen monitor with no border. Its window never becomes the active one, so the game keeps focus. You can also switch it while the game is showing, or press RCtrl+F.";
             t["SessionForm/Refresh"] = "Looks again for running PC VR games and connected monitors.";

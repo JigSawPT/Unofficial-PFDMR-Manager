@@ -248,7 +248,7 @@ def execute(args):
             try:
                 backend.wait(timeout=45)
             except subprocess.TimeoutExpired:
-                print('The host backend has not finished restoration. The session remains active; use Take back headset control.', file=sys.stderr)
+                print('The host backend has not finished restoration. The session remains active; use the "Take back headset control" button.', file=sys.stderr)
                 # Retain the child and active launcher session. Exiting this
                 # wrapper early would allow another owner while cleanup runs.
                 while backend.poll() is None:

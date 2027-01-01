@@ -286,7 +286,7 @@ namespace PFDMHeadset
                 LauncherForm.BatteryAdvice(slowResult).Contains("Charging slowly: unplug the cable and plug it in again") && LauncherForm.BatteryAlarm(slowResult) == 1 &&
                 LauncherVideo.SizeNames.Length == 6 && LauncherVideo.LegacySize(5) == 1440 && LauncherVideo.LegacySize(3) == 1440 && LauncherVideo.LegacySize(1) == 1080 && LauncherVideo.SizeArgument(5) == "native" && LauncherVideo.SizeArgument(3) == "1920" &&
                 LauncherVideo.Help(false, 4).Contains("heavy") && !LauncherVideo.Help(true, 5).Contains("heavy") &&
-                PairWifiHint.WithCable("Not answering. Plug in the USB cable and press Pair Wi-Fi by USB.") == "Not answering. Plug in the USB cable and press Pair Wi-Fi by USB." &&
+                PairWifiHint.WithCable("Not answering. Plug in the USB cable and press the \"Pair Wi-Fi by USB\" button.") == "Not answering. Plug in the USB cable and press the \"Pair Wi-Fi by USB\" button." &&
                 PairWifiHint.WithCable("Not answering.") == "Not answering. " + PairWifiHint.Sentence &&
                 LauncherVideo.MirrorForPowerMode("ultra_eco", 0) == 1 && LauncherVideo.MirrorForPowerMode("eco", 0) == 0 &&
                 LauncherVideo.MirrorForPowerMode("default", 1) == 1 &&
@@ -486,12 +486,12 @@ namespace PFDMHeadset
     /// and Disconnect closes the mirror automatically.</summary>
     internal static class PcvrCoexistence
     {
-        internal const string OpenStatus = "PC VR Direct is open · Start mirroring works here (view only).";
+        internal const string OpenStatus = "PC VR Direct is open · the \"Start mirroring\" button works here (view only).";
         internal const string OpenDetail = "View only while connected. Cursor and Motion controllers modes disconnect PC VR first.";
         internal const string BusyReason = "PC VR Direct is connected to the headset. Wait until it connects to start a view-only mirror, or Disconnect there first.";
-        internal const string ConnectingReason = "PC VR Direct is still connecting to the headset. Wait until it connects, then press Start mirroring.";
-        internal const string DisconnectingReason = "PC VR Direct is disconnecting. Wait for it to finish, then press Start mirroring.";
-        internal const string MonitorBusyReason = "PC VR Direct is showing a game on a monitor. Stop showing there, then press Start mirroring.";
+        internal const string ConnectingReason = "PC VR Direct is still connecting to the headset. Wait until it connects, then press the \"Start mirroring\" button.";
+        internal const string DisconnectingReason = "PC VR Direct is disconnecting. Wait for it to finish, then press the \"Start mirroring\" button.";
+        internal const string MonitorBusyReason = "PC VR Direct is showing a game on a monitor. Stop showing there, then press the \"Start mirroring\" button.";
         internal const string OtherModesReason = "PC VR Direct is open. Close that window to use Cursor mode or Motion controllers mode.";
         internal const int GuestMaxFps = 30;
 
@@ -522,7 +522,7 @@ namespace PFDMHeadset
         internal static string GuestStoppedDetail(bool pcOpen, bool linkConnected, bool linkStopping)
         {
             if (pcOpen && linkConnected && !linkStopping)
-                return "PC VR Direct stays connected. Press Start mirroring to open the view-only mirror again.";
+                return "PC VR Direct stays connected. Press the \"Start mirroring\" button to open the view-only mirror again.";
             if (pcOpen && linkStopping)
                 return "PC VR Direct is disconnecting.";
             return "You can change the options and start another session.";
@@ -812,8 +812,8 @@ namespace PFDMHeadset
             Shown+=delegate {
                 CheckInterruptedSession();
                 if(interruptedSession==null&&!RecoveryBlocked&&!testInput){string unfinished=HumanReset.UnfinishedSession(appFolder);
-                    if(unfinished!=null){statusBadge.Text="CHECK REQUIRED";status.Text=unfinished;detail.Text="Click Take back headset control to put the headset back as it was.";BeginInvoke((Action)ShowLeftoverChoice);}
-                    else if(IsStaleReservation()){statusBadge.Text="CHECK REQUIRED";status.Text="Previous session left a stale lock.";detail.Text="A previous session left a lock file. Click Take back headset control to clear it.";BeginInvoke((Action)ShowLeftoverChoice);}}
+                    if(unfinished!=null){statusBadge.Text="CHECK REQUIRED";status.Text=unfinished;detail.Text="Click the \"Take back headset control\" button to put the headset back as it was.";BeginInvoke((Action)ShowLeftoverChoice);}
+                    else if(IsStaleReservation()){statusBadge.Text="CHECK REQUIRED";status.Text="Previous session left a stale lock.";detail.Text="A previous session left a lock file. Click the \"Take back headset control\" button to clear it.";BeginInvoke((Action)ShowLeftoverChoice);}}
                 resetHotKey=new ResetHotKey(RequestHumanReset,delegate(bool registered) {
                     if(!IsDisposed)BeginInvoke((Action)delegate {resetHotKeyAvailable=registered;resetControl.Text=registered ? "Take back headset control (Ctrl+Alt+F10)" : "Take back headset control (shortcut unavailable)";if(pcDialog!=null&&!pcDialog.IsDisposed)pcDialog.UpdateShortcutsText();});
                 });
@@ -836,7 +836,7 @@ namespace PFDMHeadset
                             if (session == null && !closing) {
                                 statusBadge.Text = "CHECK REQUIRED";
                                 status.Text = "Wi-Fi low-latency cleanup was not confirmed.";
-                                detail.Text = "Reconnect the headset or click Take back headset control to finish cleanup.";
+                                detail.Text = "Reconnect the headset or click the \"Take back headset control\" button to finish cleanup.";
                             }
                         });
                 } catch (Exception) { }
@@ -1015,7 +1015,7 @@ namespace PFDMHeadset
             options.Controls.Add(connectionCard,0,0);
             Panel connectionBlock=Block();connectionCard.Controls.Add(connectionBlock);
             InfoRow connectionTitle=new InfoRow(Theme.Heading(Theme.Glyph.Connection,"Headset connection"),
-                "How this PC reaches the headset for mirroring and Headset settings: Wi-Fi, or USB with a cable. Pair Wi-Fi by USB sets up Wi-Fi once with the cable; Pair by code does it without one.",Theme.HeadingInset);
+                "How this PC reaches the headset for mirroring and Headset settings: Wi-Fi, or USB with a cable. The \"Pair Wi-Fi by USB\" button sets up Wi-Fi once with the cable; the \"Pair by code\" button does it without one.",Theme.HeadingInset);
             connectionTitle.Name="connectionTitle";
             connection=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,Font=Theme.Font(10F,FontStyle.Regular),BackColor=page};
             connection.Items.AddRange(new object[]{"USB","Wi-Fi"});connection.SelectedIndex=1;
@@ -1749,8 +1749,8 @@ namespace PFDMHeadset
                 SetActive(true); statusBadge.Text = "STARTING";
                 status.Text = guestPcvr ? "Starting view-only mirror…" : (mode == "view" ? "Starting mirroring…" : "Connecting the control session…");
                 detail.Text = guestPcvr
-                    ? "View only while " + (hostBackendName ?? "PC VR Direct") + " is connected. Stop mirroring closes only this mirror; PC VR stays connected."
-                    : (mode == "view" ? "Close the mirror window or choose Stop to end the session." : "Detecting the foreground app. Stop session ends it.");
+                    ? "View only while " + (hostBackendName ?? "PC VR Direct") + " is connected. The \"Stop mirroring\" button closes only this mirror; PC VR stays connected."
+                    : (mode == "view" ? "Close the mirror window or press the \"Stop session\" button to end the session." : "Detecting the foreground app. The \"Stop session\" button ends it.");
                 process.Start(); launched = true; process.BeginOutputReadLine(); process.BeginErrorReadLine();
             } catch (Exception ex) {
                 if (launched) RequestStop("session start failed");
@@ -1818,7 +1818,7 @@ namespace PFDMHeadset
                 connectionFailureSeen = false;
                 SetActive(true);
                 status.Text = "Starting mirroring…";
-                detail.Text = "Close the mirror window or choose Stop to end the session.";
+                detail.Text = "Close the mirror window or press the \"Stop session\" button to end the session.";
                 statusBadge.Text = "STARTING";
                 process.Start();
                 launched = true;
@@ -1995,7 +1995,7 @@ namespace PFDMHeadset
                 if (restored || noSetup) { statusBadge.Text = "READY"; status.Text = noSetup ? "No headset is set up yet" : (wasGuest ? "Mirror could not start" : "The session could not continue"); }
                 detail.Text = needsCable ? PairWifiHint.WithCable(reason) : reason + (noSetup || reason.IndexOf("Take back headset control", StringComparison.Ordinal) >= 0 ? ""
                     : restored ? (wasGuest ? " PC VR Direct was left untouched." : " The headset is back as it was.")
-                    : (wasGuest ? " Check the mirror log; PC VR Direct was not stopped." : " Click Take back headset control to put the headset right."));
+                    : (wasGuest ? " Check the mirror log; PC VR Direct was not stopped." : " Click the \"Take back headset control\" button to put the headset right."));
                 if (!closing && !testInput) {
                     using (var warning = new SessionWarning(wasGuest ? "Mirror ended" : "Session ended", detail.Text, logPath)) {
                         // ShowDialog pumps the timer while the owner recovers a dead control process.
@@ -2134,7 +2134,7 @@ namespace PFDMHeadset
             flatView.Enabled=stereoView.Enabled=fps.Enabled=captureQuality.Enabled=mirrorChoice.Enabled=pictureRenderer.Enabled=choicesEnabled;
             tracking3.Enabled=tracking6.Enabled=choicesEnabled && !trackingHeld;
             RefreshSoundUi();
-            if (RecoveryBlocked) { statusBadge.Text = "CHECK REQUIRED"; status.Text = "Previous restoration needs checking"; detail.Text = "Click Take back headset control to finish putting the headset back. Start and settings work again after it."; }
+            if (RecoveryBlocked) { statusBadge.Text = "CHECK REQUIRED"; status.Text = "Previous restoration needs checking"; detail.Text = "Click the \"Take back headset control\" button to finish putting the headset back. Start and settings work again after it."; }
             if (interruptedSession != null) ShowInterruptedStatus(resetResultFile != null);
         }
 
@@ -2150,7 +2150,7 @@ namespace PFDMHeadset
         {
             statusBadge.Text = running ? "RESTORING" : "CHECK REQUIRED";
             status.Text = running ? "Restoring the settings from before the interrupted session…" : "The interrupted session still needs to be restored.";
-            detail.Text = running ? "Keep the headset connected while the Manager finishes." : "Click Take back headset control to retry. Keep the headset connected.";
+            detail.Text = running ? "Keep the headset connected while the Manager finishes." : "Click the \"Take back headset control\" button to retry. Keep the headset connected.";
             if (interruptedWarning != null) interruptedWarning.RecoveryStatus(interruptedSession, status.Text + " " + detail.Text);
         }
 
@@ -2304,7 +2304,7 @@ namespace PFDMHeadset
                     result=HumanReset.Request(appFolder,resetStop,resetRun,null,usbPreferred);
                     resetResultFile=result;
                 }
-                if(!IsDisposed)BeginInvoke((Action)delegate {statusBadge.Text="TAKING BACK";status.Text="Mouse released. Restoring normal headset control…";detail.Text="Take back headset control works outside the control window. Keep the headset connected.";});
+                if(!IsDisposed)BeginInvoke((Action)delegate {statusBadge.Text="TAKING BACK";status.Text="Mouse released. Restoring normal headset control…";detail.Text="The \"Take back headset control\" button works outside the control window. Keep the headset connected.";});
             } catch(Exception ex) {
                 if(!IsDisposed)BeginInvoke((Action)delegate {statusBadge.Text="NEEDS CHECKING";status.Text=ex.Message;});
             }
@@ -2420,12 +2420,12 @@ namespace PFDMHeadset
                         if(reset.TryGetValue("quiet",out quiet)&&quiet is bool&&(bool)quiet) {
                             statusBadge.Text=ok ? "RESTORED" : "NEEDS CHECKING";
                             status.Text=ok ? "The headset is back as it was before the last session." : "The headset could not be put back as it was.";
-                            detail.Text=ok ? "It was not woken. You can start another session." : "Check that the headset is connected, then press Take back headset control.";
+                            detail.Text=ok ? "It was not woken. You can start another session." : "Check that the headset is connected, then press the \"Take back headset control\" button.";
                             return;
                         }
                         statusBadge.Text=ok ? "CONTROL RESTORED" : "NEEDS CHECKING";
                         status.Text=ok ? "Mouse released. Check the headset for Home or an exit prompt." : "Recovery was not fully confirmed. See the log for details.";
-                        detail.Text=ok ? "Tracking and displays are back on, and hand tracking is as it was before. You can start another session." : "Press Take back headset control again, or restart the headset.";
+                        detail.Text=ok ? "Tracking and displays are back on, and hand tracking is as it was before. You can start another session." : "Press the \"Take back headset control\" button again, or restart the headset.";
                     }
                 } catch(IOException) {} catch(ArgumentException) {}
                 return;
@@ -2505,17 +2505,17 @@ namespace PFDMHeadset
                 if (failure == null && ready && controlSwitching) {
                     statusBadge.Text = "RUNNING";
                     status.Text = "Switching control…";
-                    detail.Text = "The picture keeps running. Stop session ends the session.";
+                    detail.Text = "The picture keeps running. The \"Stop session\" button ends the session.";
                     return;
                 }
                 if (failure == null && ready && reportedControl == "view") {
                     statusBadge.Text = "RUNNING";
                     if (guestMirrorSession) {
                         status.Text = "Mirroring · view only (PC VR)";
-                        detail.Text = "Showing the headset picture while PC VR Direct is connected. Stop mirroring closes only this mirror.";
+                        detail.Text = "Showing the headset picture while PC VR Direct is connected. The \"Stop mirroring\" button closes only this mirror.";
                     } else {
                         status.Text = "Mirroring · control off";
-                        detail.Text = controlError ?? "Cursor mode or Motion controllers mode switches control on in this same window. Stop session ends it.";
+                        detail.Text = controlError ?? "Cursor mode or Motion controllers mode switches control on in this same window. The \"Stop session\" button ends it.";
                     }
                     return;
                 }
@@ -2530,8 +2530,8 @@ namespace PFDMHeadset
                     bool missingPhysical = experimental && failure.IndexOf("physical right controller", StringComparison.OrdinalIgnoreCase) >= 0;
                     bool staleLock = !missingPhysical && IsStaleReservation();
                     status.Text = missingPhysical ? "DeoVR: right controller unavailable." : staleLock ? "Previous session left a stale lock." : failure;
-                    detail.Text = missingPhysical ? "Connect or wake the physical right controller, then start Motion controllers mode again. No virtual input was published." : staleLock ? "A previous session ended unexpectedly and left a lock file. Click Take back headset control below to clear it." : "Input did not start. Stop session ends this attempt. The control window shows details.";
-                    if (PairWifiHint.Needed(failure)) { connectionFailureSeen = true; detail.Text = "Input did not start. Stop session ends this attempt. " + PairWifiHint.Sentence; }
+                    detail.Text = missingPhysical ? "Connect or wake the physical right controller, then start Motion controllers mode again. No virtual input was published." : staleLock ? "A previous session ended unexpectedly and left a lock file. Click the \"Take back headset control\" button below to clear it." : "Input did not start. The \"Stop session\" button ends this attempt. The control window shows details.";
+                    if (PairWifiHint.Needed(failure)) { connectionFailureSeen = true; detail.Text = "Input did not start. The \"Stop session\" button ends this attempt. " + PairWifiHint.Sentence; }
                     return;
                 }
                 statusBadge.Text = ready ? "RUNNING" : "STARTING";
@@ -2539,23 +2539,23 @@ namespace PFDMHeadset
                 if (ready && control == "preparing") {
                     statusBadge.Text = "STARTING";
                     status.Text = "Preparing Cursor mode…";
-                    detail.Text = "Wait for Cursor mode in the control window. Stop session cancels it.";
+                    detail.Text = "Wait for Cursor mode in the control window. The \"Stop session\" button cancels it.";
                     return;
                 }
                 if (ready && experimental) {
                     statusBadge.Text = "EXPERIMENTAL";
                     status.Text = "Control · " + controlLabel + (controllable ? "" : " · input paused");
                     detail.Text = controlError ?? cursorError ?? (!controllable
-                        ? "Wait for input to resume in the control window, or choose Stop session."
-                        : (String.IsNullOrEmpty(currentApp) ? "" : currentApp + " · ") + "Capture mouse to aim; click to select; R goes back; RCtrl+Esc releases the mouse. Stop session restores the baseline.");
+                        ? "Wait for input to resume in the control window, or choose the \"Stop session\" button."
+                        : (String.IsNullOrEmpty(currentApp) ? "" : currentApp + " · ") + "Capture mouse to aim; click to select; R goes back; RCtrl+Esc releases the mouse. The \"Stop session\" button puts the headset back.");
                     return;
                 }
                 status.Text = ready ? currentMode == null ? "The control session is active" : "Control · " + (manualOverride ? "Manual Home cursor" : currentMode == "cursor" ? "Cursor" : "Motion controllers") + (controllable ? "" : " · input unavailable in this app") : "Preparing the control session…";
-                detail.Text = ready ? currentApp == null ? "Home: mouse and wheel. Game: Capture mouse, WASD, RCtrl+Esc to release. Stop session ends it." : (manualOverride ? "Detected app: " : "") + currentApp + " · change the mode in the control window." : (String.IsNullOrEmpty(step) ? "Preparing the headset." : step.TrimEnd('.', '…') + ".") + " This takes up to a minute. Stop session cancels it.";
+                detail.Text = ready ? currentApp == null ? "Home: mouse and wheel. Game: Capture mouse, WASD, RCtrl+Esc to release. The \"Stop session\" button ends it." : (manualOverride ? "Detected app: " : "") + currentApp + " · change the mode in the control window." : (String.IsNullOrEmpty(step) ? "Preparing the headset." : step.TrimEnd('.', '…') + ".") + " This takes up to a minute. The \"Stop session\" button cancels it.";
                 if (ready && (controlError ?? cursorError) != null) detail.Text = controlError ?? cursorError;
                 if (!ready && mouseStartMode == "view") {
                     status.Text = guestMirrorSession ? "Starting view-only mirror…" : "Starting mirroring…";
-                    detail.Text = guestMirrorSession ? "Joining the active PC VR Direct connection (Raw mirror, view only)." : "Close the mirror window or choose Stop to end the session.";
+                    detail.Text = guestMirrorSession ? "Joining the active PC VR Direct connection (Raw mirror, view only)." : "Close the mirror window or press the \"Stop session\" button to end the session.";
                 }
                 return;
             }
@@ -2819,7 +2819,7 @@ namespace PFDMHeadset
             } else if (switchMode != null) {
                 // The mode does not start; the "Disconnecting PC VR, then starting" line must not stay.
                 status.Text = pcStatusBefore ?? "";
-                if (RecoveryBlocked) detail.Text = "Check what PC VR Direct put back first: click Take back headset control.";
+                if (RecoveryBlocked) detail.Text = "Check what PC VR Direct put back first: click the \"Take back headset control\" button.";
             }
             SetActive(session != null);
             RefreshBattery();
@@ -2882,8 +2882,8 @@ namespace PFDMHeadset
                 bool stale = IsStaleReservation();
                 status.Text = stale ? "Wi-Fi pairing blocked by a stale session lock." : "Wi-Fi pairing did not start: headset is busy.";
                 detail.Text = stale
-                    ? "A previous session left a lock file. Click Take back headset control to clear it."
-                    : failure + " If no session is running, click Take back headset control.";
+                    ? "A previous session left a lock file. Click the \"Take back headset control\" button to clear it."
+                    : failure + " If no session is running, click the \"Take back headset control\" button.";
             } else {
                 int end = failure.IndexOf(". ", StringComparison.Ordinal);
                 status.Text = (refused ? "Wi-Fi pairing did not start: " : "Wi-Fi pairing did not finish: ") + (end > 0 ? failure.Substring(0, end + 1) : failure);
@@ -3598,7 +3598,7 @@ namespace PFDMHeadset
             if(!lostTracking && !trackingFixBusy && trackingAutoTimer != null) trackingAutoTimer.Stop();
             string trackingText = TrackingStatusText(lostTracking, trackingFixNotice);
             if (!trackingFixBusy && OptionalFlag(result, "tracking_restore_pending") == true)
-                trackingText = "6DoF off. Press Fix tracking to turn it on.";
+                trackingText = "6DoF off. Press the \"Fix tracking\" button to turn it on.";
             string prevBatteryText = batteryLine.Text;
             batteryLine.Text=text+hubHelper.UpdateNotice+modeSuffix+extremeSuffix+(trackingText.Length>0?" · "+trackingText:"")+(stateSuffix.Length>0?" · "+stateSuffix:"")+BatteryAdvice(result)+(untested!=null?" · Firmware not tested":"")+(asking!=null?" · The headset is asking: "+asking:"");
             List<string> choices=asking!=null?HeadsetQuestionButtons(result):new List<string>();bool relayout=clearQuestion.Visible!=(asking!=null) || batteryLine.Text!=prevBatteryText;clearQuestion.Visible=asking!=null;
@@ -4142,7 +4142,7 @@ namespace PFDMHeadset
     // asking for a USB data cable once. The helpers keep their own wording; the launcher only adds this sentence.
     internal static class PairWifiHint
     {
-        internal const string Sentence = "Connect the USB cable and press Pair Wi-Fi by USB, or use Pair by code.";
+        internal const string Sentence = "Connect the USB cable and press the \"Pair Wi-Fi by USB\" button, or use the \"Pair by code\" button.";
 
         internal static bool Needed(string message)
         {

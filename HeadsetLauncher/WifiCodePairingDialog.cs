@@ -56,7 +56,7 @@ namespace PFDMHeadset
             Dock = DockStyle.Fill,
             ForeColor = Theme.Muted,
             UseMnemonic = false,
-            Text = "Detect or type the headset's pairing IP:port and 6-digit code, then press Pair over Wi-Fi."
+            Text = "Detect or type the headset's pairing IP:port and 6-digit code, then press the \"Pair over Wi-Fi\" button."
         };
         private readonly Button pairBtn = new Button
         {
@@ -317,7 +317,7 @@ namespace PFDMHeadset
                         else
                         {
                             statusLabel.ForeColor = Theme.Warning;
-                            statusLabel.Text = "Detected " + found.Count + " pairing addresses and none was chosen. Press Detect on network to choose one, or type the IP:port the headset shows.";
+                            statusLabel.Text = "Detected " + found.Count + " pairing addresses and none was chosen. Press the \"Detect on network\" button to choose one, or type the IP:port the headset shows.";
                         }
                     }
                     else
@@ -365,7 +365,7 @@ namespace PFDMHeadset
                 statusLabel.ForeColor = Theme.Warning;
                 statusLabel.Text = AddressOnly
                     ? "Enter the IP address & port shown on the headset's Wireless debugging page (for example 10.0.0.25:38269)."
-                    : "Enter the pairing address shown in the headset as IP:port (for example 10.0.0.25:37123), or click Detect on network.";
+                    : "Enter the pairing address shown in the headset as IP:port (for example 10.0.0.25:37123), or click the \"Detect on network\" button.";
                 endpointBox.Focus();
                 return;
             }
@@ -570,7 +570,7 @@ namespace PFDMHeadset
             return String.Join(Environment.NewLine, new string[]
             {
                 "TWO WAYS TO PAIR",
-                "\u2022 With a USB cable: press Pair Wi-Fi by USB on the main window. The first time, this PC needs the USB driver that comes with the Manager.",
+                "\u2022 With a USB cable: press the \"Pair Wi-Fi by USB\" button on the main window. The first time, this PC needs the USB driver that comes with the Manager.",
                 "\u2022 Without a cable: pair by code in this window. The first time, the headset needs the PFDM Manager helper app.",
                 "If the USB driver is already on this PC, use the cable. Otherwise both ways are equally valid.",
                 "",
@@ -584,7 +584,7 @@ namespace PFDMHeadset
                 "3. Switch Use wireless debugging On, if it is off. If the headset asks, choose Always allow on this network, so the Manager finds it again after a restart.",
                 "4. Tap Pair device with pairing code. A window shows an IP address & port and a 6-digit code. Keep it open.",
                 "   The code window closes when the headset's screen turns off, after about a minute. If it closed, tap Pair device with pairing code again for a new code.",
-                "5. On this PC, press Detect on network (or type the IP address & port), type the 6-digit code and press Pair over Wi-Fi.",
+                "5. On this PC, press the \"Detect on network\" button (or type the IP address & port), type the 6-digit code and press the \"Pair over Wi-Fi\" button.",
                 "",
                 "STAYING AUTHORISED AFTERWARDS",
                 "\u2022 Keep this PC \u201callowed\u201d in the headset (recommended default): sets Android's Disable adb authorization timeout on the headset. Your PC stays authorised even if the headset stays switched off for weeks or months."
@@ -656,7 +656,7 @@ namespace PFDMHeadset
             list.DoubleClick += delegate { use.PerformClick(); };
             AcceptButton = use; CancelButton = cancel;
             HoverHelp.Text["PairingAddressChoice/pairAddressList"] = "The pairing addresses found on your network. Choose the one the headset in your hands shows. Nothing is sent until you choose one.";
-            HoverHelp.Text["PairingAddressChoice/Use this address"] = "Fills this address into the pairing window. The code is only sent when you press Pair over Wi-Fi there.";
+            HoverHelp.Text["PairingAddressChoice/Use this address"] = "Fills this address into the pairing window. The code is only sent when you press the \"Pair over Wi-Fi\" button there.";
             HoverHelp.Text["PairingAddressChoice/Cancel"] = "Closes this box without choosing an address.";
             Theme.Apply(this, use);
             HoverHelp.Apply(this);

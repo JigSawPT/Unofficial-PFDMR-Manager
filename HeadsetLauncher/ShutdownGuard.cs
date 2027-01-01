@@ -103,7 +103,7 @@ namespace PFDMHeadset {
             if (!ending) { Release(); return "Windows cancelled the shutdown; the session is stopping anyway."; }
             if (!stillRunning) return null;
             return "Windows ended the session after " + Math.Round((now - began).TotalSeconds) + " seconds, before the headset was put back. " +
-                "The headset puts its tracking back by itself within about 15 seconds; at the next start use Take back headset control for the rest.";
+                "The headset puts its tracking back by itself within about 15 seconds; at the next start use the \"Take back headset control\" button for the rest.";
         }
 
         internal void Release() {

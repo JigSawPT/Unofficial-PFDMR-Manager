@@ -366,7 +366,7 @@ namespace PFDMHeadset
             object current;
             bool upToDate = now != null && now.TryGetValue("up_to_date", out current) && current is bool && (bool)current;
             if (Flag(now, "app_newer")) return "In the headset: a newer version than this Manager's. Update the Manager on this PC.";
-            if (!upToDate) return "In the headset: an older version. Press Update.";
+            if (!upToDate) return "In the headset: an older version. Press the \"Update\" button.";
             return Flag(now, "ready") ? "In the headset: installed and ready."
                 : "In the headset: installed. It gets ready when the Manager connects to the headset.";
         }
@@ -394,7 +394,7 @@ namespace PFDMHeadset
             if (!removeAsked)
             {
                 removeAsked = true; remove.Text = "Confirm removal";
-                status.Text = "The headset app and its files leave the headset; the headset's own settings stay as they are. Press Confirm removal to remove it.";
+                status.Text = "The headset app and its files leave the headset; the headset's own settings stay as they are. Press the \"Confirm removal\" button to remove it.";
                 return;
             }
             SetBusy(true);

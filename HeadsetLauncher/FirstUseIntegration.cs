@@ -99,7 +99,7 @@ namespace PFDMHeadset {
                 if(IsDisposed||Disposing)return;
                 if(guide.LastOperation=="pair")SetPairFeedback(success?"ready":FirstUseModel.Text(reply,"reason"));
                 statusBadge.Text=success?"READY":"CHECK REQUIRED";
-                status.Text=success?"First-use operation finished.":"Setup did not finish. Open Setup guide to try again.";
+                status.Text=success?"First-use operation finished.":"Setup did not finish. Press the \"Setup guide\" button to try again.";
                 detail.Text=success?"The guide was closed. Connection setup was not marked complete.":
                     failure??FirstUseModel.Text(reply,"error");
             }finally {

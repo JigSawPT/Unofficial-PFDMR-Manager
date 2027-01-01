@@ -153,7 +153,7 @@ function Expand-PortableArchive([string]$Archive, [string]$Stage, $Item) {
 # from their own publishers, with the same pinned hash and the same code as the rest, on first setup or first use. This needs internet once.
 function Get-PortableFirstUseDownloadText($Item, [string]$Reason) {
     return ('Could not download ' + $Item.name + ' (' + $Reason + '). It is not in this package: it is downloaded once from its publisher, ' +
-        'so this PC needs internet once. Connect, then press Prepare tools again; or tick Work offline to open the Manager without it for now.')
+        'so this PC needs internet once. Connect, then press the "Prepare tools" button again; or tick "Work offline" to open the Manager without it for now.')
 }
 
 function Test-PortableArchiveCached([string]$Base, $Item) {

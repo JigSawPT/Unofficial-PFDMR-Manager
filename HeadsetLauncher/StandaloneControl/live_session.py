@@ -503,7 +503,7 @@ class LiveSession(Session):
         if changed is not None:
             changed('tracking_lost', lost)
         if lost:
-            self.status('Headset lost tracking · press Fix tracking')
+            self.status('Headset lost tracking · press the "Fix tracking" button')
         else:
             self.status('Headset tracking recovered.')
 
@@ -848,7 +848,7 @@ class LiveSession(Session):
                         elif self.home_widget and self.mode=='cursor' and not self.cursor:self.home_widget.set_mode('hand',wait=False)
                         if not self.cursor:self.mode='hand'
                     if package == 'com.android.permissioncontroller':
-                        self.status('Android permission request · press Read system dialog to choose an action')
+                        self.status('Android permission request · press the "Read system dialog" button to choose an action')
                         self.changed('unavailable', 'Input paused while ' + __import__('window_theme').in_front_name(package) + ' is in front.')
                         continue
                     if not pid.isdecimal(): raise RuntimeError('One foreground app process is required.')
@@ -926,7 +926,7 @@ class LiveSession(Session):
                     break
         if state=='paused':
             self.shell('input','keyevent','3')
-            self._wait(lambda:self.home_widget.read_focus()=='active',8,'The Home did not take its own controllers back. Click Take back headset control.')
+            self._wait(lambda:self.home_widget.read_focus()=='active',8,'The Home did not take its own controllers back. Click the "Take back headset control" button.')
             return True
         return False
 

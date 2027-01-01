@@ -180,7 +180,7 @@ def disconnect(*, find=active, sleep=time.sleep, clock=time.monotonic, alive=is_
         return {'disconnected': False, 'message': 'No PC VR connection is open. Nothing was changed.'}
     name = PCVR_BACKENDS[connection['backend']]
     if not connection['cli']:
-        raise RuntimeError('This ' + name + ' connection was opened in the PC VR Direct window. Press Disconnect there. Nothing was changed.')
+        raise RuntimeError('This ' + name + ' connection was opened in the PC VR Direct window. Press the "Disconnect" button there. Nothing was changed.')
     mark = read_json(connection['run'] / MARK)
     if not mark.get('stop_file'):
         raise RuntimeError('The file that says how to close this ' + name + ' connection cannot be read. Nothing was changed.')

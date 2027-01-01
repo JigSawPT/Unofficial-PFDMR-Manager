@@ -66,7 +66,7 @@ def release_on_escape(captured, chord_edge):
     the PC VR pad already uses.
     """
     return bool(captured) and bool(chord_edge)
-CURSOR_NEEDS_HOME = 'Cursor mode is available in Home · press Home (RCtrl+H), then Cursor mode'
+CURSOR_NEEDS_HOME = 'Cursor mode is available in Home · press the "Home" button (RCtrl+H), then the "Cursor mode" button'
 
 def home_qe_labels(turn_in_home):
     """Button text and hover help for Q / E: view turn in Home (controllers mode), right stick in immersive apps."""
@@ -194,17 +194,17 @@ def ended_text(message, had_picture):
 def lost_notice_text(reason):
     """Distinguish physical takeover, docking, headset sleep and tracking repair while the picture stays on."""
     if str(reason or '').startswith('Controller charging'):
-        return 'Controller charging interrupted control\nPress Motion controllers or Cursor to take control again'
+        return 'Controller charging interrupted control\nPress the "Motion controllers mode" or "Cursor mode" button to take control again'
     if str(reason or '').startswith('Fixing tracking'):
-        return 'Fixing tracking switched control off\nPress Motion controllers or Cursor to take control again'
+        return 'Fixing tracking switched control off\nPress the "Motion controllers mode" or "Cursor mode" button to take control again'
     if str(reason or '').startswith('The headset went to sleep'):
-        return 'The headset went to sleep\nWake it if needed. Press Motion controllers or Cursor to resume.'
+        return 'The headset went to sleep\nWake it if needed. Press the "Motion controllers mode" or "Cursor mode" button to resume.'
     return 'A controller was switched on\nControl from this PC is off · switch it off to take control again'
 
 def tracking_banner_message(state, *, failed=False):
     """The amber Lost Tracking banner's words for the window state, or None while it is hidden."""
     if failed or (state.get('tracking_repair_failed') and state.get('tracking_lost')):
-        return 'Headset lost tracking · press Fix tracking'
+        return 'Headset lost tracking · press the "Fix tracking" button'
     if not state.get('tracking_lost') or state.get('closing'):
         return None
     # The banner does not depend on what the window is doing (preparing controls, input paused, reconnecting): a
@@ -216,7 +216,7 @@ def tracking_banner_message(state, *, failed=False):
         return 'Headset lost tracking · trying to fix it by itself…'
     if state.get('window_video') is not None:
         return 'Headset lost tracking · 2D windows pause until tracking returns'
-    return 'Headset lost tracking · press Fix tracking'
+    return 'Headset lost tracking · press the "Fix tracking" button'
 
 def battery_band(reading):
     """The percent for the band round the picture, or None: only on this PC's USB port and under 40 %."""
@@ -1094,7 +1094,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
     # Lost Tracking pauses 2D windows silently and covers the lenses; keep a visible amber banner
     # with a one-click Fix tracking button over both the 2D live view and the lens view.
     tracking_banner = tk.Frame(canvas, background='#7a5200', padx=14, pady=8)
-    tracking_banner_text = tk.StringVar(value='Headset lost tracking · press Fix tracking')
+    tracking_banner_text = tk.StringVar(value='Headset lost tracking · press the "Fix tracking" button')
     tk.Label(tracking_banner, textvariable=tracking_banner_text, background='#7a5200', foreground='white',
              font=('Segoe UI', 11, 'bold')).pack(side='left', padx=(0, 12))
     def trigger_tracking_repair(auto=False):
@@ -1199,7 +1199,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 ok=proc.returncode==0 and bool(reply.get('success'))
                 errors=reply.get('errors') if isinstance(reply.get('errors'),list) else []
                 err_text='; '.join(str(x) for x in errors if x) or str(reply.get('error') or '').strip() or (proc.stderr or '').strip()
-                msg='Headset control restored. Click Retry to start.' if ok else (err_text or 'Could not take back headset control.')
+                msg='Headset control restored. Click the "Retry" button to start.' if ok else (err_text or 'Could not take back headset control.')
             except Exception as exc:
                 ok=False;msg=str(exc)
             events.put(('takeback_done',(ok,msg)))
@@ -1911,7 +1911,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             if running:
                 for item in running:item.stop()
                 events.put(('headset_displays_changed',True))
-                events.put(('status','Headset displays are on. Press Headset displays on / off again to turn them off.'))
+                events.put(('status','Headset displays are on. Press the "Headset displays on / off" button again to turn them off.'))
             else:
                 # The helper takes some seconds to connect: say so, then confirm when the displays are really off.
                 events.put(('status','Turning the headset displays off…'))
@@ -1921,9 +1921,9 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                     time.sleep(.3)
                 if helper.report.get('turned_off'):
                     events.put(('headset_displays_changed',False))
-                    events.put(('status','Headset displays are off. Press Headset displays on / off again to turn them on.'))
+                    events.put(('status','Headset displays are off. Press the "Headset displays on / off" button again to turn them on.'))
                 else:
-                    events.put(('status','The headset displays could not be turned off. Press Headset displays on / off to try again.'))
+                    events.put(('status','The headset displays could not be turned off. Press the "Headset displays on / off" button to try again.'))
         background(work)
     headset_displays_button=None
     if live:
@@ -2015,7 +2015,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
         refresh_roll_ui()
     def fail_initial_cursor(error, *, can_switch=True):
         state['initial_cursor']=False
-        retry='Return to Home, then press Cursor mode to try again.' if can_switch else 'Press Stop session, return to Home, and start Cursor mode again.'
+        retry='Return to Home, then press the "Cursor mode" button to try again.' if can_switch else 'Press the "Stop session" button, return to Home, and start Cursor mode again.'
         # A reason that already says what to do is shown instead of the generic advice (for example "Leftovers
         # from a previous session… Click Take back headset control" would otherwise be hidden behind "Return to Home").
         if any(hint in str(error) for hint in ('Take back headset control','charger','dock','Stop session')):retry=str(error)
@@ -2056,9 +2056,9 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             # A picture that has not been created yet (None) is still starting, not stopped: it waits like any other
             # start. Only a closed or failed picture ends the wait at once.
             if video is not None and (getattr(video,'closed',False) or video_err):
-                detail=('The headset picture stopped ('+str(video_err)+'). Press Stop session and start again.'
+                detail=('The headset picture stopped ('+str(video_err)+'). Press the "Stop session" button and start again.'
                         if video_err else
-                        'The headset picture stopped before Cursor mode was ready. Press Stop session and start again.')
+                        'The headset picture stopped before Cursor mode was ready. Press the "Stop session" button and start again.')
                 fail_initial_cursor(detail,can_switch=False)
                 return
         if (s is None or state['busy'] or state.get('switching') or
@@ -2157,7 +2157,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             if s.closed or s.follow_stop.is_set():raise InterruptedError('Control switch was cancelled.')
             if s.input_ready and s.video_ready and not getattr(s,'mode_changing',False):return
             time.sleep(.1)
-        raise RuntimeError('The headset did not settle after fixing tracking. Press Motion controllers mode or Cursor mode to take control again.')
+        raise RuntimeError('The headset did not settle after fixing tracking. Press the "Motion controllers mode" or "Cursor mode" button to take control again.')
     def apply_control(target,sequence=None,replace_route=False,reconnect=False,destination=None):
         if state.get('guest_mirror'):
             error='This mirror is view-only while PC VR Direct is connected.'
@@ -2372,7 +2372,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
             record_button.configure(text='Record 10 s',state='normal');return
         media['job']=job
         record_button.configure(text='Stop recording' if job is not None else 'Record 10 s',state='normal')
-        status.set('Record video: '+error if error else 'Waiting for a video keyframe · video only · Stop recording ends it early')
+        status.set('Record video: '+error if error else 'Waiting for a video keyframe · video only · the "Stop recording" button ends it early')
     def where_saved(report):
         folder=media.get('last_folder')
         if folder is None:
@@ -2385,7 +2385,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
         if not job.done.is_set():
             if 'first_source_pts_us' in job.report and not media.get('has_keyframe'):
                 media['has_keyframe']=True
-                if media_current(media['session'],media['video']):status.set('Recording up to 10 seconds · video only · Stop recording ends it early')
+                if media_current(media['session'],media['video']):status.set('Recording up to 10 seconds · video only · the "Stop recording" button ends it early')
             return
         media['job']=None;media['last_report']=dict(job.report)
         record_button.configure(text='Record 10 s',state='normal')
@@ -2633,7 +2633,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 return
             release()
             aim.update(model=AimMap.headset_right(),samples=None,hand='right',generation=s.input_generation)
-            status.set('Click a target in the left-eye image. If the ray misses, use Align aim for this scene.')
+            status.set('Click a target in the left-eye image. If the ray misses, use the "Align aim" button for this scene.')
         else:
             release()
             aim.update(model=None,samples=None,ready_after=None)
@@ -3459,7 +3459,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 status.set(value or 'Headset Menu sent.')
             elif kind=='headset_settings':
                 settings_panel['open']=value=='open';state['settings_open']=settings_panel['open']
-                status.set('Headset settings opened in the headset. Press Headset settings again to close them.' if value=='open' else 'Headset settings closed.')
+                status.set('Headset settings opened in the headset. Press the "Headset settings" button again to close them.' if value=='open' else 'Headset settings closed.')
             elif kind=='headset_displays_changed':
                 s=live_backend[0] or state.get('session')
                 if s is not None:
@@ -3540,7 +3540,7 @@ def play(app='heresphere', *, adopt=False, auto_start=False, stop_file=None, run
                 if getattr(s,'experimental_label',None):release()
                 present_mode('No control · '+window_theme.app_name(s.observed_package)+' · mirror available')
                 phase('window_ready',session=s.id,current_app=s.observed_package,mode=s.mode,control_available=False)
-                if 'com.android.permissioncontroller' in str(s.observed_package):status.set('Android permission request · press Read system dialog to choose an action')
+                if 'com.android.permissioncontroller' in str(s.observed_package):status.set('Android permission request · press the "Read system dialog" button to choose an action')
             elif kind=='text_batch_done':
                 current=state['session']
                 if current is None or current.id!=value[0]:continue

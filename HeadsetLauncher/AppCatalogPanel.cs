@@ -640,8 +640,8 @@ namespace PFDMHeadset {
             windowLineApp=windowLinePackage=null;
         }
         internal Action RefreshHeadsetQuestion;
-        const string ControllerSteps="Dismiss it, start Motion controllers mode, then press Open on headset.";
-        const string AfterDismiss="Start Motion controllers mode, then press Open on headset.";
+        const string ControllerSteps="Dismiss it, start Motion controllers mode, then press the \"Open on headset\" button.";
+        const string AfterDismiss="Start Motion controllers mode, then press the \"Open on headset\" button.";
         internal void HeadsetQuestionShown(string title) {
             if(busy) return;
             if(title!=null && message.Text==AfterDismiss) ShowIdleStatus();
@@ -809,7 +809,7 @@ namespace PFDMHeadset {
                 string restore="restore:"+installedBuild+":"+build+":"+Convert.ToString(previous["sha256"]);
                 if(confirmed!=restore) {
                     message.Text=(state=="installed_is_newer"?newer:"The headset and SteamVR both have Steam Link build "+installedBuild+".")+
-                        " If it does not connect, press Put back Steam Link to install saved build "+build+". The app's data is kept.";
+                        " If it does not connect, press the \"Put back Steam Link\" button to install saved build "+build+". The app's data is kept.";
                     steamLinkOffer=restore;steamLink.Text="Put back Steam Link";
                     return;
                 }
@@ -844,7 +844,7 @@ namespace PFDMHeadset {
             if(removeOffer!=app.package) {
                 removeOffer=app.package;remove.Text="Confirm";  // the name is in the line below; on the button it did not fit, nor did "Confirm removal"
                 message.Text="This removes "+app.label+" ("+app.package+") from the headset, with its data. "+
-                    (requireBackup.Checked?"The app file is copied to this PC first. ":"No copy is made first. ")+"Press Confirm to remove it.";
+                    (requireBackup.Checked?"The app file is copied to this PC first. ":"No copy is made first. ")+"Press the \"Confirm\" button to remove it.";
                 return;
             }
             DisarmRemove();UpdatePreviousApk(null);

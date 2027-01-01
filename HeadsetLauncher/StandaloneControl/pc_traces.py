@@ -75,11 +75,11 @@ DRIVER_BOX = 'Also remove the USB driver'
 DRIVER_WARNING = 'Other Android tools that use this driver may stop seeing their device.'
 # The line before each button that makes a lasting change on this PC. The same words are in
 # HoverHelpText.cs, FirstUse/content.json and workarounds.py; a test keeps them equal.
-LASTING = 'This stays on your PC until you press Remove everything the Manager added, in the Manager menu.'
-STOP_PCVR = 'PC VR is connected. Press Disconnect in PC VR Direct, or run pfdm.ps1 pcvr disconnect, first.'
+LASTING = 'This stays on your PC until you press "Remove everything the Manager added to this PC", in the Manager menu.'
+STOP_PCVR = 'PC VR is connected. Press the "Disconnect" button in PC VR Direct, or run pfdm.ps1 pcvr disconnect, first.'
 STOP_SESSION = 'Stop the session first.'
-MANAGER_OPEN = ('The Manager is open. Stop any session and exit the Manager first, or use Remove everything the '
-                'Manager added in its Manager menu.')
+MANAGER_OPEN = ('The Manager is open. Stop any session and exit the Manager first, or use "Remove everything the '
+                'Manager added to this PC" in its Manager menu.')
 DONE_IN_MANAGER = 'Done. Exit the Manager now, then you can delete its folder.'
 DONE = 'Done. You can delete the Manager\'s folder now.'
 LEFT = 'Some things are still on this PC: see the list.'
@@ -104,7 +104,7 @@ NAMES = {
 }
 ORDER = ('addon', 'hand_tracking', 'picture', 'keep_open', 'firewall', 'adb_firewall', 'openxr', 'driver', 'shortcut', 'adb', 'record')
 ELEVATED = ('firewall', 'adb_firewall', 'openxr', 'driver')
-CLOSE_STEAMVR = 'close SteamVR, then press Remove again'
+CLOSE_STEAMVR = 'close SteamVR, then press the "Remove" button again'
 
 
 # ----- reading this PC -----

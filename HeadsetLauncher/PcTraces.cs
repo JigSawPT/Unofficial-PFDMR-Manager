@@ -87,7 +87,7 @@ namespace PFDMHeadset
         internal const string MenuText = "Remove everything the Manager added to this PC…";
         internal const string DriverBox = "Also remove the USB driver";
         internal const string DriverWarning = "Other Android tools that use this driver may stop seeing their device.";
-        internal const string Lasting = "This stays on your PC until you press Remove everything the Manager added, in the Manager menu.";
+        internal const string Lasting = "This stays on your PC until you press \"Remove everything the Manager added to this PC\", in the Manager menu.";
         internal const string StopSession = "Stop the session first.";
         internal const string ClosePcVr = "Close the PC VR game window first.";
         internal const string NotTouched = "Not touched: your captures, the .NET runtime, Python, this PC's key for the headset, the headset's permission for this PC, and Steam's own settings and firewall rules.";
@@ -237,7 +237,7 @@ namespace PFDMHeadset
             table.RowStyles[5].Height = 46; table.RowStyles[6].Height = 48;
             Controls.Add(table);
             table.Controls.Add(new Label { Name = "pcTracesIntro", AutoSize = true, MaximumSize = new Size(676, 0), UseMnemonic = false,
-                Text = "What the Manager added to this PC outside its own folder. Nothing changes until you press Remove." }, 0, 0);
+                Text = "What the Manager added to this PC outside its own folder. Nothing changes until you press the \"Remove\" button." }, 0, 0);
             list.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Theme.Card(list);
             table.Controls.Add(list, 0, 1);

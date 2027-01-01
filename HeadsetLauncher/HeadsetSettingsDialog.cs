@@ -95,7 +95,7 @@ namespace PFDMHeadset
         private readonly Label freqObserved = new Label { Text = "Current refresh rate: checking…", AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Font(9.5F, FontStyle.Bold) };
         private readonly ListBox freqList = new ListBox { Name = "homeFrequency", IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Top, Font = Theme.Font(10.5F, FontStyle.Regular), Enabled = false };
         private readonly Marquee freqProgress = new Marquee { Dock = DockStyle.Fill, Visible = false };
-        private readonly TextBox freqResult = new PFDMHeadset.Shown.NoteBox { Text = "Refresh status reads the headset without waking or restarting it.", Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.None, BorderStyle = BorderStyle.None, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular), TabStop = false };
+        private readonly TextBox freqResult = new PFDMHeadset.Shown.NoteBox { Text = "The \"Refresh status\" button reads the headset without waking or restarting it.", Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.None, BorderStyle = BorderStyle.None, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular), TabStop = false };
         private readonly Button freqRefresh = new Button { Name = "freqRefresh", Text = "Refresh status" };
         private readonly Button freqApply = new Button { Text = "Apply and restart Home", Enabled = false };
 
@@ -582,7 +582,7 @@ namespace PFDMHeadset
             sTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             foreach (int h in new int[] { 38, 28, 36, 26, 28, 28, 34, 36, 30, 40 }) sTable.RowStyles.Add(new RowStyle(SizeType.Absolute, h));
             sTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            sTable.Controls.Add(new Label { Text = "Saved automatically on this PC for every session. Stop session puts the headset back as it was.", Dock = DockStyle.Fill, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular) }, 0, 0);
+            sTable.Controls.Add(new Label { Text = "Saved automatically on this PC for every session. The \"Stop session\" button puts the headset back as it was.", Dock = DockStyle.Fill, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular) }, 0, 0);
             sTable.Controls.Add(keepAppsRunning, 0, 1);
             sTable.Controls.Add(new Label { Text = "Apps keep playing on a desk instead of pausing when nobody wears the headset.", Dock = DockStyle.Fill, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular), Margin = new Padding(20, 0, 0, 2) }, 0, 2);
             sTable.Controls.Add(new Label { Text = "When you wear the headset during a session:", Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft, Margin = new Padding(20, 2, 0, 2) }, 0, 3);
@@ -775,7 +775,7 @@ namespace PFDMHeadset
             profile.Margin = new Padding(0, 6, 10, 0);
             saveProfile.Size = new Size(134, 34); saveProfile.Margin = new Padding(0, 3, 8, 0);
             deleteProfile.Size = new Size(142, 34); deleteProfile.Margin = new Padding(0, 3, 14, 0);
-            Label profHint = new Label { Text = "Saves/loads custom values; press Apply on each tab you want to send.", AutoSize = false, Size = new Size(420, 22), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular), Margin = new Padding(0, 8, 0, 0) };
+            Label profHint = new Label { Text = "Custom values; to send them, press the \"Apply\" button on each tab.", AutoSize = false, Size = new Size(420, 22), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Muted, Font = Theme.Font(9F, FontStyle.Regular), Margin = new Padding(0, 8, 0, 0) };
             profFlow.Controls.AddRange(new Control[] { profLabel, profile, saveProfile, deleteProfile, profHint });
             profCard.Controls.Add(profFlow);
             outer.Controls.Add(profCard, 0, 1); outer.SetColumnSpan(profCard, 2);
@@ -809,7 +809,7 @@ namespace PFDMHeadset
             nTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 134));
             nTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             foreach (int h in new int[] { 20, 20, 20, 20, 20, 20, 20, 20, 20, 34 }) nTable.RowStyles.Add(new RowStyle(SizeType.Absolute, h));
-            Label nowNote = Note("Read every 10 s while this tab is open; GPU and eye via Read from Home.");
+            Label nowNote = Note("Read every 10 s here; GPU and eye with the \"Read from Home\" button.");
             nTable.Controls.Add(nowNote, 0, 0); nTable.SetColumnSpan(nowNote, 2);
             AddPair(nTable, 1, "CPU maximum", nowCpu);
             AddPair(nTable, 2, "Wi-Fi", nowWifi);
@@ -1015,12 +1015,12 @@ namespace PFDMHeadset
             ShowAdvanced(AdvancedDefaults());
             foreach (Label l in new Label[] { nowCpu, nowWifi, nowPing, nowImmersion, nowBattery, nowTemperature, nowGpu, nowEye }) l.Text = "Not read yet";
             foreach (Label l in new Label[] { testBefore, testAfter, testBeforeWorst, testAfterWorst, testBeforeDrops, testAfterDrops }) l.Text = "–";
-            SetAdvancedStatus("Nothing is sent to the headset until you press Apply.");
+            SetAdvancedStatus("Nothing is sent to the headset until you press an \"Apply\" button.");
 
             careWarmupDuration.Items.AddRange(WarmupLabels);
             careWarmupDuration.SelectedIndex = 1; // 3 minutes (recommended)
             foreach (Label l in new Label[] { careNowVisor, careNowSoc, careNowBattery, careNowPanels, careNowSleep, careNowWifi }) l.Text = "Not read yet";
-            careStatus.Text = "Start warm-up runs now. The other choices go to the headset when you press Apply care settings.";
+            careStatus.Text = "The \"Start warm-up\" button works at once. The other choices go to the headset when you press the \"Apply care settings\" button.";
         }
 
         private void WireEvents()
@@ -1581,7 +1581,7 @@ namespace PFDMHeadset
                     // Close is open meanwhile. Nothing was changed on the headset; the late answer is not used.
                     stillReading = true;
                     volumeValue.Text = "Not read";
-                    generalStatus.Text = "The headset has not answered in " + ReadLimitSeconds + " s. Check that it is on and awake. You can close this window; Read again comes back when the headset answers.";
+                    generalStatus.Text = "The headset has not answered in " + ReadLimitSeconds + " s. Check that it is on and awake. You can close this window; the \"Read again\" button comes back when the headset answers.";
                     Task late = reading.ContinueWith(delegate(Task<Dictionary<string, object>> t)
                     {
                         Exception ignored = t.Exception;
@@ -1592,8 +1592,8 @@ namespace PFDMHeadset
                                 if (IsDisposed) return;
                                 busyReading = false; SetBusy(false);
                                 generalStatus.Text = t.IsFaulted || t.IsCanceled
-                                    ? "The headset did not answer. Check that it is on, awake and connected, then press Read again."
-                                    : "The headset answered late. Press Read again to see its values.";
+                                    ? "The headset did not answer. Check that it is on, awake and connected, then press the \"Read again\" button."
+                                    : "The headset answered late. Press the \"Read again\" button to see its values.";
                             });
                         }
                         catch (InvalidOperationException) { }
@@ -1638,7 +1638,7 @@ namespace PFDMHeadset
         internal const string PartlyApplied = "Only part was applied: ";
         internal static string NotAppliedText(string message)
         {
-            return message != null && message.StartsWith(PartlyApplied, StringComparison.Ordinal) ? message + " Press Read from headset to see what it has now." : "Not applied: " + message;
+            return message != null && message.StartsWith(PartlyApplied, StringComparison.Ordinal) ? message + " Press the \"Read from headset\" button to see what it has now." : "Not applied: " + message;
         }
 
         private async Task AdjustVolumeAsync(string direction)
@@ -1718,7 +1718,7 @@ namespace PFDMHeadset
                 if (!reply.Success)
                 {
                     renderObservedKnown = false; renderModes.SelectedIndex = -1;
-                    renderObserved.Text = "Current mode: confirm with Refresh status";
+                    renderObserved.Text = "Current mode: confirm with the \"Refresh status\" button";
                     throw new InvalidOperationException(reply.Message ?? "Could not complete the change.");
                 }
                 ShowRenderObserved(reply);
@@ -1729,13 +1729,13 @@ namespace PFDMHeadset
                     renderObservedKnown = false; renderModes.SelectedIndex = -1;
                     renderObserved.Text = "Current mode: awaiting confirmation after restart";
                     renderResult.ForeColor = Theme.Danger;
-                    renderResult.Text += " Use Refresh status when the headset is back.";
+                    renderResult.Text += " Use the \"Refresh status\" button when the headset is back.";
                 }
             }
             catch (Exception ex)
             {
                 renderObservedKnown = false; renderModes.SelectedIndex = -1;
-                renderObserved.Text = "Current mode: confirm with Refresh status";
+                renderObserved.Text = "Current mode: confirm with the \"Refresh status\" button";
                 renderResult.ForeColor = Theme.Danger;
                 renderResult.Text = PairWifiHint.Append(ex.Message);
             }
@@ -1869,12 +1869,12 @@ namespace PFDMHeadset
                     reply.Message = "The reply does not confirm the requested refresh rate in every observed value. " + reply.Message;
                 }
                 if (reply.Success) ShowFreqObserved(reply);
-                else InvalidateFreq("Current refresh rate: confirm with Refresh status");
+                else InvalidateFreq("Current refresh rate: confirm with the \"Refresh status\" button");
                 ShowFreqReply(reply, true);
             }
             catch (Exception ex)
             {
-                InvalidateFreq("Current refresh rate: confirm with Refresh status");
+                InvalidateFreq("Current refresh rate: confirm with the \"Refresh status\" button");
                 freqResult.ForeColor = Theme.Danger;
                 freqResult.Text = PairWifiHint.Append(ex.Message);
             }
@@ -2238,7 +2238,7 @@ namespace PFDMHeadset
             gpuLevel.SelectedIndex = Math.Max(0, Math.Min(5, Number(d, "gpu_level", 5)));
             advLoading = false;
             DescribeAdvanced();
-            powerStatus.Text = "Default CPU/GPU limits shown. Press Apply custom limits to send them to the headset.";
+            powerStatus.Text = "Default CPU/GPU limits shown. Press the \"Apply custom limits\" button to send them to the headset.";
         }
 
         private void ResetWifiToDefaults()
@@ -2255,7 +2255,7 @@ namespace PFDMHeadset
             queue.SelectedIndex = Math.Max(0, Array.IndexOf(QueueModes, Word(d, "picture_queue", "two")));
             advLoading = false;
             DescribeAdvanced();
-            wifiStatus.Text = "Default Wi-Fi and PC picture values shown. Press Apply Wi-Fi & video to save them.";
+            wifiStatus.Text = "Default Wi-Fi and PC picture values shown. Press the \"Apply Wi-Fi & video\" button to save them.";
         }
 
         private void ShowAdvanced(Dictionary<string, object> values)
@@ -2309,7 +2309,7 @@ namespace PFDMHeadset
             {
                 immersionNote.Text = immersion.SelectedIndex < 0
                     ? "No level was ever chosen on this headset. Choose one here, or apply only the picture size."
-                    : busy ? "Sending your choice\u2026" : "Press Apply Home appearance to send your choice.";
+                    : busy ? "Sending your choice\u2026" : "Press the \"Apply Home appearance\" button to send your choice.";
                 immersionNote.ForeColor = immersion.SelectedIndex < 0 ? Theme.Muted : Theme.Warning;
             }
             else if (!observedImmersion.HasValue)
@@ -2321,7 +2321,7 @@ namespace PFDMHeadset
             }
             else if (immersion.SelectedIndex >= 0 && observedImmersion.Value != immersion.SelectedIndex)
             {
-                immersionNote.Text = "Headset now has level " + observedImmersion.Value + " (selected: " + immersion.SelectedIndex + ")." + (busy ? " Sending your choice\u2026" : " Press Apply Home appearance to send your choice.");  // it asked to press Apply while applying
+                immersionNote.Text = "Headset now has level " + observedImmersion.Value + " (selected: " + immersion.SelectedIndex + ")." + (busy ? " Sending your choice\u2026" : " Press the \"Apply Home appearance\" button to send your choice.");  // it asked to press Apply while applying
                 immersionNote.ForeColor = Theme.Warning;
             }
             else
@@ -2578,8 +2578,8 @@ namespace PFDMHeadset
             string arguments = "--action test --progress --stop-file " + LauncherForm.Quote(testStopFile) + " " + AdvancedValuesArgument();
             testBtn.Text = "Cancel test";
             testProgress.Visible = true;
-            SetBusy(true, "Connection test is running. Press Cancel test or wait for it to finish before closing.");
-            wifiStatus.Text = "Starting connection test… about a minute and a half (press Cancel test to stop safely).";
+            SetBusy(true, "Connection test is running. Press the \"Cancel test\" button or wait for it to finish before closing.");
+            wifiStatus.Text = "Starting connection test… about a minute and a half (press the \"Cancel test\" button to stop safely).";
             Action<string> progress = delegate(string detail)
             {
                 if (IsDisposed || Disposing) return;
@@ -2594,7 +2594,7 @@ namespace PFDMHeadset
                 testBeforeDrops.Text = AdvancedSettings.Drops(before); testAfterDrops.Text = AdvancedSettings.Drops(after);
                 bool lockReleaseFailed = result != null && result.ContainsKey("lock_released") && result["lock_released"] is bool && !(bool)result["lock_released"];
                 wifiStatus.Text = AdvancedSettings.Verdict(before, after) + (lockReleaseFailed
-                    ? " Warning: releasing the temporary Wi-Fi lock was not confirmed. Use Take back headset control if needed."
+                    ? " Warning: releasing the temporary Wi-Fi lock was not confirmed. Use the \"Take back headset control\" button if needed."
                     : " Nothing was left changed on the headset.");
             }
             catch (OperationCanceledException error) { wifiStatus.Text = error.Message; }
@@ -2663,7 +2663,7 @@ namespace PFDMHeadset
                 if (ScopeDiffers(beforePerf, ChosenScope("performance"))) changedTabs.Add("Power & Performance");
                 if (ScopeDiffers(beforeWifi, ChosenScope("wifi"))) changedTabs.Add("Wi-Fi & Diagnostics");
                 string msg = changedTabs.Count > 0
-                    ? "Profile shown: " + name + ". Unapplied changes on: " + String.Join(", ", changedTabs.ToArray()) + ". Press Apply on those tabs."
+                    ? "Profile shown: " + name + ". Unapplied changes on: " + String.Join(", ", changedTabs.ToArray()) + ". Press the \"Apply\" button on those tabs."
                     : "Profile shown: " + name + ". It matches the values already shown.";
                 SetAdvancedStatus(msg);
             }
@@ -2743,7 +2743,7 @@ namespace PFDMHeadset
                 }
                 if (careNeedsAttention)
                 {
-                    careAlwaysOnState.Text = "Overnight always-on needs attention \u2014 press Apply care settings to retry.";
+                    careAlwaysOnState.Text = "Overnight always-on needs attention \u2014 press the \"Apply care settings\" button to retry.";
                     careAlwaysOnState.ForeColor = Theme.Warning;
                 }
                 else
@@ -2764,7 +2764,7 @@ namespace PFDMHeadset
                 Dictionary<string, object> result = await Task.Run(delegate { return RunPython("headset_care.py", "Headset Care", "--action status"); });
                 ApplyCareStatusToUi(result);
                 if (careNeedsAttention)
-                    careStatus.Text = "Overnight always-on needs attention \u2014 press Apply care settings to retry.";
+                    careStatus.Text = "Overnight always-on needs attention \u2014 press the \"Apply care settings\" button to retry.";
                 else if (result != null && result.ContainsKey("headset_reachable") && result["headset_reachable"] is bool && (bool)result["headset_reachable"])
                     careStatus.Text = "Headset Care status read (read-only; headset was not woken).";
             }
@@ -2850,9 +2850,9 @@ namespace PFDMHeadset
                 careWarmupProgress.Visible = true;
                 careWarmupProgress.Invalidate();
                 careWarmupLive.Text = "Starting warm-up (" + minutes + " min, OLED panels " + (withPanels ? "ON" : "OFF") + ")\u2026";
-                careStatus.Text = "Anti-fog warm-up running. Press Stop warm-up at any time to restore the headset.";
+                careStatus.Text = "Anti-fog warm-up running. Press the \"Stop warm-up\" button at any time to restore the headset.";
             }
-            SetBusy(true, "Anti-fog warm-up is running. Press Stop before closing.");
+            SetBusy(true, "Anti-fog warm-up is running. Press the \"Stop warm-up\" button before closing.");
             SetHeadsetMutating(true);
 
             Action<string> progress = delegate(string payloadJson)

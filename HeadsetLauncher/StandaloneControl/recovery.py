@@ -16,10 +16,10 @@ def recenter_refusal(s):
     off headset displays" (the default) keeps the headset awake with its displays off."""
     power=s.shell('dumpsys','power',timeout=8)
     if not re.search(r'(?m)^\s*mWakefulness=Awake\s*$',power):
-        return 'The headset is asleep. Wake it, wait a few seconds and press Recenter again.'
+        return 'The headset is asleep. Wake it, wait a few seconds and press the "Recenter headset view" button again.'
     woke=re.search(r'mLastWakeTime=\d+ \((\d+) ms ago\)',power)
     if not woke or int(woke[1])<SETTLE_MS:
-        return 'The headset has only just woken up. Wait a few seconds and press Recenter again.'
+        return 'The headset has only just woken up. Wait a few seconds and press the "Recenter headset view" button again.'
     return None
 
 def focused_window_package(activities,windows):

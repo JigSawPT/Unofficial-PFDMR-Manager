@@ -86,7 +86,7 @@ GROUP_ABOUT = {
     CONTROL: 'For Cursor mode and Motion controllers mode on Windows.',
     VIEW: 'For what you see in the headset and how it follows your head.',
     APPS: 'For apps that run inside the headset.',
-    STAYS: 'These are not changed by Turn all fixes off, Back to recommended or Back to my choices. They change the headset for good, '
+    STAYS: 'These are not changed by the "Turn all fixes off", "Back to recommended" or "Back to my choices" buttons. They change the headset for good, '
            'until you switch them off here. Change each one yourself.',
 }
 
@@ -254,9 +254,9 @@ REGISTRY = (
         'game 30 seconds later, and the game is lost.',
         'SteamVR 2.19.7; Steam Link 2.0.25 (5002627); 14 and 15 December 2026', True, True,
         solution='The Manager sets SteamVR\'s own "On disconnect, exit SteamVR after" to Never, while SteamVR is closed. '
-                 'SteamVR and your game then stay open until you close them: press Close SteamVR or Disconnect in PC VR '
-                 'Direct. Switched off, the setting goes back as it was. ' + 'This stays on your PC until you press Remove '
-                 'everything the Manager added, in the Manager menu.',
+                 'SteamVR and your game then stay open until you close them: press the "Close SteamVR" or "Disconnect" button in PC VR '
+                 'Direct. Switched off, the setting goes back as it was. ' + 'This stays on your PC until you press "Remove '
+                 'everything the Manager added to this PC", in the Manager menu.',
         code='F31', reads=(('StandaloneControl/steamlink.py', 'steamvr_keep_open'),)),
     Fix('steamlink_udp_rule',
         'Allow SteamVR through the Windows firewall for your headset, to reduce the risk of error 450',
@@ -268,7 +268,7 @@ REGISTRY = (
                  'firewall rule only for SteamVR and your headset. It asks again, at the next PC VR Direct connection, if the '
                  'headset\'s or this PC\'s address changes. Switched off, the rule is '
                  'removed; switched on again, it is put back at once (Windows asks). This stays on your PC until you '
-                 'press Remove everything the Manager added, in the Manager menu.', code='F07e',
+                 'press "Remove everything the Manager added to this PC", in the Manager menu.', code='F07e',
         reads=(('StandaloneControl/steamlink.py', 'steamlink_udp_rule'), ('StandaloneControl/steamlink_guard.py', 'steamlink_udp_rule'))),
     Fix('steamlink_ipv6_discovery',
         'Block direct IPv6 discovery between Steam and your headset, to reduce the risk of error 450',
@@ -279,7 +279,7 @@ REGISTRY = (
                  'It also stops the IPv6 announcement Steam sends to the whole network; other devices still find this PC by IPv4. '
                  'The Manager asks again at the next PC VR Direct connection if the headset\'s '
                  'address changes. Switched off, the rules are removed; switched on again, they are put back at once '
-                 '(Windows asks). This stays on your PC until you press Remove everything the Manager added, in the '
+                 '(Windows asks). This stays on your PC until you press "Remove everything the Manager added to this PC", in the '
                  'Manager menu.', code='F29',
         reads=(('StandaloneControl/steamlink.py', 'steamlink_ipv6_discovery'), ('StandaloneControl/steamlink_guard.py', 'steamlink_ipv6_discovery'))),
     Fix('steamlink_presence_hold',
@@ -299,7 +299,7 @@ REGISTRY = (
         'Connecting again works, but after a failed try the Home menu can stop opening app windows until it restarts.',
         'headset software D3_4.7.0.190; Steam Link 2.0.25; 11, 15 and 16 November 2026', True, True,
         solution='The Manager closes the failed try, restarts the Home menu and connects again: twice for Steam Link, '
-                 'once for Virtual Desktop. Without it, you press Connect again yourself.', code='F04',
+                 'once for Virtual Desktop. Without it, you press the "Connect" button again yourself.', code='F04',
         reads=(('StandaloneControl/steamlink.py', 'pcvr_retry'),),
         effect='next connection'),
     Fix('pcvr_hand_tracking_off',
@@ -330,8 +330,8 @@ REGISTRY = (
     # F28: not a fault of a version but a function, off at first. Why it exists: Steam Link
     # opened by hand shows its list of PCs in a flat window that can look empty.
     Fix('steamlink_connect_by_hand',
-        'Press Connect for you when you open Steam Link by hand, so you do not wait on its list of PCs',
-        'When you open Steam Link from the headset, its list of PCs can look empty. You have to point at it and press Connect.',
+        'Press the "Connect" button for you when you open Steam Link by hand, so you do not wait on its list of PCs',
+        'When you open Steam Link from the headset, its list of PCs can look empty. You have to point at it and press the "Connect" button.',
         'headset software D3_4.7.0.191; Steam Link 2.0.25 (5002627); 13 December 2026', False, True,
         solution='The Manager presses Connect for you a few seconds after Steam Link opens. It leaves it alone if you pressed first, '
                  'or while the Manager is making its own PC VR connection. With more than one PC, it connects the selected one.',
@@ -405,7 +405,7 @@ REGISTRY = (
         'The message can stay on until tracking is switched off and on.',
         'headset software D3_4.7.0.191; 1, 8, 10 and 11 December 2026', True, True, group=VIEW,
         solution='The Manager does that switch for you when the message has stayed 15 seconds, at the start and during a '
-                 'session, and while the Manager is open. Without it, press Fix tracking yourself.', code='F19',
+                 'session, and while the Manager is open. Without it, press the "Fix tracking" button yourself.', code='F19',
         store='session_options', key='recover_lost_tracking',
         reads=(('StandaloneControl/steamlink.py', 'recover_lost_tracking'),
                ('StandaloneControl/simulated_session.py', 'recover_lost_tracking'),
@@ -900,7 +900,7 @@ RULE_MISSING_TEXT = ("Steam Link's picture is still blocked by Windows Firewall.
                      "when Windows asks.")
 IPV6_RULE_MISSING_TEXT = ("Steam Link can still try IPv6 and show error 450. Switch this fix on again and answer Yes "
                           "when Windows asks.")
-RULE_KEPT_TEXT = 'The fix is off. Windows kept the rule. Press Turn all fixes off again to ask Windows once more.'
+RULE_KEPT_TEXT = 'The fix is off. Windows kept the rule. Press the "Turn all fixes off" button again to ask Windows once more.'
 
 
 HUB_PENDING_TEXT = ('The headset app has not got this choice yet. It gets it as soon as the headset is free and answers (the Manager '
@@ -1208,7 +1208,7 @@ def _go_back(path, after, batch_firewall=False):
     except (OSError, ValueError):
         saved = None
     if not isinstance(saved, dict) or not saved:
-        raise ValueError('There is nothing to go back to: the fixes were not turned off with Turn all fixes off.')
+        raise ValueError('There is nothing to go back to: the fixes were not turned off with the "Turn all fixes off" button.')
     result = {'changed': [], 'left': [], 'errors': {}, 'extra': {}}
     pending_fw = {}
     for fix in REGISTRY:
@@ -1285,7 +1285,7 @@ def preview(target, path=None):
     if target == 'mine':
         saved = _read_saved(path)
         if not (isinstance(saved, dict) and saved):
-            raise ValueError('There is nothing to go back to: the fixes were not turned off with Turn all fixes off.')
+            raise ValueError('There is nothing to go back to: the fixes were not turned off with the "Turn all fixes off" button.')
         for fix in REGISTRY:
             if fix.permanent or fix.hidden or not fix.available or fix.name not in saved:
                 continue

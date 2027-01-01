@@ -191,7 +191,7 @@ class SteamVrRestart:
             if not self._go_on():
                 break
         if not record['started']:
-            raise RuntimeError('SteamVR was closed but did not start again. Start it from Steam, or press Disconnect.')
+            raise RuntimeError('SteamVR was closed but did not start again. Start it from Steam, or press the "Disconnect" button.')
         reconnect = getattr(c, 'reconnect_after_restart', None)
         if reconnect is not None:
             record['stage'] = 'headset'
@@ -199,7 +199,7 @@ class SteamVrRestart:
             c.status('connecting', 'Bringing the headset back into SteamVR')
             record['headset'] = bool(reconnect())
             if not record['headset']:
-                raise RuntimeError('SteamVR restarted, but the headset did not come back to it. Press Disconnect, then Connect.')
+                raise RuntimeError('SteamVR restarted, but the headset did not come back to it. Press the "Disconnect" button, then the "Connect" button.')
         message = 'SteamVR restarted. Start the game again from Steam.'
         if record.get('restore_errors'):
             message += ' ' + '; '.join(record['restore_errors'])
@@ -220,5 +220,5 @@ class SteamVrRestart:
         if stage == 'stop':
             return 'SteamVR did not close: ' + text + '. Disconnect closes it.'
         if stage == 'restore':
-            return 'SteamVR was closed, but the controller driver could not be put back, so SteamVR was not started again: ' + text + '. Press Disconnect.'
-        return 'SteamVR was closed but could not be started again: ' + text + '. Start it from Steam, or press Disconnect.'
+            return 'SteamVR was closed, but the controller driver could not be put back, so SteamVR was not started again: ' + text + '. Press the "Disconnect" button.'
+        return 'SteamVR was closed but could not be started again: ' + text + '. Start it from Steam, or press the "Disconnect" button.'

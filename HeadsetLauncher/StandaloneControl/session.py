@@ -35,7 +35,7 @@ def helper_reason(rows, what, timed_out=False):
         # The helper never got past its first reading of the controllers: the headset's tracking service is stuck.
         return "The headset did not answer the controller check. Restart the headset, then try again."
     reason = next((line for line in reversed(lines) if line.startswith(('REFUSED ', 'REJECTED '))), None)
-    return what + (': ' + reason.split(' ', 1)[1] + '.' if reason else '. Click Take back headset control, then try again.')
+    return what + (': ' + reason.split(' ', 1)[1] + '.' if reason else '. Click the "Take back headset control" button, then try again.')
 REMOTE_PREVIEW = '/data/local/tmp/pfdm-standalone-preview'
 # A game agent (native/input_agent.cpp) reads this property when it starts and exits, restoring the game's
 # input device, once the value changes. A physical controller on its charger stays connected, so the agent

@@ -292,7 +292,7 @@ class CursorChannel:
                             if self.latest_move is point:self.latest_move=None
                     else:self._discard(kind, exc)
         except Exception as exc:
-            if not self.end.is_set():self.error=str(exc);self.s.status('The cursor lost its connection to the headset. Click Cursor mode again.' if 'Native TCP EOF' in str(exc) else 'Cursor paused · '+str(exc))
+            if not self.end.is_set():self.error=str(exc);self.s.status('The cursor lost its connection to the headset. Click the "Cursor mode" button again.' if 'Native TCP EOF' in str(exc) else 'Cursor paused · '+str(exc))
 
     def wait_retired(self, seconds=1.5):
         """Read what the Home sends for a moment, sending nothing. True once this cursor session has ended cleanly.

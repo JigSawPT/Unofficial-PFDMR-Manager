@@ -11,7 +11,7 @@ namespace PFDMHeadset {
     internal sealed class CrashGuard {
         internal const string LogName = "crash.log";
         internal const string Message = "Something went wrong inside the Manager. What happened was saved in the Manager's state folder. " +
-            "If a headset session was running, press Take back headset control, or close and open the Manager again.";
+            "If a headset session was running, press the \"Take back headset control\" button, or close and open the Manager again.";
         readonly string stateFolder;
         readonly Action<string> show;
         int shown;

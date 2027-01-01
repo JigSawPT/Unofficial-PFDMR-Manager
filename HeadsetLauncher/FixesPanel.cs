@@ -154,10 +154,10 @@ namespace PFDMHeadset
         internal const string KindSome = "For the versions where the problem was seen";
         internal const string KindSomeAbout = "A newer version may fix the problem. Then you can turn the fix off.";
         internal const string AboutAllOff = "the Manager does none of the fixes, so you can try a new version. What you had is kept. Changes that stay on the headset and Always on are not touched.";
-        internal const string AboutMine = "puts every fix back as it was before you first pressed Turn all fixes off or Back to recommended (only after one of them).";
+        internal const string AboutMine = "puts every fix back as it was before you first pressed the \"Turn all fixes off\" or \"Back to recommended\" button (only after one of them).";
         internal const string AboutRecommendedButton = "puts every fix at its recommended setting. Back to my choices brings your own choices back.";
         internal const string Reading = "Reading the fixes…";
-        internal const string DamagedText = "Your fixes file was damaged; fixes are off until you press Back to recommended.";
+        internal const string DamagedText = "Your fixes file was damaged; fixes are off until you press the \"Back to recommended\" button.";
         internal const string WhatHappens = "What happens:";
         internal const string WhatItDoes = "What the Manager does:";
         internal const string SeenOn = "Seen on:";
@@ -169,7 +169,7 @@ namespace PFDMHeadset
         // A button called Back to recommended must never leave a row different from the recommendation that row shows,
         // without saying so. The four fixes that change the headset for good are not touched by the buttons, and the window says it next to them.
         internal const string StaysHeading = "Changes that stay on the headset";
-        internal const string StaysAbout = "These are not changed by Turn all fixes off, Back to recommended or Back to my choices. They change the headset for good, until you switch them off here. Change each one yourself.";
+        internal const string StaysAbout = "These are not changed by the \"Turn all fixes off\", \"Back to recommended\" or \"Back to my choices\" buttons. They change the headset for good, until you switch them off here. Change each one yourself.";
         internal const string NotByButtons = "The buttons at the top leave this one as it is; only you change it.";
 
         /// <summary>The warning for a damaged workarounds.json (workarounds.py --list says damaged), or null.</summary>

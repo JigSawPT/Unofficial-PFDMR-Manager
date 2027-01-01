@@ -18,7 +18,7 @@ namespace PFDMHeadset
         internal const string KeepAllowedText = "Keep this PC \u201callowed\u201d in the headset";
 
         internal const string CurrentValues = "These are the values the headset has now.";
-        internal const string PendingValues = "Changes are pending. Press Apply to headset to save them.";
+        internal const string PendingValues = "Changes are pending. Press the \"Apply to headset\" button to save them.";
 
         internal static string DraftStatus(string status, bool pending)
         {
