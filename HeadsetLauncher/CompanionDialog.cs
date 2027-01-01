@@ -536,6 +536,7 @@ namespace PFDMHeadset
             recommended.Click += async delegate { await ChangeAllAsync("--recommended", RecommendedDone, AskRecommended(fixes.NotRecommended())); };
             mine.Click += async delegate { await ChangeAllAsync("--my-choices", MineDone, null); };
             fixes.Changed += RefreshSummary;
+            fixes.CheckSteamLink += async delegate { if (busy) return; SteamLinkCheckDialog.Open(this, appFolder, Usb()); await ReadFixesAsync(); };
             FormClosing += delegate(object sender, FormClosingEventArgs e) { if (busy) e.Cancel = true; };
             Shown += async delegate { await ReadAsync(); shownOnce = true; WatchState(); };
             // A switch changed outside this window (pfdm.ps1 fixes, Headset settings, the
@@ -704,6 +705,15 @@ namespace PFDMHeadset
         }
 
         private bool Usb() { return preferUsb != null && preferUsb(); }
+
+        /// <summary>The list again, with what the person ticked and did not save yet kept as it is.</summary>
+        private async Task ReadFixesAsync()
+        {
+            SetBusy(true);
+            try { ShowFixes(await Task.Run(delegate { return WorkaroundsState.Run(appFolder, "--list", false, 20000); })); }
+            catch (Exception error) { status.Text = "The list of fixes could not be read: " + error.Message; }
+            SetBusy(false);
+        }
 
         private async Task ReadAsync()
         {

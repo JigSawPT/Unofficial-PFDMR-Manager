@@ -620,6 +620,21 @@ def ipv6_pending(asked_path=None):
     return _ipv6_pending_path(asked_path).exists()
 
 
+NOT_SET_UP_TEXT = ('Now: not set up in Windows yet, so Steam Link can show error 450. Press the "Check Steam Link" button '
+                   'above to set it up.')
+
+
+def not_set_up(asked_path=None):
+    """True while the fix is on but its rule was neither made nor found unnecessary on this PC. The tick alone only says
+    what was chosen: somebody with error 450 found everything ticked and no rule in Windows (1 January 2027)."""
+    return not _address_path(asked_path).exists()
+
+
+def ipv6_not_set_up(asked_path=None):
+    """The same for the IPv6 rules. Up to 1.0.8 the note was also written for a PC whose IPv6 was off, without rules."""
+    return _read_state(_ipv6_address_path(asked_path)).get('network') is not True
+
+
 def _remember(headset_ip, asked_path=None, network=True):
     if ipv4(headset_ip):
         # network: the rule here covers this PC's network; versions up to 1.0.8 named only the headset's address.

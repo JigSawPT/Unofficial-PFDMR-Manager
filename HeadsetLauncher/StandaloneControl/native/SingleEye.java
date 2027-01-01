@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * Usage (every argument as name=value):
  *   CLASSPATH=... app_process / pfdm.SingleEye resource=TOKEN socket=NAME width=W height=H bitrate=B eye=0|1|2
- *       divider=1..4 cap=0|fps display=N
+ *       divider=1..8 cap=0|fps display=N
  */
 public final class SingleEye {
     private static final String ACTION = "com.yvr.action.SCREEN_REC_STATUS_CHANGED";
@@ -182,7 +182,7 @@ public final class SingleEye {
             if (socketName == null || !socketName.matches("pfdm_clean_[0-9a-f]{8}")) throw new IllegalArgumentException("socket");
             int width = number(args, "width", 64, 4096), height = number(args, "height", 64, 4096);
             int bitrate = number(args, "bitrate", 500000, 60000000);
-            int eye = number(args, "eye", 0, 2), divider = number(args, "divider", 1, 4);
+            int eye = number(args, "eye", 0, 2), divider = number(args, "divider", 1, 8);
             int cap = number(args, "cap", 0, 120);
             display = number(args, "display", 1, 9999);
             try { Looper.prepareMainLooper(); } catch (Throwable ignored) { }

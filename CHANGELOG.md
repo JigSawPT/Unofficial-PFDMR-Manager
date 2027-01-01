@@ -1,5 +1,11 @@
 # What changed in each version
 
+**1.0.10** · 1 January 2027
+
+- The Raw mirror still flickered on some headsets, between the Home and black. When the headset cannot keep up, the mirror now asks it for fewer pictures instead of showing incomplete ones, and goes back to the usual number later.
+- With **Picture drawn by** set to Graphics card, the Raw mirror could hang in 1.0.9. Fixed.
+- **Manager functions and fixes** now says when a fix for error 450 is ticked but not set up in Windows yet, with the **Check Steam Link** button beside it.
+
 **1.0.9** · 1 January 2027
 
 - Steam Link error 450: if IPv6 was off on your PC when the Manager first asked, switching it on later brought the error back. The Manager now makes that rule in any case (Windows asks once more).

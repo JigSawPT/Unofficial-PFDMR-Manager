@@ -480,6 +480,11 @@ class FastVideo:
         if self.engine == 'clean' and time.monotonic() - self._dark_checked >= pause:
             self._note_picture(black_level_picture(self._on_this_pc(frame)))
 
+    def _keeps(self, frame, capture, pts):
+        """A picture the graphics card holds is looked at in _make, by the thread that also draws: copied from here it
+        waited for the card while the drawing waited for this copy, and the window hung (1.0.9, 1 January 2027)."""
+        return frame.format.name in ('cuda', 'd3d11') or super()._keeps(frame, capture, pts)
+
     def _make(self, capture, frame):
         again = frame is AGAIN
         with self.lock:
@@ -494,6 +499,8 @@ class FastVideo:
             if frame is None:
                 return
         else:
+            if frame.format.name in ('cuda', 'd3d11') and not super()._keeps(frame, capture, None):
+                return
             self._watch_for_black(frame)
         picture = kept = None
         if canvas is not None and surface is not None and surface.visible:
@@ -640,7 +647,10 @@ class FastCleanVideo(FastVideo, CleanVideo):
 def fast_stream(plain):
     """The stream today's code decided to open, with the newer reading and drawing."""
     if plain.engine == 'clean':
-        return FastCleanVideo(plain.session, view=plain.view, max_size=plain.max_size, app_texture=plain.app_texture)
+        fast = FastCleanVideo(plain.session, view=plain.view, max_size=plain.max_size, app_texture=plain.app_texture,
+                              least_divider=plain.least_divider)
+        fast.steady = plain.steady
+        return fast
     return FastDirectVideo(plain.session, display_id=plain.display_id, max_size=plain.max_size,
                            capture_pair=plain.capture_pair, view=plain.view)
 

@@ -1023,6 +1023,8 @@ def list_all(path=None):
                 import udp_rule
                 if row['on'] and udp_rule.pending():
                     row['now'] = udp_rule.PENDING_TEXT
+                elif row['on'] and udp_rule.not_set_up():
+                    row['now'], row['not_set_up'] = udp_rule.NOT_SET_UP_TEXT, True
                 elif not row['on'] and udp_rule.removal_left():
                     row['now'] = udp_rule.KEPT_TEXT   
             except Exception:
@@ -1032,6 +1034,8 @@ def list_all(path=None):
                 import udp_rule
                 if row['on'] and udp_rule.ipv6_pending():
                     row['now'] = udp_rule.IPV6_PENDING_TEXT
+                elif row['on'] and udp_rule.ipv6_not_set_up():
+                    row['now'], row['not_set_up'] = udp_rule.NOT_SET_UP_TEXT, True
                 elif not row['on'] and udp_rule.ipv6_removal_left():
                     row['now'] = udp_rule.IPV6_KEPT_TEXT
             except Exception:

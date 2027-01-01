@@ -163,6 +163,9 @@ namespace PFDMHeadset
         internal const string SeenOn = "Seen on:";
         internal const string RecommendedCaption = "Recommended:";
         internal const string NowCaption = "Now:";
+        // Beside the fixes for Steam Link's error 450, the check that says what is missing and sets it up.
+        internal const string CheckAbout = "Steam Link shows error 450?";
+        internal const string CheckButton = "Check Steam Link";
         // Some fixes have no switch; this part says what each does and why (workarounds.ALWAYS_ON).
         internal const string AlwaysOnDoes = "What it does:";
         internal const string AlwaysOnWhy = "Why it has no switch:";
@@ -483,6 +486,7 @@ namespace PFDMHeadset
             count.Height = Px(16);
             counts.Add(count); page.Controls.Add(count);
             y += Px(17);
+            if (rows.Any(row => AboutError450(row))) y = AddCheck(page, count, x0, y, rows.Any(row => Options(row).Count > 0));
             List<Dictionary<string, object>> wide = new List<Dictionary<string, object>>(), plain = new List<Dictionary<string, object>>(), stays = new List<Dictionary<string, object>>();
             foreach (Dictionary<string, object> row in rows)
                 (WorkaroundsState.Flag(row, "permanent") ? stays : Options(row).Count > 0 ? wide : plain).Add(row);
@@ -527,6 +531,51 @@ namespace PFDMHeadset
             }
         }
 
+        internal event Action CheckSteamLink;
+
+        private static bool AboutError450(Dictionary<string, object> row)
+        {
+            string name = WorkaroundsState.Text(row, "name");
+            return name == "steamlink_udp_rule" || name == "steamlink_ipv6_discovery";
+        }
+
+        /// <summary>The question and the button, at the right of the page's first line. Returns where the fixes start.</summary>
+        private int AddCheck(Panel page, Label count, int x0, int y, bool roomBelow)
+        {
+            int right = x0 + Px(ContentWidth);
+            int wide;
+            using (Font font = F(10F, FontStyle.Bold)) wide = MeasureWidth(CheckButton, font) + Px(36);      // the size the buttons of the window get
+            Button check = new Button { Name = "fixesCheckSteamLink", Text = CheckButton, UseMnemonic = false, Size = new Size(wide, Px(26)) };
+            check.Location = new Point(right - check.Width, Px(1));
+            check.Click += delegate { if (CheckSteamLink != null) CheckSteamLink(); };
+            int asked = MeasureWidth(CheckAbout, bodyFont) + Px(16);
+            Label about = Words("fixesCheckAbout", CheckAbout, bodyFont, Theme.Ink, check.Left - asked - Px(6), Px(5), asked);
+            if (Compact)
+            {
+                about.Location = new Point(x0, y + Px(5)); check.Location = new Point(x0 + asked + Px(6), y);
+                y += check.Height + Px(4);
+            }
+            else
+            {
+                count.Width = Math.Max(Px(100), about.Left - x0 - Px(8));
+                if (!roomBelow) y += Px(8);
+            }
+            page.Controls.Add(about); page.Controls.Add(check);
+            return y;
+        }
+
+        /// <summary>True for a fix that is ticked but not in Windows yet (workarounds.py "not_set_up").</summary>
+        private bool NotSetUp(string name)
+        {
+            return WorkaroundsState.Flag(fixes[name], "not_set_up") && boxes.ContainsKey(name) && boxes[name].Checked;
+        }
+
+        internal static string NotSetUpSummary(int count)
+        {
+            return count == 0 ? "" : count == 1 ? " One is ticked but not set up in Windows yet (marked \u25CF)."
+                : " " + count + " are ticked but not set up in Windows yet (marked \u25CF).";
+        }
+
         /// <summary>First differing fix on a tab (non-permanent preferred) so the details panel matches the marked row on open.</summary>
         private Dictionary<string, object> DefaultPinnedRow(List<Dictionary<string, object>> rows)
         {
@@ -534,7 +583,7 @@ namespace PFDMHeadset
             foreach (Dictionary<string, object> row in rows)
             {
                 string name = WorkaroundsState.Text(row, "name");
-                if (!fixes.ContainsKey(name) || !LiveDiffers(name)) continue;
+                if (!fixes.ContainsKey(name) || !LiveDiffers(name) && !NotSetUp(name)) continue;
                 if (!WorkaroundsState.Flag(row, "permanent")) return row;
                 if (permanentDiff == null) permanentDiff = row;
             }
@@ -623,9 +672,10 @@ namespace PFDMHeadset
             {
                 if (!fixes.ContainsKey(item.Key)) continue;
                 bool differs = LiveDiffers(item.Key);
-                item.Value.Text = differs ? "\u25CF" : "";
+                bool missing = !differs && NotSetUp(item.Key);
+                item.Value.Text = differs || missing ? "\u25CF" : "";
                 Control cell;
-                if (cellOf.TryGetValue(item.Key, out cell)) cell.AccessibleDescription = differs ? "Not as recommended" : "";
+                if (cellOf.TryGetValue(item.Key, out cell)) cell.AccessibleDescription = differs ? "Not as recommended" : missing ? "Not set up in Windows yet" : "";
             }
             UpdateCounts();
         }
@@ -712,11 +762,13 @@ namespace PFDMHeadset
                 foreach (KeyValuePair<string, Dictionary<string, object>> item in fixes)
                     if (pageOf[item.Key] == i && !Permanent(item.Key)) { total++; if (LiveDiffers(item.Key)) differing++; }
                 int staying = StayingDifferences(i);
-                counts[i].Text = staying == 0 ? TabSummary(differing, total) : SplitSummary(differing, staying);
+                int missing = fixes.Keys.Count(name => pageOf[name] == i && !LiveDiffers(name) && NotSetUp(name));
+                counts[i].Text = (staying == 0 ? TabSummary(differing, total) : SplitSummary(differing, staying)) + NotSetUpSummary(missing);
                 differing += staying;
                 // The tab says it without changing its name: a colour, and the same words for a screen reader (the page says it in full).
                 tabButtons[i].AccessibleName = tabNames[i] + (differing > 0 ? ", " + differing + (differing == 1 ? " fix is" : " fixes are") + " not as recommended" : "");
-                tabButtons[i].Tag = differing;
+                if (missing > 0) tabButtons[i].AccessibleName += "," + NotSetUpSummary(missing).TrimEnd('.').Replace(" (marked \u25CF)", "");
+                tabButtons[i].Tag = differing + missing;
             }
             if (pages.Count > 0) SelectTab(Math.Min(selectedTab, pages.Count - 1));      // shows the page and colours the tabs
         }

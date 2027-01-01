@@ -39,6 +39,20 @@ class _ViewCopyCancelled(Exception):
     pass
 
 
+def odd_pictures(source):
+    """Times in the file, in microseconds, of the pictures that came without the app (steady_picture). The first seconds
+    are looked at once before, so that what is learned there counts from the first picture on."""
+    from steady_picture import SteadyPicture, small
+    with require_av().open(str(source)) as file:
+        pictures = [(float(frame.time), small(frame)) for frame in file.decode(video=0)]
+    steady = SteadyPicture()
+    opening = [item for item in pictures if item[0] < 4]
+    for at, picture in opening:
+        steady.keep(picture, at)
+    shift = opening[-1][0] + .04 if opening else 0
+    return {round(at * 1000000) for at, picture in pictures if not steady.keep(picture, at + shift)}
+
+
 def without_pictures(source, left_out, *, rotation=0, cancel_event=None):
     """Make the recording again without the pictures the mirror kept back; the one before each stays on for longer.
     `left_out` holds their times in the file, in microseconds. Returns how many were left out."""
@@ -197,7 +211,7 @@ class VideoRecording:
         self.reason = None
         self.failure = None
         self.queued_bytes = 0
-        self.left_out = set()     # times of the pictures the mirror kept back
+        self.odd_seen = False     # the mirror kept a picture back while this was recorded
         self.requested_at = time.monotonic()
         self.rotation = metadata.get('recording_rotation_degrees_ccw', 90)
         self.report = dict(metadata, video_file=str(self.path), audio=False,
@@ -222,11 +236,9 @@ class VideoRecording:
                 self.failure = 'Recording disk queue filled.'
                 self.reason = 'queue_overflow'; self.end.set()
 
-    def leave_out(self, pts):
-        """The mirror did not show this picture, so the finished file does not have it either."""
-        with self.lock:
-            if not self.done.is_set():
-                self.left_out.add(pts)
+    def odd_pictures_seen(self):
+        """The mirror kept a picture back: the finished file is looked through and made again without such pictures."""
+        self.odd_seen = True
 
     def request_stop(self, reason='user_stop'):
         with self.lock:
@@ -322,11 +334,7 @@ class VideoRecording:
                 finished_host_monotonic=time.monotonic())
             if self.path.exists() and self.report.get('packets') and not self.failure:
                 try:
-                    # The mirror looks at a picture just after it is recorded: the last ones may still be on their way.
-                    if self.left_out:
-                        self._cancel_view.wait(.3)
-                    with self.lock:
-                        left_out = {pts - first_pts for pts in self.left_out if first_pts <= pts}
+                    left_out = odd_pictures(self.path) if self.odd_seen and not self._cancel_view.is_set() else None
                     if left_out and not self._cancel_view.is_set():
                         self.report['left_out_pictures'] = without_pictures(
                             self.path, left_out, rotation=self.rotation, cancel_event=self._cancel_view)

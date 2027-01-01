@@ -61,9 +61,14 @@ TAKEN_GUEST_NOTICE = 'Another program is mirroring or casting the headset and to
 TAKEN_OVER = 'The other program stopped, so the Raw mirror is back.'
 TAKEN_CHECK_SECONDS = 3.0
 ON_PICTURE_SECONDS = 12.0   # a notice over the picture goes away by itself: the picture under it is in use
-# The open app did not finish its picture in time for most of the mirror's pictures (steady_picture).
-BUSY_NOTICE = ('The headset is too busy to give every picture of the app, so the mirror moves less smoothly. '
-               'If this is the Home, Immersion 0 or 2 is lighter than 1.')
+# The headset fell behind with the pictures asked (steady_picture): the Raw mirror asks for fewer, and for the usual number
+# again once the app in front runs at full speed. When even the fewest are too many, Standard is shown.
+SLOWER_NOTICE = 'The headset is busy, so the mirror asks it for fewer pictures.'
+BUSY_NOTICE = ('The headset is too busy for the Raw mirror, so the Standard mirror is shown. '
+               'The Raw mirror is tried again in a while.')
+FASTER_SECONDS = 60.0        # how often that is looked at; twice as long each time it was too soon
+KEEPS_UP = .9                # the app's pictures a second against the headset's refresh rate
+FASTER_LONGEST_SECONDS = 900.0
 
 
 def room_needs_standard(tracking, immersion, foreground):
@@ -94,7 +99,9 @@ class FollowingVideo:
         self.chosen=engine;self.engine=engine
         self.room_standard=False;self.room_checked=0.0;self.room_clear=0
         self.taken=False;self.taken_checked=0.0   # another program has the headset's clean picture
-        self.busy_said=False
+        self.least_divider=1;self.too_busy=False           # see _ask_less
+        self.slower_at=None;self.slower_package=None;self.keeps_up_checked=0.0;self.faster_seconds=FASTER_SECONDS
+        self.steady_before=None     # what the mirror that fell behind knew about its two views
         self.on_picture=None      # (text, until): a notice shown over the picture for a while
         self.failures=[];self.gave_up=False
         # (first sequence, picture -> Home cursor mapping) for every stream, so a click maps with its own picture's geometry.
@@ -149,8 +156,8 @@ class FollowingVideo:
                 opts=guest_video_options(getattr(self.session,'video_options',None),view=view)
                 return CleanVideo(self.session,view=view,max_size=opts['max_size'])
             if self._is_native() and self.native_texture is not None:
-                return CleanVideo(self.session,view=view,app_texture=self.native_texture)
-            return CleanVideo(self.session,view=view)
+                return CleanVideo(self.session,view=view,app_texture=self.native_texture,least_divider=self.least_divider,before=self.steady_before)
+            return CleanVideo(self.session,view=view,least_divider=self.least_divider,before=self.steady_before)
         if self._clean_only():
             raise RuntimeError('Guest mirroring during PC VR Direct uses only the Raw mirror.')
         options={'capture_pair':True,'view':self.view} if self.capture_pair else {'capture_pair':False}
@@ -268,12 +275,12 @@ class FollowingVideo:
         if engine not in ENGINES:raise ValueError('Unknown mirror: '+repr(engine))
         if self._clean_only() and engine!='clean':raise ValueError('Guest mirroring during PC VR Direct uses only the Raw mirror.')
         with self.lock:
-            if engine==self.chosen and not self.gave_up and not self.taken and not self.room_standard:return False
+            if engine==self.chosen and not self.gave_up and not self.taken and not self.too_busy and not self.room_standard:return False
             if engine=='standard' and self.engine=='standard':
                 # Standard is already showing (the Clean one gave up, or the Home is in 3DoF): nothing to reopen.
-                self.chosen=engine;self.gave_up=False;self.taken=False;self.room_standard=False;self.session.video_engine=engine
+                self.chosen=engine;self.gave_up=False;self.taken=False;self.too_busy=False;self.room_standard=False;self.session.video_engine=engine
                 return False
-            self.chosen=engine;self.gave_up=False;self.taken=False;self.room_standard=False;self.room_clear=0;self.room_checked=0.0
+            self.chosen=engine;self.gave_up=False;self.taken=False;self.too_busy=False;self.room_standard=False;self.room_clear=0;self.room_checked=0.0
             self.native_texture=None;self.native_checked=0.0
             self.session.video_engine=engine
             self.switching={'to':engine,'from':self.engine,'asked_at':time.monotonic()}
@@ -282,7 +289,7 @@ class FollowingVideo:
 
     def _engine_now(self):
         if self._clean_only():return 'clean'
-        if self.chosen!='clean' or self.gave_up or self.taken or self.room_standard:return 'standard'
+        if self.chosen!='clean' or self.gave_up or self.taken or self.too_busy or self.room_standard:return 'standard'
         return 'clean'
 
     def start(self):
@@ -363,10 +370,54 @@ class FollowingVideo:
             self._say(TAKEN_OVER)
             self.reopen_requested=True
 
-    def _explain_busy(self,inner):
-        """Once: most pictures came without the app, so few are left to show."""
-        if not self.busy_said and getattr(getattr(inner,'steady',None),'few',False) is True:
-            self.busy_said=True;self._say_on_picture(BUSY_NOTICE)
+    def _ask_less(self,inner):
+        """True when the mirror is opened again for another number of pictures: fewer when the headset fell behind, the
+        usual number after a while or with another app in front."""
+        now=time.monotonic()
+        job=getattr(inner,'record_job',None)
+        if job is not None and not job.done.is_set():return False      # a recording is not cut short for this
+        if getattr(getattr(inner,'steady',None),'behind',False) is True:
+            from clean_video import calmer_divider
+            if self.least_divider==1 and self.slower_at is not None and now-self.slower_at<FASTER_SECONDS:
+                self.faster_seconds=min(2*self.faster_seconds,FASTER_LONGEST_SECONDS)     # asked for more too soon
+            divider=calmer_divider(inner.divider,inner.steady.rate)
+            self._failure({'at':time.time(),'stage':'busy','engine':'clean','divider':inner.divider,
+                           'pictures_a_second':round(inner.steady.rate,1),'next_divider':divider})
+            self.steady_before=inner.steady
+            self.slower_at=now;self.slower_package=getattr(self.session,'active_package',None);self.report_dirty=True
+            if divider is None:
+                self.too_busy=True;self._say_on_picture(BUSY_NOTICE)
+            else:
+                self.least_divider=divider;self._say(SLOWER_NOTICE)
+            self._open()
+            return True
+        return self._ask_more()
+
+    def _keeps_up(self):
+        """True when the app in front draws a picture for (nearly) every refresh of the headset, by the runtime's own count
+        each second; None when it does not say."""
+        s=self.session
+        try:
+            log=subprocess.run([str(s.adb),'-s',s.endpoint,'shell',"logcat -d -t 2500 | grep 'CompositorMonitor: fps' | tail -3"],
+                capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=8,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout
+        except Exception:return None
+        counts=[(float(fps),float(rate)) for fps,rate in re.findall(r'CompositorMonitor: fps:([\d.]+),.*?\bdrr:([\d.]+)',log)]
+        return all(fps>=KEEPS_UP*rate for fps,rate in counts) if counts else None
+
+    def _ask_more(self):
+        if self.slower_at is None or not (self.too_busy or self.least_divider>1):return False
+        other_app=getattr(self.session,'active_package',None)!=self.slower_package
+        now=time.monotonic()
+        if not other_app:
+            if now-self.slower_at<self.faster_seconds or now-self.keeps_up_checked<FASTER_SECONDS:return False
+            self.keeps_up_checked=now
+            if self._keeps_up() is not True:return False      # asking for more would only bring the gaps back
+        else:self.faster_seconds=FASTER_SECONDS
+        self.too_busy=False;self.least_divider=1;self.slower_at=now
+        with self.lock:self.steady_before=getattr(self.inner,'steady',None) or self.steady_before
+        self._open()
+        return True
 
     def _stream_lost(self,why):
         """The Raw mirror stopped (its helper ended, or no picture for a while): open it again, up to RETRIES."""
@@ -515,9 +566,11 @@ class FollowingVideo:
                     if self._black_is_stuck(inner):
                         self._relink_black(inner);continue
                     self._explain_black(inner)
-                    self._explain_busy(inner)
+                    if not self._clean_only() and self._ask_less(inner):continue
                     self._check_native_texture(inner)
-                elif inner is not None and not getattr(inner,'error',None):self._explain_still(inner)
+                elif inner is not None and not getattr(inner,'error',None):
+                    if self.too_busy and self._ask_more():continue
+                    self._explain_still(inner)
                 with self.lock:
                     if self.inner is None:continue
                     if self.inner.error:

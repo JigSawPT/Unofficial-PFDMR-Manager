@@ -189,6 +189,20 @@ def frame_plan(max_fps, hz=80):
     return divider, (max_fps if hz / divider > max_fps else 0)
 
 
+STEPS = (1, 2, 3, 4, 6, 8)      # the runtime's frame dividers the mirror uses, fastest first
+
+
+def calmer_divider(divider, rate, hz=80):
+    """A divider the headset can keep up with, after it fell behind sending `rate` pictures a second at `divider`:
+    about a fifth fewer than it managed. None when there is no slower one."""
+    slower = [step for step in STEPS if step > divider]
+    if not slower:
+        return None
+    if divider > 1 and .9 * 60 <= rate * divider <= 1.1 * 90:
+        hz = rate * divider                 # it sent all it was asked for, so this is the headset's refresh rate
+    return next((step for step in slower if hz / step <= .8 * rate), slower[-1])
+
+
 def shape(width, height, eye):
     eye_width = width // 2 if eye == 2 else width
     return 'square' if eye_width == height else 'wide'
@@ -284,7 +298,7 @@ class CleanVideo(DirectVideo):
     engine = 'clean'
     report_name = 'clean-video-'
 
-    def __init__(self, session, *, view='2d', max_size=None, app_texture=None):
+    def __init__(self, session, *, view='2d', max_size=None, app_texture=None, least_divider=1, before=None):
         pair = view == 'half_sbs'
         super().__init__(session, display_id=0, capture_pair=pair, view=view)
         if max_size is not None:
@@ -299,7 +313,10 @@ class CleanVideo(DirectVideo):
         self.app_texture = app_texture
         self.width, self.height = picture_size(view, self.max_size, app_texture=app_texture)
         self.eye = 2 if pair else 0
+        self.least_divider = least_divider
         self.divider, self.cap = frame_plan(self.max_fps)
+        if least_divider > self.divider:
+            self.divider, self.cap = least_divider, 0     # the headset fell behind (steady_picture): fewer pictures
         self.shape = shape(self.width, self.height, self.eye)
         self.display = display_number(self.token)
         self.remote = '/data/local/tmp/pfdm-clean-' + self.token + '.jar'
@@ -311,7 +328,7 @@ class CleanVideo(DirectVideo):
         self.dark_since = None
         self.bright_seen = False
         self._dark_checked = 0.0
-        self.steady = steady_picture.SteadyPicture()
+        self.steady = steady_picture.SteadyPicture(before)
         self.metrics['kept_back_pictures'] = 0
         self.timings['steady_ms'] = deque(maxlen=2048)
         self.report.update(source='SingleEyeCast eye %d H.264, framed protocol' % self.eye, engine='clean',
@@ -335,7 +352,7 @@ class CleanVideo(DirectVideo):
         return SILENCE_SECONDS
 
     def _keeps(self, frame, capture, pts):
-        """False for a picture that came without the open app (steady_picture). A recording leaves it out too."""
+        """False for a picture that came without the open app (steady_picture). A recording is then looked through too."""
         if self.steady is None:
             return True
         before = time.perf_counter()
@@ -352,7 +369,7 @@ class CleanVideo(DirectVideo):
             with self.lock:
                 job = self.record_job
             if job is not None:
-                job.leave_out(pts)
+                job.odd_pictures_seen()
         return shown
 
     def _on_this_pc(self, frame):

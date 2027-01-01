@@ -1,14 +1,17 @@
 """Keeps back the Raw mirror's pictures that came without the open app.
 
-The headset's VR runtime gives the Raw mirror the layers it has at that instant. When the app (the Home included) did
-not finish its picture in time, the layer is missing and only what is behind it is drawn: the room through the cameras,
-or black. In the headset nothing shows, because it repeats the app's last picture; in the mirror the two alternate
-several times a second. Seen with the Home at immersion 1 over the cameras, where it draws 55 pictures a second instead
-of 80: 20 to 40 % of the mirror's pictures came without it. At immersion 0 (80 a second) none did.
+The headset's VR runtime draws the Raw mirror's pictures one after the other, on the side. Asked for more of them than
+it can draw at that moment, it falls behind, and when a picture's turn comes the app's layer (the Home included) is gone:
+only what is behind it is drawn, the room through the cameras or black. Measured on 1 January 2027 with the Home at 30
+pictures a second: of 80 asked a second 44 % had the Home, of 40 58 %, of 27 60 to 100 %, and of 20 every one. Once
+behind it stays behind. So the mirror then asks for fewer (`behind`, following_video), and until that helps the
+pictures without the app are kept back here.
 
 keep(picture, now) says whether to show a picture. It only holds pictures back after the two views took turns, or while
 a picture is suddenly all black, and never for longer than HOLD_SECONDS: a view that stays is a real change.
 """
+from collections import deque
+
 import numpy as np
 
 SIDE = 180              # small enough to be cheap, large enough to keep the grain of the cameras
@@ -22,8 +25,11 @@ SHORT_SECONDS = 1.0     # a view that stayed longer than this was not a turn
 HOLD_SECONDS = 1.5      # the wanted view did not come for this long: what comes now is what the headset shows
 BLACK = 2.0             # mean of a picture with nothing on it
 BLACK_HOLD_SECONDS = 0.2
-FEW = 15                # fewer pictures than this a second are left: the movement shows it
-FEW_SECONDS = 4.0
+BLACK_START_SECONDS = 2.0        # the first pictures of a mirror that opens can be black
+FIRST_SECONDS = 10.0             # a mirror that just opened has not learned yet: black waits as if it took turns
+BLACK_TURNS_HOLD_SECONDS = 3.0   # black that takes turns with a picture is never what the headset shows
+BEHIND_SECONDS = 2.5    # this much of the stream is looked at ...
+BEHIND_SHARE = 0.12     # ... and when more of its pictures than this came without the app, the headset is behind
 
 
 def small(frame):
@@ -44,12 +50,21 @@ def grain(new, old, where):
 
 
 class SteadyPicture:
-    def __init__(self):
+    def __init__(self, before=None):
+        """before: the SteadyPicture of the mirror this one takes the place of, when the headset fell behind there. What it
+        knew still counts, and in the first seconds two views are two turns."""
+        self.expect = before is not None
+        self.opened_at = None
         self.held = 0
         self.taking_turns = False
-        self.few = False          # taking turns for FEW_SECONDS with fewer than FEW pictures a second left
-        self._counted = (0.0, 0)
+        self.behind = False       # the headset does not keep up with the pictures asked
+        self.rate = 0.0           # pictures a second it sent while it was behind
+        self._recent = deque()    # (when, kept back)
         self._start(None, 0.0)
+        if before is not None and before.last[0] is not None:
+            self.last, self.noise = list(before.last), [list(noise) for noise in before.noise]
+            self.current = self.showing = before.showing
+            self.at = list(before.at)
 
     def _start(self, picture, now):
         """One view is known: this picture's."""
@@ -84,18 +99,21 @@ class SteadyPicture:
         return shown
 
     def _count(self, shown, now):
-        since, pictures = self._counted
-        if not self.taking_turns:
-            self.few, self._counted = False, (now, 0)
-        elif now - since >= FEW_SECONDS:
-            self.few, self._counted = pictures / (now - since) < FEW, (now, 0)
-        else:
-            self._counted = (since, pictures + bool(shown))
+        self._recent.append((now, not shown))
+        while now - self._recent[0][0] > BEHIND_SECONDS:
+            self._recent.popleft()
+        span, back = now - self._recent[0][0], sum(kept for _, kept in self._recent)
+        self.behind = self.taking_turns and span > .8 * BEHIND_SECONDS and back > BEHIND_SHARE * len(self._recent)
+        if self.behind:
+            self.rate = (len(self._recent) - 1) / span
 
     def _keep(self, picture, now):
+        if self.opened_at is None:
+            self.opened_at = now
+        opening = now - self.opened_at < FIRST_SECONDS
         if self.last[0] is None:
             # The runtime's very first picture can be black; the window still has the one of the mirror before.
-            if picture.mean() < BLACK and (self.held_since is None or now - self.held_since <= BLACK_HOLD_SECONDS):
+            if picture.mean() < BLACK and (self.held_since is None or now - self.held_since <= BLACK_START_SECONDS):
                 return False
             self._start(picture, now)
             return True
@@ -124,21 +142,25 @@ class SteadyPicture:
                 self.turns.append(now)
             self.current, self.since = view, now
         self._add(view, picture, now)
-        self.taking_turns = len(self.turns) >= TURNS and self.last[1 - view] is not None
+        self.taking_turns = self.last[1 - view] is not None and (len(self.turns) >= TURNS or self.expect and opening)
         # Counted from the first picture held back, never from the last one shown: a busy headset also sends nothing at
         # all for a moment, and the picture without the app comes right after that.
         waited = now - self.held_since if self.held_since is not None else 0.0
-        if waited > HOLD_SECONDS:
+        if self.taking_turns and view == self._wanted():
+            return True                # what was waited for: the two views stay known
+        other = self.last[1 - view]
+        dark = picture.mean() < BLACK and other is not None and other.mean() >= BLACK
+        wait_for_black = self.taking_turns or opening
+        if waited > (BLACK_TURNS_HOLD_SECONDS if dark and wait_for_black else HOLD_SECONDS):
             self._start(picture, now)
             return True
-        if picture.mean() < BLACK and self.last[1 - view] is not None and self.last[1 - view].mean() >= BLACK:
-            return now - self.since > BLACK_HOLD_SECONDS
+        if dark:
+            return not wait_for_black and now - self.since > BLACK_HOLD_SECONDS
         if not self.taking_turns:
-            held = (view != self.showing and not moving and self.last[1 - view] is not None
-                    and distance(picture, self.last[1 - view]) > SUDDEN)
+            held = (view != self.showing and not moving and other is not None and other.mean() >= BLACK
+                    and distance(picture, other) > SUDDEN)
             return not held or waited > SUDDEN_HOLD_SECONDS
-        wanted = self._wanted()
-        return wanted is None or view == wanted
+        return self._wanted() is None and view == self.showing     # not known yet: the one that shows stays
 
     def _add(self, view, picture, now):
         before, other = self.last[view], self.last[1 - view]
