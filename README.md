@@ -9,6 +9,8 @@ When you put it on, it is ready. While you play PC VR, the Manager stays in the 
 
 Free and open source. No root, no modified apps, nothing flashed.
 
+Questions, problems or ideas? Write in the [help and feedback thread](https://discord.com/channels/1283738782054744107/1585336153274585283) on the Play For Dream Discord (you need to be a member there).
+
 > Not made, endorsed or supported by Play For Dream.
 
 ## What it does
@@ -195,7 +197,7 @@ Full instructions are in the [user guide](docs/user-guide.md).
 - Virtual controllers do not work the same in every app. Aiming at moving targets in games is not reliable yet.
 - The picture on the PC arrives with a delay.
 - Windows Smart App Control blocks programs that are not signed by a trusted publisher and that Microsoft does not know yet. PFDM Manager is not signed, so with Smart App Control On, Windows blocks it, and the Manager's start window says so. The only way to run it is to turn Smart App Control off (Windows Security > App & browser control > Smart App Control settings). That is your choice. On Windows 11 kept up to date, you can turn it back on later in the same place; on older versions it cannot be turned back on without reinstalling Windows. The Manager never changes this setting.
-- Tested on one Windows 11 PC and a clean virtual machine, with one headset. If something breaks, please tell us: open a GitHub issue in this repository or post on the Play For Dream Discord. **Manager → Save logs for a problem report…** makes a ZIP to attach, with your personal details taken out. Security problems: see [SECURITY.md](SECURITY.md).
+- Tested on one Windows 11 PC and a clean virtual machine, with one headset. If something breaks, please tell us: open a GitHub issue in this repository or write in the [Discord thread](https://discord.com/channels/1283738782054744107/1585336153274585283). **Manager → Save logs for a problem report…** makes a ZIP to attach, with your personal details taken out. Security problems: see [SECURITY.md](SECURITY.md).
 
 The full list is in [known limits](docs/limites.md).
 

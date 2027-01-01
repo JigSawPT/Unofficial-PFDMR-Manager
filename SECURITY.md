@@ -5,7 +5,7 @@ PFDM Manager talks to your headset through Android's own debugging connection (A
 ## Reporting a problem
 
 - **Something that could let another person reach your headset or your PC:** report it privately, from this repository's **Security** tab (**Report a vulnerability**), or send a direct message to the person who posted the Manager on the Play For Dream Discord. Please do not post the details in public until it is fixed.
-- **Anything else that breaks:** open an issue (the form asks for what is needed) or post on the Play For Dream Discord.
+- **Anything else that breaks:** open an issue (the form asks for what is needed) or write in the [help and feedback thread](https://discord.com/channels/1283738782054744107/1585336153274585283) on the Play For Dream Discord.
 
 ## Before you post
 

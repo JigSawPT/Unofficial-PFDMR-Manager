@@ -11,6 +11,8 @@ Der Manager startet auf Englisch. Für deutsche Fenster: **Manager → Language 
 
 Kostenlos und Open Source. Kein Root, keine veränderten Apps, nichts wird geflasht.
 
+Fragen, Probleme oder Ideen? Schreib in den [Thread für Hilfe und Feedback](https://discord.com/channels/1283738782054744107/1585336153274585283) auf dem Discord von Play For Dream (du musst dort Mitglied sein).
+
 > Nicht von Play For Dream entwickelt, unterstützt oder befürwortet.
 
 ## Was er kann
@@ -197,7 +199,7 @@ Die ausführliche Anleitung steht im [Benutzerhandbuch](docs/user-guide.de.md).
 - Virtuelle Controller funktionieren nicht in jeder App gleich. Das Zielen auf bewegte Ziele in Spielen ist noch nicht zuverlässig.
 - Das Bild auf dem PC kommt mit Verzögerung an.
 - Die Intelligente App-Steuerung (Smart App Control) von Windows blockiert Programme, die nicht von einem vertrauenswürdigen Herausgeber signiert sind und die Microsoft noch nicht kennt. PFDM Manager ist nicht signiert, daher blockiert Windows ihn, wenn die Intelligente App-Steuerung eingeschaltet ist, und das Startfenster des Managers sagt das auch. Die einzige Möglichkeit, ihn auszuführen, ist, die Intelligente App-Steuerung auszuschalten (Windows-Sicherheit > App- und Browsersteuerung > Einstellungen für die Intelligente App-Steuerung). Das ist deine Entscheidung. Unter einem aktuell gehaltenen Windows 11 kannst du sie später an derselben Stelle wieder einschalten; bei älteren Versionen lässt sie sich nicht wieder einschalten, ohne Windows neu zu installieren. Der Manager ändert diese Einstellung nie.
-- Getestet auf einem Windows-11-PC und einer sauberen virtuellen Maschine, mit einem Headset. Wenn etwas kaputtgeht, sag uns bitte Bescheid: Eröffne ein GitHub-Issue in diesem Repository oder schreib auf dem Discord von Play For Dream. **Manager → Protokolle für Problembericht speichern…** erstellt ein ZIP zum Anhängen, aus dem deine persönlichen Daten entfernt sind. Sicherheitsprobleme: siehe [SECURITY.md](SECURITY.md).
+- Getestet auf einem Windows-11-PC und einer sauberen virtuellen Maschine, mit einem Headset. Wenn etwas kaputtgeht, sag uns bitte Bescheid: Eröffne ein GitHub-Issue in diesem Repository oder schreib in den [Discord-Thread](https://discord.com/channels/1283738782054744107/1585336153274585283). **Manager → Protokolle für Problembericht speichern…** erstellt ein ZIP zum Anhängen, aus dem deine persönlichen Daten entfernt sind. Sicherheitsprobleme: siehe [SECURITY.md](SECURITY.md).
 
 Die vollständige Liste steht unter [bekannte Grenzen](docs/limites.md).
 
