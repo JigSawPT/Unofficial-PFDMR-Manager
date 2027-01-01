@@ -32,6 +32,11 @@ DISCOVERY_PORT = 27036
 # Every device on the network. When Steam starts, and again when a game does, it announces this PC there; the headset heard the
 # PC's IPv6 address in that announcement although the rules kept the two from talking directly, and error 450 came back.
 IPV6_EVERYONE = 'ff02::1'
+# Every IPv6 address a device can have here: its own on this network, one from the provider, a private one. The rules used to name the
+# headset's address, and it changes with the network, and with a network cable.
+IPV6_ALL = ('fe80::/10', '2000::/3', 'fc00::/7')
+# The devices of the network this PC is on, in Windows' own words.
+SUBNET = 'LocalSubnet'
 ALL_RULE_NAMES = (RULE_NAME, IPV6_RULE_IN, IPV6_RULE_OUT)
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 UAC_DECLINED = 'declined'
@@ -94,12 +99,10 @@ def ipv6_link_local(text):
     return str(addr)
 
 
-def desired_ipv6(headset_ipv6):
-    """The two IPv6 UDP 27036 block rules wanted for the headset's link-local IPv6 address, or None. The one for what leaves
-    this PC also covers Steam's announcement to every device; other devices still find this PC by IPv4."""
-    addr = ipv6_link_local(headset_ipv6)
-    if not addr:
-        return None
+def desired_ipv6():
+    """The two rules that keep Steam's discovery (UDP 27036) off IPv6, whatever address the headset has and also while this PC's
+    IPv6 is off. What leaves this PC includes Steam's announcement to every device; others still find this PC by IPv4."""
+    addr = ' '.join(IPV6_ALL)
     return {
         'remote_address': addr,
         'in': {'name': IPV6_RULE_IN, 'direction': 'Inbound', 'action': 'Block', 'protocol': 'UDP',
@@ -118,36 +121,47 @@ def _addresses(text):
         try:
             found.append(str(ipaddress.IPv6Address(part.split('%', 1)[0])))
         except ValueError:
-            found.append(part)
+            found.append(part.lower())
     return found
 
 
 def matches_ipv6(current, want):
-    """True when both IPv6 discovery block rules on this PC match the wanted headset link-local address."""
+    """True when both IPv6 discovery block rules on this PC are the wanted ones."""
     if not isinstance(current, dict) or not isinstance(want, dict):
         return False
     rule_in, rule_out = current.get('in'), current.get('out')
     if not isinstance(rule_in, dict) or not isinstance(rule_out, dict):
         return False
-    addr = want.get('remote_address')
     return (rule_in.get('enabled') is True and rule_in.get('action') == 'Block' and rule_in.get('direction') == 'Inbound'
             and rule_in.get('protocol') == 'UDP' and rule_in.get('local_port') == str(DISCOVERY_PORT)
-            and ipv6_link_local(rule_in.get('remote_address')) == addr and rule_in.get('profile') == 'Any'
+            and set(_addresses(rule_in.get('remote_address'))) == set(IPV6_ALL) and rule_in.get('profile') == 'Any'
             and rule_out.get('enabled') is True and rule_out.get('action') == 'Block' and rule_out.get('direction') == 'Outbound'
             and rule_out.get('protocol') == 'UDP' and rule_out.get('remote_port') == str(DISCOVERY_PORT)
-            and set(_addresses(rule_out.get('remote_address'))) == {addr, IPV6_EVERYONE} and rule_out.get('profile') == 'Any')
+            and set(_addresses(rule_out.get('remote_address'))) == {*IPV6_ALL, IPV6_EVERYONE} and rule_out.get('profile') == 'Any')
 
 
 def desired(program, headset_ip, pc_ip):
-    """The rule wanted: None when any part is missing or not plain."""
+    """The rule wanted: None when any part is missing or not plain. It lets the picture in from the network this PC is on, so it also
+    serves a headset on a network cable or with a new address; the headset's own address is there for one behind a router."""
     headset_ip, pc_ip = ipv4(headset_ip), ipv4(pc_ip)
     # An apostrophe is allowed: _quote doubles it, so it cannot end the string (SteamVR in a folder with an
     # apostrophe would otherwise give "not possible" and error 450 would stay with no reason).
     if not program or _is_unc(program) or not headset_ip or not pc_ip or any(c in program for c in '"`$\r\n'):
         return None
     return {'name': RULE_NAME, 'program': program, 'protocol': 'UDP', 'local_port': str(PORT),
-            'remote_address': headset_ip, 'local_address': pc_ip, 'profile': 'Any',
+            'remote_address': SUBNET + ' ' + headset_ip, 'local_address': pc_ip, 'profile': 'Any',
             'direction': 'Inbound', 'action': 'Allow', 'enabled': True}
+
+
+def _covers(there, wanted, pc_ip):
+    """True when a rule's addresses serve the wanted headset: this PC's network, with the headset on it or named as well."""
+    there, headset_ip = _addresses(there), _addresses(wanted)[-1]
+    return SUBNET.lower() in there and (headset_ip in there or headset_ip.rsplit('.', 1)[0] == str(pc_ip).rsplit('.', 1)[0])
+
+
+def rule_ipv4(text):
+    """The headset's IPv4 address in a rule's addresses, or None."""
+    return next((ipv4(part) for part in _addresses(text) if ipv4(part)), None)
 
 
 def matches(current, want):
@@ -157,7 +171,7 @@ def matches(current, want):
     return (current.get('enabled') is True and current.get('action') == 'Allow' and current.get('direction') == 'Inbound'
             and str(current.get('program', '')).lower() == want['program'].lower()
             and current.get('protocol') == 'UDP' and current.get('local_port') == want['local_port']
-            and current.get('remote_address') == want['remote_address']
+            and _covers(current.get('remote_address'), want['remote_address'], want['local_address'])
             and current.get('local_address') == want['local_address'] and current.get('profile') == 'Any')
 
 
@@ -175,7 +189,7 @@ def _apply_body(want):
     return ('Get-NetFirewallRule -Name ' + _quote(RULE_NAME) + ' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; '
             'New-NetFirewallRule -Name ' + _quote(RULE_NAME) + ' -DisplayName ' + _quote(DISPLAY_NAME) +
             ' -Direction Inbound -Action Allow -Program ' + _quote(want['program']) + ' -Protocol UDP -LocalPort ' +
-            want['local_port'] + ' -RemoteAddress ' + want['remote_address'] + ' -LocalAddress ' + want['local_address'] +
+            want['local_port'] + ' -RemoteAddress ' + ','.join(want['remote_address'].split()) + ' -LocalAddress ' + want['local_address'] +
             ' -Profile Any -EdgeTraversalPolicy Block | Out-Null')
 
 
@@ -191,7 +205,7 @@ def remove_script():
 
 def _apply_ipv6_body(want):
     """PowerShell body (without $ErrorActionPreference header) that replaces the two narrow IPv6 discovery block rules."""
-    addr = want['remote_address']
+    addr = ','.join(want['remote_address'].split())
     return ('Get-NetFirewallRule -Name ' + _quote(IPV6_RULE_IN) + ',' + _quote(IPV6_RULE_OUT) +
             ' -ErrorAction SilentlyContinue | Remove-NetFirewallRule; '
             'New-NetFirewallRule -Name ' + _quote(IPV6_RULE_IN) + ' -DisplayName ' + _quote(IPV6_DISPLAY_IN) +
@@ -390,19 +404,11 @@ def read_ipv6(run=powershell):
     return _rule_reply(output, ipv6=True)
 
 
-def announcement_open(run=powershell):
-    """True when the IPv6 rules are there as versions up to 1.0.6 made them, without Steam's announcement to every device.
-    Windows is asked only on a PC where the Manager made them and did not note yet that they cover it."""
-    address = _ipv6_address_path()
-    if not _ipv6_made_path().exists() or not address.exists() or _read_state(address).get('everyone') is True:
-        return False
-    try:
-        current = read_ipv6(run)
-    except RuntimeError:
-        return False
-    out = (current or {}).get('out')
-    return bool(out and out.get('enabled') is True and IPV6_EVERYONE not in _addresses(out.get('remote_address')))
-
+def older_rules():
+    """(udp, ipv6): which of the rules here were made by an earlier version, for one address of the headset. By the Manager's own
+    notes, without asking Windows; the plans below read what is really there."""
+    return tuple(made.exists() and _read_state(address).get('network') is not True if address.exists() else False
+                 for made, address in ((_made_path(), _address_path()), (_ipv6_made_path(), _ipv6_address_path())))
 
 def put_ipv6(want, run=powershell):
     """Make the two IPv6 discovery block rules (elevated) and read them back: 'ok' only when both read as wanted."""
@@ -494,10 +500,10 @@ def condition(program, headset_ip, pc_ip=None, run=powershell):
 BLOCK_TEXT = ('Windows Firewall blocks SteamVR (vrserver.exe), so Steam Link cannot connect. Delete its Block rule in Windows Defender '
               'Firewall with Advanced Security, under Inbound Rules, then connect again.')
 ASK_TEXT = "Windows will ask once to let the headset's picture reach SteamVR on this PC."
-UPDATE_TEXT = "The headset or this PC has a new address: Windows will ask to let the picture through again."
+UPDATE_TEXT = "Windows will ask to update the permission that lets the headset's picture reach SteamVR on this PC."
 ASK_BOTH_TEXT = "Windows will ask once to let Steam Link connect and show its picture on this PC."
 IPV6_ASK_TEXT = "Windows will ask once to keep Steam Link on IPv4 for your headset."
-IPV6_UPDATE_TEXT = "Windows will ask to update the Steam Link firewall rules for your headset."
+IPV6_UPDATE_TEXT = "Windows will ask to update the firewall rules that keep Steam Link on IPv4."
 ASKED_FILE = 'udp-rule-asked.json'
 # Written before Windows is asked to make or change the rule, removed only once the rule is gone: whatever the Manager
 # fell in between, a switched-off fix finds the rule to remove at the next start (reconcile).
@@ -515,85 +521,6 @@ IPV6_PENDING_FILE = 'ipv6-rule-pending.json'
 IPV6_PENDING_TEXT = ('Now: the IPv6 firewall rules come back at the next PC VR Direct connection; until then Steam Link '
                      'opened from the headset can show error 450.')
 IPV6_KEPT_TEXT = 'Now: Windows kept the IPv6 firewall rules when it was asked to remove them.'
-
-_NEIGHBOR_ORDER = {'Reachable': 0, 'Delay': 1, 'Probe': 2, 'Stale': 3, 'Permanent': 4}
-
-
-def neighbor_ipv6(headset_ip, run=powershell):
-    """(headset_ipv6_or_None, pc_has_ipv6_bool) read from this PC's neighbor table by matching the headset's MAC on the
-    interface that reaches headset_ip. Read-only; never modifies PC network state."""
-    ip4 = ipv4(headset_ip)
-    if not ip4:
-        return None, False
-    script = (
-        '$n4 = Get-NetNeighbor -AddressFamily IPv4 -IPAddress ' + _quote(ip4) + ' -ErrorAction SilentlyContinue | '
-        'Where-Object { $_.LinkLayerAddress -and $_.LinkLayerAddress -notmatch "^(00-){5}00$" } | Select-Object -First 1; '
-        'if (-not $n4) { exit 0 }; '
-        '$has6 = [bool](Get-NetIPAddress -AddressFamily IPv6 -InterfaceIndex $n4.InterfaceIndex -ErrorAction SilentlyContinue | '
-        'Where-Object { $_.IPAddress -like "fe80:*" }); '
-        '$n6 = @(Get-NetNeighbor -AddressFamily IPv6 -InterfaceIndex $n4.InterfaceIndex -ErrorAction SilentlyContinue | '
-        'Where-Object { $_.LinkLayerAddress -ieq $n4.LinkLayerAddress -and $_.IPAddress -like "fe80:*" } | '
-        'ForEach-Object { [pscustomobject]@{ip=[string]$_.IPAddress; state=[string]$_.State} }); '
-        '[pscustomobject]@{has_ipv6=$has6; neighbors=$n6} | ConvertTo-Json -Compress; exit 0'
-    )
-    code, output = run(script, timeout=30)
-    if code != 0:
-        return None, False
-    lines = [line for line in (output or '').splitlines() if line.strip().startswith('{')]
-    if not lines:
-        return None, False
-    try:
-        data = json.loads(lines[0])
-    except ValueError:
-        return None, False
-    has_ipv6 = bool(data.get('has_ipv6'))
-    raw_neighbors = data.get('neighbors') or []
-    if isinstance(raw_neighbors, dict):
-        raw_neighbors = [raw_neighbors]
-    candidates = []
-    for item in raw_neighbors:
-        if not isinstance(item, dict):
-            continue
-        rank = _NEIGHBOR_ORDER.get(str(item.get('state', '')))
-        if rank is None:
-            continue
-        addr = ipv6_link_local(item.get('ip'))
-        if addr:
-            candidates.append((rank, addr))
-    if candidates:
-        candidates.sort(key=lambda pair: pair[0])
-        return candidates[0][1], True
-    return None, has_ipv6
-
-
-def headset_ipv6_from_shell(shell):
-    """Fallback when the PC neighbor cache has no IPv6 entry yet (e.g. cold boot): wlan0's link-local IPv6 address."""
-    if shell is None:
-        return None
-    try:
-        text = shell('ip', '-6', '-o', 'addr', 'show', 'wlan0', 'scope', 'link', check=False) or ''
-    except Exception:
-        return None
-    for part in text.split():
-        if '/' in part:
-            addr = ipv6_link_local(part.split('/', 1)[0])
-            if addr:
-                return addr
-    return None
-
-
-def headset_ipv6_address(headset_ip, shell=None, run=powershell):
-    """(headset_ipv6_or_None, pc_has_ipv6): prefers this PC's IPv6 neighbor matching the headset's MAC; falls back to
-    wlan0 only when the PC's headset interface has IPv6 enabled and the neighbor cache is still cold."""
-    addr, has_ipv6 = neighbor_ipv6(headset_ip, run=run)
-    if addr:
-        return addr, True
-    if has_ipv6 and shell is not None:
-        addr = headset_ipv6_from_shell(shell)
-        if addr:
-            return addr, True
-    return None, has_ipv6
-
 
 def pc_address(headset_ip, run=powershell):
     """This PC's IPv4 address on the way to the headset (Windows' own route choice), or None."""
@@ -661,12 +588,6 @@ def known_address(asked_path=None):
     return ipv4(_read_state(_address_path(asked_path)).get('headset_ip')) if _address_path(asked_path).exists() else None
 
 
-def known_ipv6_address(asked_path=None):
-    """The headset's link-local IPv6 address the IPv6 rules were last made or checked for, or None."""
-    path = _ipv6_address_path(asked_path)
-    return ipv6_link_local(_read_state(path).get('headset_ipv6')) if path.exists() else None
-
-
 KEPT_TEXT = 'Now: Windows kept the firewall rule when it was asked to remove it.'
 
 
@@ -699,30 +620,16 @@ def ipv6_pending(asked_path=None):
     return _ipv6_pending_path(asked_path).exists()
 
 
-def _remember(headset_ip, asked_path=None):
+def _remember(headset_ip, asked_path=None, network=True):
     if ipv4(headset_ip):
-        write_state(_address_path(asked_path), {'headset_ip': ipv4(headset_ip)})
+        # network: the rule here covers this PC's network; versions up to 1.0.8 named only the headset's address.
+        write_state(_address_path(asked_path), {'headset_ip': ipv4(headset_ip), **({'network': True} if network else {})})
     _forget(_pending_path(asked_path))
 
 
-def _remember_ipv6(headset_ipv6, asked_path=None, everyone=True):
-    addr = ipv6_link_local(headset_ipv6)
-    if addr:
-        # everyone: the rules also cover Steam's announcement to every device; versions up to 1.0.6 did not write it.
-        write_state(_ipv6_address_path(asked_path), {'headset_ipv6': addr, **({'everyone': True} if everyone else {})})
+def _remember_ipv6(asked_path=None):
+    write_state(_ipv6_address_path(asked_path), {'network': True})       # versions up to 1.0.8 kept the headset's address here
     _forget(_ipv6_pending_path(asked_path))
-
-
-def _ipv6_current_address(current):
-    if not isinstance(current, dict):
-        return None
-    for side in ('in', 'out'):
-        row = current.get(side)
-        if isinstance(row, dict):
-            for text in _addresses(row.get('remote_address')):
-                if ipv6_link_local(text):
-                    return ipv6_link_local(text)
-    return None
 
 
 def _read_state(path, *, strict=False):
@@ -766,7 +673,7 @@ def _udp_update_target(want):
 
 
 def _ipv6_update_target(want):
-    return {'remote_address': want['remote_address']}
+    return {'remote_address': want['remote_address']}      # the same for every headset
 
 
 def _creation_declined(asked, target):
@@ -882,7 +789,7 @@ def reconcile(on, forced=False, run=powershell, asked_path=None, program=None):
             write_state(made, dict(mark, removal=answer))
             return {'state': answer}
         if current is not None:
-            _remember(current.get('remote_address'), asked_path)     # so switching it on again puts it back at once
+            _remember(rule_ipv4(current.get('remote_address')), asked_path, network=False)     # so switching it on again puts it back at once
         answer = remove(run)
         if answer == 'ok':
             _forget(made)
@@ -945,7 +852,7 @@ def _plan_udp_remove(forced, run, asked_path):
         if current is None:
             _forget(made)
             return {'done': {'state': 'removed'}}
-        _remember(current.get('remote_address'), asked_path)
+        _remember(rule_ipv4(current.get('remote_address')), asked_path, network=False)
         return {'kind': 'udp', 'action': 'remove', 'script': remove_script(), 'mark': mark}
     except Exception as error:
         return {'done': {'state': 'failed: ' + str(error)[:200]}}
@@ -1003,16 +910,13 @@ def _finish_udp(plan, answer, run, asked_path, forget_declined=False):
     return {'state': 'updated' if answer == 'ok' else answer}
 
 
-def _plan_ipv6_ensure(headset_ipv6, has_ipv6, run, asked_path):
+def _plan_ipv6_ensure(run, asked_path):
+    """Also wanted while this PC's IPv6 is off: somebody who switched it on again later was never asked, and got error 450."""
     try:
-        want = desired_ipv6(headset_ipv6)
-        if want is None:
-            if not has_ipv6:
-                return {'done': {'state': 'not needed', 'reason': 'No IPv6 on the headset network.'}}
-            return {'done': {'state': 'not possible', 'reason': 'The headset has no usable link-local IPv6 address.'}}
+        want = desired_ipv6()
         current = read_ipv6(run)
         if matches_ipv6(current, want):
-            _remember_ipv6(want['remote_address'], asked_path)
+            _remember_ipv6(asked_path)
             return {'done': {'state': 'in place'}}
         asked = _ipv6_asked_path(asked_path)
         if current is not None:
@@ -1021,11 +925,10 @@ def _plan_ipv6_ensure(headset_ipv6, has_ipv6, run, asked_path):
             if saved.get('answer') == UAC_DECLINED and saved.get('update_target') == target:
                 return {'done': {'state': 'declined before'}}
             return {'kind': 'ipv6', 'action': 'update', 'script': _apply_ipv6_body(want), 'want': want,
-                    'headset_ipv6': want['remote_address'], 'update_target': target, 'status': IPV6_UPDATE_TEXT}
+                    'update_target': target, 'status': IPV6_UPDATE_TEXT}
         if _creation_declined(asked, _ipv6_update_target(want)):
             return {'done': {'state': 'declined before'}}
-        return {'kind': 'ipv6', 'action': 'make', 'script': _apply_ipv6_body(want), 'want': want,
-                'headset_ipv6': want['remote_address'], 'status': IPV6_ASK_TEXT}
+        return {'kind': 'ipv6', 'action': 'make', 'script': _apply_ipv6_body(want), 'want': want, 'status': IPV6_ASK_TEXT}
     except Exception as error:
         return {'done': {'state': 'failed: ' + str(error)[:200]}}
 
@@ -1051,7 +954,6 @@ def _plan_ipv6_remove(forced, run, asked_path):
         if current is None:
             _forget(made)
             return {'done': {'state': 'removed'}}
-        _remember_ipv6(_ipv6_current_address(current), asked_path, everyone=False)
         return {'kind': 'ipv6', 'action': 'remove', 'script': remove_ipv6_script(), 'mark': mark}
     except Exception as error:
         return {'done': {'state': 'failed: ' + str(error)[:200]}}
@@ -1101,14 +1003,14 @@ def _finish_ipv6(plan, answer, run, asked_path, forget_declined=False):
             else:
                 _forget(asked)
             if answer == 'ok':
-                _remember_ipv6(plan['headset_ipv6'], asked_path)
+                _remember_ipv6(asked_path)
         except OSError:
             pass
         return {'state': 'made' if answer == 'ok' else answer, **partial_info}
     try:
         if answer == 'ok':
             write_state(asked, {'answer': 'ok'})
-            _remember_ipv6(plan['headset_ipv6'], asked_path)
+            _remember_ipv6(asked_path)
         elif answer == UAC_DECLINED:
             if not forget_declined:
                 write_state(asked, {'answer': UAC_DECLINED, 'update_target': plan.get('update_target')})
@@ -1147,10 +1049,10 @@ def _execute_plans(udp_plan, ipv6_plan, status=None, run=powershell, asked_path=
     return udp_res, ipv6_res
 
 
-def ensure_ipv6(headset_ipv6, has_ipv6=True, status=None, run=powershell, asked_path=None):
-    """Before Steam Link connects: keep the two narrow IPv6 discovery block rules current for headset_ipv6."""
+def ensure_ipv6(status=None, run=powershell, asked_path=None):
+    """Before Steam Link connects: keep the two IPv6 discovery block rules as they have to be."""
     _forbid_real_firewall_in_tests(run)
-    plan = _plan_ipv6_ensure(headset_ipv6, has_ipv6, run, asked_path)
+    plan = _plan_ipv6_ensure(run, asked_path)
     if 'done' in plan:
         return plan['done']
     if status and plan.get('status'):
@@ -1160,21 +1062,14 @@ def ensure_ipv6(headset_ipv6, has_ipv6=True, status=None, run=powershell, asked_
     return _finish_ipv6(plan, answer, run, asked_path)
 
 
-def _plan_ipv6_reconcile(on, forced, run, asked_path, ipv4_asked_path):
+def _plan_ipv6_reconcile(on, forced, run, asked_path):
     if on:
         if not forced:
             return {'done': {'state': 'on'}}
         _forget(_ipv6_asked_path(asked_path))
-        ip4 = known_address(ipv4_asked_path)
-        live_ipv6, has_ipv6 = neighbor_ipv6(ip4, run=run) if ip4 else (None, False)
-        saved_ipv6 = known_ipv6_address(asked_path)
-        target_ipv6 = live_ipv6 or saved_ipv6
-        if target_ipv6:
-            plan = _plan_ipv6_ensure(target_ipv6, True, run, asked_path)
-            plan['when'] = 'now'
-            return plan
-        write_state(_ipv6_pending_path(asked_path), {'reason': 'no ipv6 address'})
-        return {'done': {'state': 'on', 'when': 'next connection'}}
+        plan = _plan_ipv6_ensure(run, asked_path)
+        plan['when'] = 'now'
+        return plan
     return _plan_ipv6_remove(forced, run, asked_path)
 
 
@@ -1196,11 +1091,11 @@ def _plan_udp_reconcile(on, forced, run, asked_path, program):
     return _plan_udp_remove(forced, run, asked_path)
 
 
-def reconcile_ipv6(on, forced=False, run=powershell, asked_path=None, ipv4_asked_path=None):
+def reconcile_ipv6(on, forced=False, run=powershell, asked_path=None):
     """Make this PC follow the steamlink_ipv6_discovery switch (same lifecycle as reconcile())."""
     _forbid_real_firewall_in_tests(run)
     try:
-        plan = _plan_ipv6_reconcile(on, forced, run, asked_path, ipv4_asked_path)
+        plan = _plan_ipv6_reconcile(on, forced, run, asked_path)
         if 'done' in plan:
             result = dict(plan['done'])
             if plan.get('when'):
@@ -1218,14 +1113,13 @@ def reconcile_ipv6(on, forced=False, run=powershell, asked_path=None, ipv4_asked
         return {'state': 'failed: ' + str(error)[:200]}
 
 
-def ensure_pair(udp_on, ipv6_on, program, headset_ip, pc_ip, headset_ipv6, has_ipv6=True, status=None,
-                run=powershell, asked_path=None, ipv6_asked_path=None):
+def ensure_pair(udp_on, ipv6_on, program, headset_ip, pc_ip, status=None, run=powershell, asked_path=None, ipv6_asked_path=None):
     """Keep UDP 10400 and IPv6 discovery rules aligned with their switches before PC VR Direct connects,
     combining any needed UAC elevations into a single prompt. Returns (udp_result, ipv6_result)."""
     _forbid_real_firewall_in_tests(run)
     udp_plan = (_plan_udp_ensure(program, headset_ip, pc_ip, run, asked_path)
                 if udp_on else _plan_udp_remove(False, run, asked_path))
-    ipv6_plan = (_plan_ipv6_ensure(headset_ipv6, has_ipv6, run, ipv6_asked_path)
+    ipv6_plan = (_plan_ipv6_ensure(run, ipv6_asked_path)
                  if ipv6_on else _plan_ipv6_remove(False, run, ipv6_asked_path))
     return _execute_plans(udp_plan, ipv6_plan, status=status, run=run, asked_path=asked_path,
                           ipv6_asked_path=ipv6_asked_path)
@@ -1236,7 +1130,7 @@ def reconcile_pair(udp_on, ipv6_on, forced=False, run=powershell, asked_path=Non
     both need elevation. Returns (udp_result, ipv6_result)."""
     _forbid_real_firewall_in_tests(run)
     udp_plan = _plan_udp_reconcile(udp_on, forced, run, asked_path, program)
-    ipv6_plan = _plan_ipv6_reconcile(ipv6_on, forced, run, ipv6_asked_path, asked_path)
+    ipv6_plan = _plan_ipv6_reconcile(ipv6_on, forced, run, ipv6_asked_path)
     udp_res, ipv6_res = _execute_plans(udp_plan, ipv6_plan, run=run, asked_path=asked_path,
                                        ipv6_asked_path=ipv6_asked_path, forget_declined=bool(forced))
     if udp_plan.get('when') and 'when' not in udp_res:

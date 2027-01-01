@@ -316,6 +316,7 @@ class DirectVideo:
                 self.timings['decode_ms'].append(1000*(time.perf_counter()-before))
                 for frame in frames:
                     capture=(frame.pts/1000000+self.offset) if frame.pts is not None else (pts/1000000+self.offset)
+                    if not self._keeps(frame,capture,frame.pts if frame.pts is not None else pts):continue
                     with self.lock:
                         self.metrics['decoded_frames']+=1
                         if len(self.pending)==self.pending.maxlen:self.metrics['coalesced_frames']+=1
@@ -373,6 +374,10 @@ class DirectVideo:
             self.timings['publish_age_ms'].append(1000*self.report['last_age_seconds'])
             self.report.setdefault('first_published_capture',capture)
             self.report['last_published_capture']=capture
+
+    def _keeps(self,frame,capture,pts):
+        """Whether a decoded picture is shown; the Raw mirror keeps back the ones that came without the app."""
+        return True
 
     def _note_picture(self,image):
         """Called for every converted picture; the Raw mirror watches for black here."""

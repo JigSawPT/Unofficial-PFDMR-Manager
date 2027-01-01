@@ -96,10 +96,7 @@ def plans(session, run, chosen):
         return None
     skip = {'done': {'state': 'left'}}
     udp = udp_rule._plan_udp_ensure(udp_rule.vrserver_path(), headset_ip, pc_ip, run, None) if udp_on else skip
-    ipv6 = skip
-    if ipv6_on:
-        address, has_ipv6 = udp_rule.headset_ipv6_address(headset_ip, shell=session.shell, run=run)
-        ipv6 = udp_rule._plan_ipv6_ensure(address, has_ipv6, run, None)
+    ipv6 = udp_rule._plan_ipv6_ensure(run, None) if ipv6_on else skip
     return udp, ipv6
 
 
@@ -153,7 +150,7 @@ def check(run=udp_rule.powershell, headset=firewall_offer._headset):
                                    'Steam can find the headset by a second route that brings no picture (error 450).', 'Closing the second route'))
         facts['cable'] = on_cable(session.shell('ip', '-4', '-o', 'addr', 'show', check=False))
         if facts['cable']:
-            items.append(item('cable', NOTE, 'The headset uses a network cable. The firewall permission covers its Wi-Fi only: if error 450 shows, try without the cable.'))
+            items.append(item('cable', NOTE, 'The headset uses a network cable. With the cable in, it can turn Wi-Fi debugging off, and the Manager cannot reach it then.'))
     names = other_firewalls(run)
     if names:
         items.append(item('other_firewall', NOTE, ', '.join(names) + ' has its own firewall, which the Manager cannot change. If error 450 stays, allow SteamVR (vrserver.exe) there.'))

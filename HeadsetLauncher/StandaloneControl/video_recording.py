@@ -39,6 +39,50 @@ class _ViewCopyCancelled(Exception):
     pass
 
 
+def without_pictures(source, left_out, *, rotation=0, cancel_event=None):
+    """Make the recording again without the pictures the mirror kept back; the one before each stays on for longer.
+    `left_out` holds their times in the file, in microseconds. Returns how many were left out."""
+    av = require_av()
+    source = Path(source)
+    partial = source.with_name(source.stem + '.part.mp4')
+    partial.unlink(missing_ok=True)
+    gone = 0
+    try:
+        with av.open(str(source)) as original, av.open(str(partial), 'w', format='mp4') as output:
+            video = original.streams.video[0]
+            length = round(float(video.duration * video.time_base) * 1000000) if video.duration else None
+            stream = output.add_stream('libx264', rate=60, options={'preset': 'veryfast', 'crf': '18', 'bf': '0'})
+            stream.width, stream.height, stream.pix_fmt = video.width, video.height, 'yuv420p'
+            stream.time_base = stream.codec_context.time_base = Fraction(1, 1000000)
+            if rotation:
+                stream.set_display_rotation(rotation)
+            last = None
+            for frame in original.decode(video):
+                if cancel_event is not None and cancel_event.is_set():
+                    raise _ViewCopyCancelled('Cancelled when the session closed.')
+                at = round(float(frame.pts * frame.time_base) * 1000000)
+                if any(abs(at - other) <= 100 for other in left_out):
+                    gone += 1
+                    continue
+                shown = av.VideoFrame.from_ndarray(frame.to_ndarray(format='yuv420p'), format='yuv420p')
+                shown.pts, shown.time_base = (at if last is not None else 0), Fraction(1, 1000000)
+                output.mux(stream.encode(shown))
+                last = shown
+            if last is None:
+                raise RuntimeError('No picture would be left in the recording.')
+            if length is not None and length - 1000 > last.pts:
+                # The last picture once more at the very end, so the file keeps its length.
+                end = av.VideoFrame.from_ndarray(last.to_ndarray(), format='yuv420p')
+                end.pts, end.time_base = length - 1000, Fraction(1, 1000000)
+                output.mux(stream.encode(end))
+            output.mux(stream.encode())
+        if gone:
+            partial.replace(source)
+    finally:
+        partial.unlink(missing_ok=True)
+    return gone
+
+
 def write_view_copy(source, transform, *, ffmpeg=FFMPEG, run=subprocess.run, cancel_event=None):
     """Best effort: <name>-view.mp4 arranged like the window. The original MP4 is never changed."""
     graph = view_filter(transform)
@@ -153,6 +197,7 @@ class VideoRecording:
         self.reason = None
         self.failure = None
         self.queued_bytes = 0
+        self.left_out = set()     # times of the pictures the mirror kept back
         self.requested_at = time.monotonic()
         self.rotation = metadata.get('recording_rotation_degrees_ccw', 90)
         self.report = dict(metadata, video_file=str(self.path), audio=False,
@@ -176,6 +221,12 @@ class VideoRecording:
             except queue.Full:
                 self.failure = 'Recording disk queue filled.'
                 self.reason = 'queue_overflow'; self.end.set()
+
+    def leave_out(self, pts):
+        """The mirror did not show this picture, so the finished file does not have it either."""
+        with self.lock:
+            if not self.done.is_set():
+                self.left_out.add(pts)
 
     def request_stop(self, reason='user_stop'):
         with self.lock:
@@ -270,6 +321,18 @@ class VideoRecording:
                 complete=self.reason == 'duration' and not self.failure,
                 finished_host_monotonic=time.monotonic())
             if self.path.exists() and self.report.get('packets') and not self.failure:
+                try:
+                    # The mirror looks at a picture just after it is recorded: the last ones may still be on their way.
+                    if self.left_out:
+                        self._cancel_view.wait(.3)
+                    with self.lock:
+                        left_out = {pts - first_pts for pts in self.left_out if first_pts <= pts}
+                    if left_out and not self._cancel_view.is_set():
+                        self.report['left_out_pictures'] = without_pictures(
+                            self.path, left_out, rotation=self.rotation, cancel_event=self._cancel_view)
+                        self.report['codec'] = 'H.264, encoded again without the pictures that came without the app'
+                except Exception as exc:
+                    self.report['left_out_error'] = str(exc)[:300]     # the file stays as it was received
                 # A 3D source pair is stored as received (each eye on its side); add a copy that plays like the window.
                 try:
                     view_copy = write_view_copy(self.path, self.report.get('window_transform'),

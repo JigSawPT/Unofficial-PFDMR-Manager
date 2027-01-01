@@ -242,12 +242,12 @@ function Resolve-HeadsetConnection {
         $hint = if ($other -and $other -ne $adbPath) {
             ' If the headset is on: another program''s adb is running on this PC (' + $other + ') and may not see it. Close that program, end adb.exe in Task Manager and try again.'
         }
-        throw ('The headset is not answering. Switch it on, or wake it, and check that it is on the same Wi-Fi as this PC, then try again. After hours asleep the headset switches itself off unless changed in Headset settings. If it still does not connect, plug in the USB cable and press the "Pair Wi-Fi by USB" button, or use the "Pair by code" button.' + $hint)
+        throw ('The headset is not answering. Switch it on, or wake it, and check that it is on the same Wi-Fi as this PC, then try again. After hours asleep the headset switches itself off unless changed in Headset settings. If the headset uses a network cable, unplug it: with the cable in, it turns Wi-Fi debugging off and the Manager cannot reach it. If it still does not connect, plug in the USB cable and press the "Pair Wi-Fi by USB" button, or use the "Pair by code" button.' + $hint)
     }
     $detail = if ($said -match '(?i)unauthorized|authentication|authenticate|certificate|certificado') {
         'The headset refused wireless debugging authorisation. '
     } else {
-        'The Wi-Fi connection to the headset could not be confirmed. An open port alone does not confirm ADB authorisation. '
+        'The headset is on the network, but the Manager could not connect to it. '
     }
-    throw ($detail + 'Keep the headset on and on the same network as this PC. In the headset, accept the debugging request from this PC if it appears. If it does not appear, or the connection is still refused, connect a USB data cable once, accept "Allow USB debugging" (always allow this PC) and choose Wi-Fi in Unofficial PFDMR Manager. The mDNS announcement may be missing; do not delete the keys or the pairings.')
+    throw ($detail + 'Put it on and accept the question from this PC, if there is one. If the headset uses a network cable, unplug it: with the cable in, it turns Wi-Fi debugging off and the Manager cannot reach it. If it still does not connect, connect a USB data cable once and press the "Pair Wi-Fi by USB" button, or use the "Pair by code" button.')
 }

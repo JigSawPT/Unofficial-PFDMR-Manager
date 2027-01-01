@@ -82,7 +82,7 @@ function Assert-PowerFirmwarePins {
     . (Join-Path $toolsRoot 'InstallationConfig.ps1')
     $script:expectedSerial = (Get-PFDMInstallationConfig -Root $projectRoot).HeadsetSerial
     $pins = @(
-        @('.tools\HeadsetTransport.ps1', '78695B328C7BAFFF878D7D1A6D0F46B11249BD6F6934CE485B333E46A434D53B'),
+        @('.tools\HeadsetTransport.ps1', 'C22EE767A398EF452EC167E11196CF1F38F1F1568677891BD8BB4E67F0872667'),
         @('.tools\android\platform-tools\adb.exe', 'B4A6B455702684652CCCF7B46258B29E653538904359A58FD4931CF3EF286B3F'),
         @('.tools\firmware-contracts\fw190\contract.json', '72EACE6DF57D601404BD5387A664CA47A35C543375BBF868C8C3A1071E16A5F0')
     )

@@ -18,8 +18,8 @@ import udp_rule
 
 ASKED_FILE = 'steamlink-permission-asked.json'
 TOLD_FILE = 'steamlink-block-told.json'
-# The same question once more, for who has the rules of an earlier version: they left Steam's announcement to every device open.
-RENEW_FILE = 'steamlink-permission-renewed.json'
+# The same question once more, for who has the rules of an earlier version: they named one address of the headset.
+RENEW_FILE = 'steamlink-permission-network.json'
 STEAM_LINK = 'com.valvesoftware.steamlinkvr'
 
 
@@ -53,7 +53,7 @@ def _settled():
             any(path.exists() for path in (udp_rule._ipv6_asked_path(), udp_rule._ipv6_made_path(), udp_rule._ipv6_address_path())))
 
 
-def _plans(session, udp_on, ipv6_on, run, renew=False):
+def _plans(session, udp_on, ipv6_on, run, renew=(False, False)):
     """What each missing rule needs, by udp_rule's own test; reading only. None: not known now, ask again later."""
     headset_ip = udp_rule.headset_address(session.shell, getattr(session, 'endpoint', None))
     pc_ip = udp_rule.pc_address(headset_ip, run) if headset_ip else None
@@ -63,15 +63,12 @@ def _plans(session, udp_on, ipv6_on, run, renew=False):
     udp = udp_rule._plan_udp_ensure(udp_rule.vrserver_path(), headset_ip, pc_ip, run, None) if udp_on else skip
     if udp.get('done', {}).get('state') == 'blocked':
         return 'blocked'                              # another rule blocks SteamVR: this permission would not help
-    ipv6 = skip
-    if ipv6_on:
-        address, has_ipv6 = udp_rule.headset_ipv6_address(headset_ip, shell=session.shell, run=run)
-        ipv6 = udp_rule._plan_ipv6_ensure(address, has_ipv6, run, None)
+    ipv6 = udp_rule._plan_ipv6_ensure(run, None) if ipv6_on else skip
     if any(str(plan.get('done', {}).get('state', '')).startswith('failed') for plan in (udp, ipv6)):
         return None                                   # Windows did not answer: nothing is offered on half a reading
-    # Only a rule that is not there, or (renew) the IPv6 ones of an earlier version. One made for an older address is brought up
-    # to date by PC VR Direct.
-    return tuple(plan if plan.get('action') == 'make' or (renew and plan.get('action') == 'update') else dict(skip, was=plan.get('done')) for plan in (udp, ipv6))
+    # Only a rule that is not there, or (renew) one of an earlier version. Any other is brought up to date by PC VR Direct.
+    return tuple(plan if plan.get('action') == 'make' or (again and plan.get('action') == 'update') else dict(skip, was=plan.get('done'))
+                 for plan, again in zip((udp, ipv6), renew))
 
 
 def _headset():
@@ -92,14 +89,12 @@ def missing(run=udp_rule.powershell, headset=_headset):
         return 'no', 'choices unreadable'
     settled = _settled()
     # A person who opens Steam Link in the headset never passes by PC VR Direct, which would renew the rules at Connect.
-    renew = wanted[1] and settled[1] and not _renew_path().exists() and udp_rule.announcement_open(run)
-    if _asked_path().exists() and not renew:
-        return 'no', 'asked before'
-    udp_on, ipv6_on = (on and not done for on, done in zip(wanted, settled))
-    if renew:
-        udp_on, ipv6_on = False, True
+    older = udp_rule.older_rules() if not _renew_path().exists() else (False, False)
+    renew = tuple(on and done and old for on, done, old in zip(wanted, settled, older))
+    asked = _asked_about(settled)
+    udp_on, ipv6_on = (on and (again or not done and not told) for on, done, again, told in zip(wanted, settled, renew, asked))
     if not udp_on and not ipv6_on:
-        return 'no', 'nothing left to ask'
+        return 'no', 'asked before' if any(asked) else 'nothing left to ask'
     if not udp_rule.vrserver_path():
         return 'no', 'no SteamVR on this PC'
     session = headset()
@@ -121,11 +116,23 @@ def missing(run=udp_rule.powershell, headset=_headset):
     return 'offer', plans
 
 
+def _asked_about(settled):
+    """Which of the two the person was already asked about here. Versions up to 1.0.8 did not note it: with IPv6 off on this PC they
+    asked about the first one only, and never came back to the other when IPv6 was switched on again."""
+    if not _asked_path().exists():
+        return False, False
+    kept = udp_rule._read_state(_asked_path())
+    about = kept.get('about')
+    if isinstance(about, list):
+        return 'udp' in about, 'ipv6' in about
+    return (True, True) if kept.get('answer') == 'later' else (True, settled[1])
+
+
 def answer(kept):
     # Whoever already had the rules was asked to renew them: that answer is kept too, so neither question comes back.
-    if _settled()[1]:
+    if any(_settled()):
         udp_rule.write_state(_renew_path(), {'answer': kept})
-    udp_rule.write_state(_asked_path(), {'answer': kept})
+    udp_rule.write_state(_asked_path(), {'answer': kept, 'about': ['udp', 'ipv6']})
 
 
 def allow(run=udp_rule.powershell, headset=_headset):

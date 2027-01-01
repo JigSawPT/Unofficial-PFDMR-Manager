@@ -768,6 +768,8 @@ def raw_picture_notice(question,video,app_window,left_hidden):
     if getattr(video,'asleep_said',False) and not question:
         from following_video import ASLEEP_NOTICE
         return ASLEEP_NOTICE
+    passing=getattr(video,'on_picture',None)
+    if passing and not question and time.monotonic()<passing[1]:return passing[0]
     if getattr(video,'engine',None)!='clean':return ''
     if not question:return raw_black_hint(video) if left_hidden else ''
     if question.get('kind')!='exit':return ''

@@ -1,5 +1,13 @@
 # What changed in each version
 
+**1.0.9** · 1 January 2027
+
+- Steam Link error 450: if IPv6 was off on your PC when the Manager first asked, switching it on later brought the error back. The Manager now makes that rule in any case (Windows asks once more).
+- The permission for the picture now covers your own network, so a new address of the headset no longer brings error 450 back.
+- When the Manager cannot reach a headset that uses a network cable, it now says why.
+- The Raw mirror no longer flickers between the Home and the room when the headset is busy, for example with Immersion 1 and the cameras on. Recordings are clean too.
+- If another program, such as ADBora, takes the headset's picture, the mirror says so at once instead of freezing, and comes back by itself.
+
 **1.0.8** · 1 January 2027
 
 - Texts only: every text that tells you to press a button now names it as a button, by the name written on it, in English and German.
@@ -7,7 +15,7 @@
 
 **1.0.7** · 1 January 2027
 
-- New button **Check Steam Link**: when Steam Link shows error 450, it says what is missing and fixes it.
+- New button **Check Steam Link**: when Steam Link shows error 450, it says what is missing and fixes what it can.
 - The Setup guide helps when you do not see the question inside the headset, with **Ask again**.
 - Steam Link: closed a second way to error 450 that the fix had left open (Windows asks once more), and a failed first try starts again much sooner.
 

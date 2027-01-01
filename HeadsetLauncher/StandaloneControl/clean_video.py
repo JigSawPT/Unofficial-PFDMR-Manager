@@ -14,6 +14,7 @@ puts it back: the helper itself (end of socket, no heartbeat for six seconds, sh
 that starts it, which sends the stop until the property reads -1, also after the helper was killed (measured: 391 ms).
 A headset restart also resets it.
 Importing is inert."""
+from collections import deque
 import json
 from pathlib import Path
 import re
@@ -23,6 +24,7 @@ import threading
 import time
 
 import session_resources
+import steady_picture
 from media_components import require_av
 from direct_video import DirectVideo, clock_anchor, receive
 from session import HERE, NO_WINDOW
@@ -309,6 +311,9 @@ class CleanVideo(DirectVideo):
         self.dark_since = None
         self.bright_seen = False
         self._dark_checked = 0.0
+        self.steady = steady_picture.SteadyPicture()
+        self.metrics['kept_back_pictures'] = 0
+        self.timings['steady_ms'] = deque(maxlen=2048)
         self.report.update(source='SingleEyeCast eye %d H.264, framed protocol' % self.eye, engine='clean',
                            max_size=self.max_size, requested_max_fps=self.max_fps, video_bit_rate=self.bit_rate,
                            rotation='none', picture=[self.width, self.height], eye=self.eye, shape=self.shape,
@@ -328,6 +333,30 @@ class CleanVideo(DirectVideo):
 
     def silence_limit(self):
         return SILENCE_SECONDS
+
+    def _keeps(self, frame, capture, pts):
+        """False for a picture that came without the open app (steady_picture). A recording leaves it out too."""
+        if self.steady is None:
+            return True
+        before = time.perf_counter()
+        try:
+            shown = self.steady.keep(steady_picture.small(self._on_this_pc(frame)), capture)
+        except Exception as exc:
+            # The mirror matters more than this: it goes on as it came.
+            self.steady = None
+            self.report['steady_picture_failed'] = str(exc)[:200]
+            return True
+        self.timings['steady_ms'].append(1000 * (time.perf_counter() - before))
+        if not shown:
+            self.metrics['kept_back_pictures'] += 1
+            with self.lock:
+                job = self.record_job
+            if job is not None:
+                job.leave_out(pts)
+        return shown
+
+    def _on_this_pc(self, frame):
+        return frame
 
     def _note_picture(self, image):
         now = time.monotonic()

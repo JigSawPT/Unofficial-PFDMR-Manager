@@ -375,6 +375,8 @@ class FastVideo:
         self.decoder_worked = self.decoder_worked or bool(frames)
         for frame in frames:
             stamp = frame.pts if frame.pts is not None else packet.pts
+            if not self._keeps(frame, stamp / 1000000 + self.offset, stamp):
+                continue
             with self.lock:
                 self.metrics['decoded_frames'] += 1
                 if len(self.pending) == self.pending.maxlen:

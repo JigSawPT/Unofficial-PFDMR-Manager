@@ -155,7 +155,7 @@
       "en": "Check Steam Link"
     },
     "steam_link_help": {
-      "en": "Looks at what Steam Link needs on this PC and in the headset, and fixes what is missing."
+      "en": "Looks at what Steam Link needs on this PC and in the headset, and fixes what it can."
     },
     "runtime_ready": {
       "en": "Runtime setup is ready. Open HeadsetLauncher/PFDMHeadset.exe for the first-use guide. Headset connection and authorisation have not been checked yet."

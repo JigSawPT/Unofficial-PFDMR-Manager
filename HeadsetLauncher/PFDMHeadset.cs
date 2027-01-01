@@ -2515,7 +2515,7 @@ namespace PFDMHeadset
                         detail.Text = "Showing the headset picture while PC VR Direct is connected. The \"Stop mirroring\" button closes only this mirror.";
                     } else {
                         status.Text = "Mirroring · control off";
-                        detail.Text = controlError ?? "Cursor mode or Motion controllers mode switches control on in this same window. The \"Stop session\" button ends it.";
+                        detail.Text = controlError ?? "Cursor and Motion controllers switch control on. The \"Stop session\" button ends it.";
                     }
                     return;
                 }
@@ -2551,7 +2551,7 @@ namespace PFDMHeadset
                     return;
                 }
                 status.Text = ready ? currentMode == null ? "The control session is active" : "Control · " + (manualOverride ? "Manual Home cursor" : currentMode == "cursor" ? "Cursor" : "Motion controllers") + (controllable ? "" : " · input unavailable in this app") : "Preparing the control session…";
-                detail.Text = ready ? currentApp == null ? "Home: mouse and wheel. Game: Capture mouse, WASD, RCtrl+Esc to release. The \"Stop session\" button ends it." : (manualOverride ? "Detected app: " : "") + currentApp + " · change the mode in the control window." : (String.IsNullOrEmpty(step) ? "Preparing the headset." : step.TrimEnd('.', '…') + ".") + " This takes up to a minute. The \"Stop session\" button cancels it.";
+                detail.Text = ready ? currentApp == null ? "Home: mouse and wheel. Game: Capture mouse and WASD. RCtrl+Esc releases the mouse." : (manualOverride ? "Detected app: " : "") + currentApp + " · change the mode in the control window." : (String.IsNullOrEmpty(step) ? "Preparing the headset." : step.TrimEnd('.', '…') + ".") + " This takes up to a minute. The \"Stop session\" button cancels it.";
                 if (ready && (controlError ?? cursorError) != null) detail.Text = controlError ?? cursorError;
                 if (!ready && mouseStartMode == "view") {
                     status.Text = guestMirrorSession ? "Starting view-only mirror…" : "Starting mirroring…";

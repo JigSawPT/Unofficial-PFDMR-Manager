@@ -54,6 +54,16 @@ BLACK_EXPLAINED = ('The Raw mirror still shows only black. If you switched to th
 ASLEEP_NOTICE = ('The headset went to sleep, so the picture stopped. Wake it with the "Wake headset" button in the main window, '
                  'or put it on.')
 AWAKE_AGAIN = 'The headset is awake again; the picture is back.'
+# The headset gives its clean picture to one program at a time. ADBora and the headset's own casting take it from us.
+TAKEN_NOTICE = ('Another program is mirroring or casting the headset and took the picture, so the Standard mirror is shown. '
+                'The Raw mirror comes back when the other one stops.')
+TAKEN_GUEST_NOTICE = 'Another program is mirroring or casting the headset and took the picture. Stop it to see the picture here.'
+TAKEN_OVER = 'The other program stopped, so the Raw mirror is back.'
+TAKEN_CHECK_SECONDS = 3.0
+ON_PICTURE_SECONDS = 12.0   # a notice over the picture goes away by itself: the picture under it is in use
+# The open app did not finish its picture in time for most of the mirror's pictures (steady_picture).
+BUSY_NOTICE = ('The headset is too busy to give every picture of the app, so the mirror moves less smoothly. '
+               'If this is the Home, Immersion 0 or 2 is lighter than 1.')
 
 
 def room_needs_standard(tracking, immersion, foreground):
@@ -83,6 +93,9 @@ class FollowingVideo:
         # The mirror chosen in section 1, and the one showing now (it differs after a fallback).
         self.chosen=engine;self.engine=engine
         self.room_standard=False;self.room_checked=0.0;self.room_clear=0
+        self.taken=False;self.taken_checked=0.0   # another program has the headset's clean picture
+        self.busy_said=False
+        self.on_picture=None      # (text, until): a notice shown over the picture for a while
         self.failures=[];self.gave_up=False
         # (first sequence, picture -> Home cursor mapping) for every stream, so a click maps with its own picture's geometry.
         self.projections=[]
@@ -112,6 +125,11 @@ class FollowingVideo:
         with self.lock:
             self.notice=(text,time.monotonic())
             self.report.setdefault('notices',[]).append({'at':time.time(),'text':text})
+
+    def _say_on_picture(self,text):
+        """Said in the status line and, for a while, over the picture: the side panels can be closed."""
+        self._say(text)
+        self.on_picture=(text,time.monotonic()+ON_PICTURE_SECONDS)
 
     def _failure(self,record):
         with self.lock:self.failures.append(record)
@@ -250,12 +268,12 @@ class FollowingVideo:
         if engine not in ENGINES:raise ValueError('Unknown mirror: '+repr(engine))
         if self._clean_only() and engine!='clean':raise ValueError('Guest mirroring during PC VR Direct uses only the Raw mirror.')
         with self.lock:
-            if engine==self.chosen and not self.gave_up and not self.room_standard:return False
+            if engine==self.chosen and not self.gave_up and not self.taken and not self.room_standard:return False
             if engine=='standard' and self.engine=='standard':
                 # Standard is already showing (the Clean one gave up, or the Home is in 3DoF): nothing to reopen.
-                self.chosen=engine;self.gave_up=False;self.room_standard=False;self.session.video_engine=engine
+                self.chosen=engine;self.gave_up=False;self.taken=False;self.room_standard=False;self.session.video_engine=engine
                 return False
-            self.chosen=engine;self.gave_up=False;self.room_standard=False;self.room_clear=0;self.room_checked=0.0
+            self.chosen=engine;self.gave_up=False;self.taken=False;self.room_standard=False;self.room_clear=0;self.room_checked=0.0
             self.native_texture=None;self.native_checked=0.0
             self.session.video_engine=engine
             self.switching={'to':engine,'from':self.engine,'asked_at':time.monotonic()}
@@ -264,7 +282,7 @@ class FollowingVideo:
 
     def _engine_now(self):
         if self._clean_only():return 'clean'
-        if self.chosen!='clean' or self.gave_up or self.room_standard:return 'standard'
+        if self.chosen!='clean' or self.gave_up or self.taken or self.room_standard:return 'standard'
         return 'clean'
 
     def start(self):
@@ -309,6 +327,46 @@ class FollowingVideo:
                 self.room_standard=False;self.room_clear=0
                 self._say('Back to the Raw mirror.')
                 self.reopen_requested=True
+
+    def _taken_by_another(self,inner=None):
+        """True when another program has the headset's clean picture, False when none has, None when that was not read.
+        `inner` is our own Raw mirror, whose number does not count."""
+        from clean_video import PROPERTY
+        s=self.session
+        try:
+            reply=subprocess.run([str(s.adb),'-s',s.endpoint,'shell','echo PFDM=$(getprop '+PROPERTY+')=$(settings get system cast_flv)'],
+                capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=5,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout
+        except Exception:return None
+        found=re.search(r'PFDM=(-?\d*)=(\w*)',reply)
+        if not found:return None
+        if found[2]=='true':return True
+        return found[1] not in ('','-1',str(getattr(inner,'display','')))
+
+    def _picture_taken(self,inner):
+        """Our Raw mirror went silent because another program took the picture: say so, and show Standard meanwhile."""
+        if self._taken_by_another(inner) is not True:return False
+        self._failure({'at':time.time(),'stage':'taken','engine':'clean','error':'Another program has the clean picture.'})
+        self.report_dirty=True
+        if self._clean_only():
+            self._say_on_picture(TAKEN_GUEST_NOTICE);return False      # only the Raw mirror there: it goes on trying
+        self.taken=True;self.taken_checked=time.monotonic()
+        self._say_on_picture(TAKEN_NOTICE)
+        self._open()
+        return True
+
+    def _check_taken(self):
+        if not self.taken or time.monotonic()-self.taken_checked<TAKEN_CHECK_SECONDS:return
+        self.taken_checked=time.monotonic()
+        if self._taken_by_another() is False:
+            self.taken=False
+            self._say(TAKEN_OVER)
+            self.reopen_requested=True
+
+    def _explain_busy(self,inner):
+        """Once: most pictures came without the app, so few are left to show."""
+        if not self.busy_said and getattr(getattr(inner,'steady',None),'few',False) is True:
+            self.busy_said=True;self._say_on_picture(BUSY_NOTICE)
 
     def _stream_lost(self,why):
         """The Raw mirror stopped (its helper ended, or no picture for a while): open it again, up to RETRIES."""
@@ -439,6 +497,7 @@ class FollowingVideo:
                     self._write_report()
                 self._calm_retry()
                 self._check_room()
+                self._check_taken()
                 # One attempt per display change; a failed one stays reported.
                 if self.reopen_requested:
                     self.reopen_requested=False;self._open()
@@ -451,10 +510,12 @@ class FollowingVideo:
                     if inner.process is not None and inner.process.poll() is not None:
                         self._stream_lost('The Raw mirror helper ended: '+repr(inner.rows[-3:]));continue
                     if self._silent_is_lost(inner):
+                        if self._picture_taken(inner):continue
                         self._stream_lost('No clean picture for %.1f s with the headset awake.'%inner.silent_for());continue
                     if self._black_is_stuck(inner):
                         self._relink_black(inner);continue
                     self._explain_black(inner)
+                    self._explain_busy(inner)
                     self._check_native_texture(inner)
                 elif inner is not None and not getattr(inner,'error',None):self._explain_still(inner)
                 with self.lock:

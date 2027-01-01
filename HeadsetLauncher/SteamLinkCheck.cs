@@ -149,7 +149,7 @@ namespace PFDMHeadset
                 new[] { "permissions", "ok", "Steam Link has the permissions it asks for." },
                 new[] { "firewall", "missing", "Windows Firewall can block Steam Link's picture (error 450)." },
                 new[] { "route", "missing", "Steam can find the headset by a second route that brings no picture (error 450)." },
-                new[] { "cable", "note", "The headset uses a network cable. The firewall permission covers its Wi-Fi only: if error 450 shows, try without the cable." } })
+                new[] { "cable", "note", "The headset uses a network cable. With the cable in, it can turn Wi-Fi debugging off, and the Manager cannot reach it then." } })
                 items.Add(new Dictionary<string, object> { { "id", row[0] }, { "state", row[1] }, { "text", row[2] } });
             return new Dictionary<string, object> { { "items", items }, { "fixable", true }, { "summary", "sample" } };
         }

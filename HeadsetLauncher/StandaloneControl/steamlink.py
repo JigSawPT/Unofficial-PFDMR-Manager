@@ -1170,11 +1170,8 @@ class SteamLinkConnection:
             run_fn = options.get('run', udp_rule.powershell)
             program = udp_rule.vrserver_path() if udp_on else None
             pc_ip = udp_rule.pc_address(headset_ip, run=run_fn) if udp_on and headset_ip else None
-            headset_ipv6, has_ipv6 = (udp_rule.headset_ipv6_address(headset_ip, shell=self.s.shell, run=run_fn)
-                                      if ipv6_on else (None, False))
             udp_res, ipv6_res = udp_rule.ensure_pair(
-                udp_on, ipv6_on, program, headset_ip, pc_ip, headset_ipv6, has_ipv6=has_ipv6,
-                status=status_cb, **options)
+                udp_on, ipv6_on, program, headset_ip, pc_ip, status=status_cb, **options)
             self.report['udp_rule'] = udp_res
             self.report['ipv6_rule'] = ipv6_res
         except Exception as error:

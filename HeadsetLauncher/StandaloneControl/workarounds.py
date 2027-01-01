@@ -265,8 +265,8 @@ REGISTRY = (
         '"Host not responding, error 450".',
         'Windows 11; SteamVR 2.19.6; Steam Link 5002532 and 5002627; 11 December 2026', True, True,
         solution='Where this PC\'s rules would cause it, the Manager asks (Windows asks you to allow it) and adds a '
-                 'firewall rule only for SteamVR and your headset. It asks again, at the next PC VR Direct connection, if the '
-                 'headset\'s or this PC\'s address changes. Switched off, the rule is '
+                 'firewall rule only for SteamVR, for devices on the same network as this PC. It asks again, at the next PC VR Direct '
+                 'connection, if this PC\'s address changes. Switched off, the rule is '
                  'removed; switched on again, it is put back at once (Windows asks). This stays on your PC until you '
                  'press "Remove everything the Manager added to this PC", in the Manager menu.', code='F07e',
         reads=(('StandaloneControl/steamlink.py', 'steamlink_udp_rule'), ('StandaloneControl/steamlink_guard.py', 'steamlink_udp_rule'))),
@@ -277,8 +277,8 @@ REGISTRY = (
         'Windows 11; Steam Link 2.0.25 (5002627); 13 December 2026', True, True,
         solution='With your permission, the Manager adds Windows firewall rules for IPv6 discovery only. '
                  'It also stops the IPv6 announcement Steam sends to the whole network; other devices still find this PC by IPv4. '
-                 'The Manager asks again at the next PC VR Direct connection if the headset\'s '
-                 'address changes. Switched off, the rules are removed; switched on again, they are put back at once '
+                 'They are there while IPv6 is off on this PC too, so switching it on later brings no error. '
+                 'Switched off, the rules are removed; switched on again, they are put back at once '
                  '(Windows asks). This stays on your PC until you press "Remove everything the Manager added to this PC", in the '
                  'Manager menu.', code='F29',
         reads=(('StandaloneControl/steamlink.py', 'steamlink_ipv6_discovery'), ('StandaloneControl/steamlink_guard.py', 'steamlink_ipv6_discovery'))),
