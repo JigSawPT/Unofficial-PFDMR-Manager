@@ -18,12 +18,19 @@ import udp_rule
 
 ASKED_FILE = 'steamlink-permission-asked.json'
 TOLD_FILE = 'steamlink-block-told.json'
+# The same question once more, for who has the rules of an earlier version: they left Steam's announcement to every device open.
+RENEW_FILE = 'steamlink-permission-renewed.json'
 STEAM_LINK = 'com.valvesoftware.steamlinkvr'
 
 
 def _asked_path():
     import state_files
     return state_files.path(ASKED_FILE)
+
+
+def _renew_path():
+    import state_files
+    return state_files.path(RENEW_FILE)
 
 
 def _told_path():
@@ -46,7 +53,7 @@ def _settled():
             any(path.exists() for path in (udp_rule._ipv6_asked_path(), udp_rule._ipv6_made_path(), udp_rule._ipv6_address_path())))
 
 
-def _plans(session, udp_on, ipv6_on, run):
+def _plans(session, udp_on, ipv6_on, run, renew=False):
     """What each missing rule needs, by udp_rule's own test; reading only. None: not known now, ask again later."""
     headset_ip = udp_rule.headset_address(session.shell, getattr(session, 'endpoint', None))
     pc_ip = udp_rule.pc_address(headset_ip, run) if headset_ip else None
@@ -62,8 +69,9 @@ def _plans(session, udp_on, ipv6_on, run):
         ipv6 = udp_rule._plan_ipv6_ensure(address, has_ipv6, run, None)
     if any(str(plan.get('done', {}).get('state', '')).startswith('failed') for plan in (udp, ipv6)):
         return None                                   # Windows did not answer: nothing is offered on half a reading
-    # Only a rule that is not there. One made for an older address is brought up to date by PC VR Direct.
-    return tuple(plan if plan.get('action') == 'make' else dict(skip, was=plan.get('done')) for plan in (udp, ipv6))
+    # Only a rule that is not there, or (renew) the IPv6 ones of an earlier version. One made for an older address is brought up
+    # to date by PC VR Direct.
+    return tuple(plan if plan.get('action') == 'make' or (renew and plan.get('action') == 'update') else dict(skip, was=plan.get('done')) for plan in (udp, ipv6))
 
 
 def _headset():
@@ -79,12 +87,17 @@ def _headset():
 
 def missing(run=udp_rule.powershell, headset=_headset):
     """('offer', plans), ('blocked', the sentence to show once), ('no', why) for good in this run, or ('later', why)."""
-    if _asked_path().exists():
-        return 'no', 'asked before'
     wanted = _wanted()
     if wanted is None:
         return 'no', 'choices unreadable'
-    udp_on, ipv6_on = (on and not done for on, done in zip(wanted, _settled()))
+    settled = _settled()
+    # A person who opens Steam Link in the headset never passes by PC VR Direct, which would renew the rules at Connect.
+    renew = wanted[1] and settled[1] and not _renew_path().exists() and udp_rule.announcement_open(run)
+    if _asked_path().exists() and not renew:
+        return 'no', 'asked before'
+    udp_on, ipv6_on = (on and not done for on, done in zip(wanted, settled))
+    if renew:
+        udp_on, ipv6_on = False, True
     if not udp_on and not ipv6_on:
         return 'no', 'nothing left to ask'
     if not udp_rule.vrserver_path():
@@ -94,7 +107,7 @@ def missing(run=udp_rule.powershell, headset=_headset):
         return 'later', 'headset in use'
     if 'package:' not in (session.shell('pm', 'path', STEAM_LINK, check=False) or ''):
         return 'no', 'no Steam Link on the headset'
-    plans = _plans(session, udp_on, ipv6_on, run)
+    plans = _plans(session, udp_on, ipv6_on, run, renew)
     if plans is None:
         return 'later', 'not known now'
     if plans == 'blocked':
@@ -109,6 +122,9 @@ def missing(run=udp_rule.powershell, headset=_headset):
 
 
 def answer(kept):
+    # Whoever already had the rules was asked to renew them: that answer is kept too, so neither question comes back.
+    if _settled()[1]:
+        udp_rule.write_state(_renew_path(), {'answer': kept})
     udp_rule.write_state(_asked_path(), {'answer': kept})
 
 
@@ -122,7 +138,7 @@ def allow(run=udp_rule.powershell, headset=_headset):
         states = [str(result.get('state')) for plan, result in zip(plans, results) if 'script' in plan]
         if udp_rule.UAC_DECLINED in states:
             return {'state': udp_rule.UAC_DECLINED}
-        failed = [text for text in states if text != 'made']
+        failed = [text for text in states if text not in ('made', 'updated')]
         return {'state': 'failed', 'reason': failed[0]} if failed else {'state': 'made'}
     return {'state': 'nothing to do' if state == 'no' else 'failed', 'reason': plans}
 

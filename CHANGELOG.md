@@ -1,5 +1,11 @@
 # What changed in each version
 
+**1.0.7** · 1 January 2027
+
+- New button **Check Steam Link**: when Steam Link shows error 450, it says what is missing and fixes it.
+- The Setup guide helps when you do not see the question inside the headset, with **Ask again**.
+- Steam Link: closed a second way to error 450 that the fix had left open (Windows asks once more), and a failed first try starts again much sooner.
+
 **1.0.6** · 31 December 2026
 
 - In German, one of the fixes for error 450 no longer lies over its description in **Manager → Manager functions and fixes**.

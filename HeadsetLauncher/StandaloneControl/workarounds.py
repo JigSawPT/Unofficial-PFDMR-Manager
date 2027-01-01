@@ -275,8 +275,8 @@ REGISTRY = (
         'Steam can answer the headset over IPv6 while SteamVR only sends the picture over IPv4. Steam Link then shows '
         '"Host not responding, error 450" and no picture.',
         'Windows 11; Steam Link 2.0.25 (5002627); 13 December 2026', True, True,
-        solution='With your permission, the Manager adds Windows firewall rules for direct IPv6 discovery only. '
-                 'Steam can still send announcements to all devices when it starts, so error 450 can still appear. '
+        solution='With your permission, the Manager adds Windows firewall rules for IPv6 discovery only. '
+                 'It also stops the IPv6 announcement Steam sends to the whole network; other devices still find this PC by IPv4. '
                  'The Manager asks again at the next PC VR Direct connection if the headset\'s '
                  'address changes. Switched off, the rules are removed; switched on again, they are put back at once '
                  '(Windows asks). This stays on your PC until you press Remove everything the Manager added, in the '

@@ -136,6 +136,15 @@ def confirm(serial, adb=run_adb, *, root=ROOT, another=False):
     return {**facts,'configured_serial':serial,'identity_saved':True,'read_only':False}
 
 
+def ask(adb=run_adb):
+    """Make the headset on the cable show its USB debugging question again: the cable connection starts over. Only devices that
+    did not allow this PC yet are touched, and nothing is changed in them or on this PC."""
+    waiting=[key for key,value in devices(adb).items() if value=='unauthorized' and not is_network(key) and not is_emulator(key)]
+    if not waiting:return {'asked':False}
+    code,_=adb('reconnect','offline',timeout=15)
+    return {'asked':code==0}
+
+
 def main():
     parser=argparse.ArgumentParser(
         description=(
@@ -147,7 +156,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument('--execute',action='store_true',help='Run the requested probe or confirm action (omitting prints a dry-run summary).')
-    parser.add_argument('--action',choices=['probe','confirm'],default='probe',help='probe: read-only USB/Wi-Fi check; confirm: save verified USB serial to local/config.json.')
+    parser.add_argument('--action',choices=['probe','confirm','ask'],default='probe',help='probe: read-only USB/Wi-Fi check; confirm: save verified USB serial to local/config.json; ask: make the headset on the cable show its USB debugging question again.')
     parser.add_argument('--wifi',action='store_true',help='With probe: also test wireless ADB reachability.')
     parser.add_argument('--another',action='store_true',help='The headset on the cable takes the place of the one this Manager knows (the earlier files are kept as .bak).')
     parser.add_argument('--serial',help='Headset serial number to confirm (required for --action confirm).')
@@ -156,7 +165,7 @@ def main():
     if not args.execute:
         print(json.dumps({'inert':True,'probe':'read only','confirm':'explicit local identity save','pairing':'existing S4'}));return 0
     try:
-        result=confirm(args.serial,another=args.another) if args.action=='confirm' else probe(wifi=args.wifi,another=args.another)
+        result=confirm(args.serial,another=args.another) if args.action=='confirm' else ask() if args.action=='ask' else probe(wifi=args.wifi,another=args.another)
         print(json.dumps({'success':True,'result':result}));return 0
     except Exception as error:
         print(json.dumps({'success':False,'error':str(error)}));return 1

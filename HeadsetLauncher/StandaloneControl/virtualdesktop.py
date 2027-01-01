@@ -115,6 +115,7 @@ class VirtualDesktopConnection(SteamLinkConnection):
     package = PACKAGE
     component = COMPONENT
     name = 'Virtual Desktop'
+    failed_help = ''
     report_file = 'virtualdesktop.json'
     repeats = ('retry',)   # the two-repeat rule was measured for Steam Link only
     reservation_note = 'Virtual Desktop connection: owner in 6DoF, own Virtual Desktop app and own SteamVR only; a Streamer started here is closed again at the end.'

@@ -221,6 +221,10 @@ namespace PFDMHeadset
             t["Fix lost tracking when a session starts"] = "If the headset shows Lost Tracking when a session starts, the session turns tracking off and on again, which clears it. On by default.";
             t["Fix tracking"] = "Turns headset tracking off and on again to clear a stuck Lost Tracking message. Leaves the headset alone if position tracking is off.";
             t["Wake headset"] = "Turns the headset screens back on.";
+            t["Check Steam Link"] = "Looks at what Steam Link needs on this PC and in the headset, and fixes what is missing. Press it when Steam Link shows error 450.";
+            t["Check again"] = "Looks again at what Steam Link needs. Nothing is changed.";
+            t["Fix it"] = "Makes what is missing: the Windows Firewall permission for Steam Link and its permissions in the headset. Windows asks you to confirm.";
+            t["Copy summary"] = "Copies these lines, to paste when you ask for help. Your addresses, serial number and names are not in it.";
             t["Close SteamVR"] = "Closes SteamVR and the game running in it on this PC, as SteamVR's own Quit does. SteamVR can stay open after Steam Link leaves the headset, so you can go back to your game: close it here when you are done.";
             t["answerHeadsetQuestion1"] = "Presses this button of the question the headset is showing, as if you pressed it in the headset, and closes the question.";
             t["answerHeadsetQuestion2"] = "Presses this button of the question the headset is showing, as if you pressed it in the headset, and closes the question.";

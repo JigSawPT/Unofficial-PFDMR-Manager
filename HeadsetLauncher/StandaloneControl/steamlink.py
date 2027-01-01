@@ -57,6 +57,19 @@ RENDERED_EVENT = '[SceneStream] Stream was rendered, transitioning to STREAM_SCE
 VRLINK = PACKAGE + '/com.valvesoftware.steamlink.VRLink'
 
 
+ENDED_READINGS = 4
+GAVE_UP_EVENT = '[SceneStream] Timeout exceeded, transitioning to STREAM_SCENE_STATE_STREAM_SPINNER'
+
+
+def ended_without_video(log):
+    """True when no picture can be expected any more from this Steam Link's VR session: since it was ready it gave up waiting for
+    the first one, or stopped, and showed none. In 209 starts on our headset the picture never came after it gave up (17 times)."""
+    since = (log or '').rpartition('Session transition to XR_SESSION_STATE_READY')
+    if not since[1] or RENDERED_EVENT in (log or ''):
+        return False
+    return GAVE_UP_EVENT in since[2] or 'Session transition to XR_SESSION_STATE_STOPPING' in since[2]
+
+
 def shown_then_left(log, runtime='', pid=None):
     """True when this Steam Link process showed its scene for this Connect and since then has only gone to the
     background: no XR session in front again without a new scene, and no end of its XR session.
@@ -214,6 +227,8 @@ class SteamLinkConnection:
     reservation_note = 'Steam Link connection: owner in 6DoF, own Steam Link app and own SteamVR only.'
     # Shown only after SteamVR's own log confirmed the headset for this connection's SteamVR.
     connected_detail = 'Steam Link is connected. SteamVR is running with the headset.'
+    # Where to look after every try failed; Virtual Desktop has nothing of the kind.
+    failed_help = ' Press Check Steam Link in PC VR Direct: it shows what is missing and fixes it.'
     no_headset = 'SteamVR started on this PC but did not get the headset.'
     not_installed = ('Steam Link is not installed on the headset. In the main window, under Apps on the headset, press '
                      'Update Steam Link: it installs the one that comes with SteamVR. Then press Connect again. '
@@ -502,6 +517,7 @@ class SteamLinkConnection:
         moves = re.findall(r'Update focus \[(\d+) -> (\d+)\]', runtime or '')
         record['runtime_focus'] = bool(moves and moves[-1][1] == pid)
         record['video_established'] = bool(pid.isdecimal() and shown_then_left(log, runtime, pid))
+        record['ended_without_video'] = ended_without_video(log)
         showing_now = record['video_rendered'] and (record['openxr_state'] == 'FOCUSED' or record['runtime_focus'])
         return showing_now or record['video_established']
 
@@ -526,6 +542,7 @@ class SteamLinkConnection:
     def _retry_available(self):
         return bool(self._attempt and self._attempt[0] < self._attempt[1])
 
+    ended_message = 'Steam Link gave up before the first picture came.'
     video_timeout_message = 'Steam Link timed out without a video connection. SteamVR did not detect the headset.'
 
     def _connect_once(self, label):
@@ -590,6 +607,7 @@ class SteamLinkConnection:
         server = []
         seen_server = None
         server_gone = 0
+        ended = 0
         for _ in range(20):
             self._startup_sleep(2)
             self._client_stream(since, attempt)
@@ -615,6 +633,15 @@ class SteamLinkConnection:
                 if answer['state'] == 'failed':
                     attempt.update(steamvr_headset=answer, retry_video_timeout=True, result=self.video_timeout_message)
                     return False
+            # Steam Link waits about four seconds for the first picture. On the first Connect after this PC starts, SteamVR and
+            # the video encoder can take longer; with error 450 it never comes. Waiting on was 80 seconds of nothing.
+            # Four readings in a row, so a session on its way back is left alone.
+            ended = ended + 1 if attempt['ended_without_video'] and not presented and not attempt['video_established'] else 0
+            if ended >= ENDED_READINGS and self._retry_available():
+                if server:
+                    attempt['steamvr_headset'] = self.headset.check(server[0])
+                attempt['result'] = self.ended_message
+                return False
             if (server and presented is None and display is not None and not move_attempted
                     and not attempt['video_established'] and self._fix('steamlink_move_task')):
                 # The Android window manager sometimes moves VRLink from display 0
@@ -631,6 +658,8 @@ class SteamLinkConnection:
                 if not self.wait_for_headset(attempt, lambda: self._client_stream(since, attempt), seen_server=seen_server):
                     if attempt.get('retry_video_timeout'):
                         attempt['result'] = self.video_timeout_message
+                    elif attempt.get('ended_early'):
+                        attempt['result'] = self.ended_message
                     elif attempt.get('pc_vrserver_exited'):
                         attempt['result'] = ('SteamVR started on this PC and then closed before Steam Link connected. '
                                              + attempt['steamvr_headset']['reason'])
@@ -672,6 +701,7 @@ class SteamLinkConnection:
         confirmed = False
         last_server = seen_server
         server_gone = 0
+        ended = 0
         for _ in range(max(1, self.headset_wait_seconds // 2)):
             server = [item for item in self._own_vr() if item['Name'] == 'vrserver.exe']
             if server:
@@ -685,6 +715,11 @@ class SteamLinkConnection:
                         break
                 if answer['state'] == 'attached' and (stream_ready is None or stream_ready()):
                     confirmed = True
+                    break
+                # As in _watch_link: no picture can be expected any more, several readings in a row.
+                ended = ended + 1 if stream_ready and record.get('ended_without_video') and not record.get('video_established') else 0
+                if ended >= ENDED_READINGS and self._retry_available():
+                    record['ended_early'] = True
                     break
             elif last_server is not None:
                 server_gone += 1
@@ -938,7 +973,7 @@ class SteamLinkConnection:
         self._save()
         if not connected:
             self._notice(self.failed_notice)
-            raise RuntimeError(self.report['attempts'][-1]['result'] + self._firewall_block())
+            raise RuntimeError(self.report['attempts'][-1]['result'] + self._firewall_block() + self.failed_help)
         steamvr = self.controllers or self.starts_steamvr
         if steamvr:
             server = self._vr_server_for_controllers()

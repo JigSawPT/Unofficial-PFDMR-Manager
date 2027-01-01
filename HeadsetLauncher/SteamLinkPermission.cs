@@ -13,7 +13,7 @@ namespace PFDMHeadset
     {
         internal const string Title = "Steam Link on this PC";
         internal const string Body = "Steam Link can fail to show its picture in the headset, with \u201cHost not responding, error 450\u201d.\r\n\r\n" +
-            "The Manager can set Windows Firewall to let it through, only for your headset. Windows asks you to confirm.\r\n\r\n" +
+            "The Manager can set Windows Firewall so that this does not happen with your headset. Windows asks you to confirm.\r\n\r\n" +
             "You can change this later in Manager \u203a Manager functions and fixes.";
 
         internal SteamLinkPermissionDialog()

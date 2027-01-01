@@ -69,7 +69,8 @@ namespace PFDMHeadset {
                 progress=>Task.Run(()=>RunPairing(Path.Combine(appFolder,@"StandaloneControl\wifi_pairing.py"),progress)),
                 startTest,painted,stopTest,
                 // The pairing-by-code window that already exists, over the guide; true when it paired.
-                owner=>{using(var pairing=new WifiCodePairingDialog(appFolder))return pairing.ShowDialog(owner)==DialogResult.OK;})) {
+                owner=>{using(var pairing=new WifiCodePairingDialog(appFolder))return pairing.ShowDialog(owner)==DialogResult.OK;},
+                owner=>SteamLinkCheckDialog.Open(owner,appFolder,usbPreferred))) {
                 firstUseDialog=guide;SyncPanelsOffGuard();Exception showFailure=null;
                 try {guide.ShowDialog(this);}catch(Exception error){showFailure=error;}
                 await FinishFirstUse(guide);

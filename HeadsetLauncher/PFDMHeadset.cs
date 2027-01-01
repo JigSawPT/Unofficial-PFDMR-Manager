@@ -104,6 +104,7 @@ namespace PFDMHeadset
                     using (PortableSetupDialog tools = new PortableSetupDialog(workspace)) rows.AddRange(HoverHelp.Inventory(tools, "App tools setup"));
                     using (FirstUseDialog guide = new FirstUseDialog(appFolder, progress => Task.FromResult(new Dictionary<string,object>()), delegate {}, serial => false, () => Task.FromResult(false), owner => false)) rows.AddRange(HoverHelp.Inventory(guide, "Setup guide"));
                     using (AppPickerDialog picker = new AppPickerDialog(new HeadsetApp[0], new string[0])) rows.AddRange(HoverHelp.Inventory(picker, "Favourite apps"));
+                        using (SteamLinkCheckDialog steamLink = new SteamLinkCheckDialog(make => null)) rows.AddRange(HoverHelp.Inventory(steamLink, SteamLinkCheckDialog.Title));
                     using (UntestedFirmwareDialog firmware = new UntestedFirmwareDialog("D3_4.7.0.192")) rows.AddRange(HoverHelp.Inventory(firmware, "Firmware not tested"));
                     using (UntestedRuntimeDialog runtime = new UntestedRuntimeDialog("D3_4.7.0.192")) rows.AddRange(HoverHelp.Inventory(runtime, "VR system not tested"));
                     using (CloseImmersiveDialog close = new CloseImmersiveDialog("Wolvic", "HereSphere")) rows.AddRange(HoverHelp.Inventory(close, "One immersive app at a time"));
@@ -132,6 +133,7 @@ namespace PFDMHeadset
                 using (UltraEcoDialog back = new UltraEcoDialog(new ModeChanges { Rendering = "4K", HomeHz = 80, Immersion = 0 })) HoverHelp.Preview(back, Path.Combine(args[1], "default-back.png"), back.ClientSize);
                 using (PowerRestartDialog asked = new PowerRestartDialog("Power mode Ultra eco")) HoverHelp.Preview(asked, Path.Combine(args[1], "power-restart.png"), asked.ClientSize);
                 using (CompanionDialog companion = new CompanionDialog(appFolder)) { companion.LoadFixesNow(); HoverHelp.Preview(companion, Path.Combine(args[1], "companion.png"), companion.ClientSize); }
+                using (SteamLinkCheckDialog steamLink = new SteamLinkCheckDialog(make => null)) { steamLink.Fill(SteamLinkCheckDialog.Sample()); HoverHelp.Preview(steamLink, Path.Combine(args[1], "check-steam-link.png"), steamLink.ClientSize); }
                 using (HubAppDialog hub = new HubAppDialog(appFolder, null)) HoverHelp.Preview(hub, Path.Combine(args[1], "headset-app.png"), hub.ClientSize);
                 using (WifiCodePairingDialog pairCode = new WifiCodePairingDialog(appFolder)) HoverHelp.Preview(pairCode, Path.Combine(args[1], "wifi-code-pairing.png"), pairCode.ClientSize);
                 using (WifiCodeTutorialDialog pairTutorial = new WifiCodeTutorialDialog()) HoverHelp.Preview(pairTutorial, Path.Combine(args[1], "wifi-code-tutorial.png"), pairTutorial.ClientSize);
@@ -140,7 +142,7 @@ namespace PFDMHeadset
                 using (PcTracesDialog traces = new PcTracesDialog(appFolder, delegate { return PcTracesDialog.Sample(); })) { traces.LoadNow(); HoverHelp.Preview(traces, Path.Combine(args[1], "remove-pc-traces.png"), traces.ClientSize); }
                 int guidePage = 0;
                 foreach (string screen in new string[] { "welcome", "developer", "usb", "authorization", "serial", "wifi", "disconnect", "wifi_check", "image", "finish" })
-                    using (FirstUseDialog guide = new FirstUseDialog(appFolder, progress => Task.FromResult(new Dictionary<string,object>()), delegate {}, serial => false, () => Task.FromResult(false)))
+                    using (FirstUseDialog guide = new FirstUseDialog(appFolder, progress => Task.FromResult(new Dictionary<string,object>()), delegate {}, serial => false, () => Task.FromResult(false), owner => false, owner => {}))
                     { guide.PreviewScreen(screen); HoverHelp.Preview(guide, Path.Combine(args[1], "guide-" + (++guidePage).ToString("00") + "-" + screen + ".png"), guide.ClientSize); }
                 using (AudioOptionsDialog audio = new AudioOptionsDialog("raw-50",true)) HoverHelp.Preview(audio,Path.Combine(args[1],"sound.png"),audio.ClientSize);
                 using (RecoveryPanel recovery = new RecoveryPanel(appFolder, delegate { return null; }, delegate { return null; })) HoverHelp.Preview(recovery, Path.Combine(args[1], "recovery.png"), recovery.ClientSize);

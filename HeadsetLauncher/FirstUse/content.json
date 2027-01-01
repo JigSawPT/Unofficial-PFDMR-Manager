@@ -139,6 +139,24 @@
     "authorization_waiting": {
       "en": "Waiting for you to accept USB debugging in the headset."
     },
+    "authorization_missing": {
+      "en": "No question in the headset? Put it on: the question only shows inside it. Then press Ask again. Still nothing? Turn USB Debugging off and on again in the headset."
+    },
+    "ask_again": {
+      "en": "Ask again"
+    },
+    "ask_again_help": {
+      "en": "Makes the headset show the USB debugging question again. Put the headset on to see it."
+    },
+    "asking_again": {
+      "en": "Asking again. Put the headset on and look for the question."
+    },
+    "steam_link": {
+      "en": "Check Steam Link"
+    },
+    "steam_link_help": {
+      "en": "Looks at what Steam Link needs on this PC and in the headset, and fixes what is missing."
+    },
     "runtime_ready": {
       "en": "Runtime setup is ready. Open HeadsetLauncher/PFDMHeadset.exe for the first-use guide. Headset connection and authorisation have not been checked yet."
     },
@@ -254,6 +272,7 @@
         "lines": [
           "Wi-Fi and the headset picture were confirmed.",
           "The test has ended.",
+          "Do you play PC VR with Steam Link? Press Check Steam Link: it says what is missing and fixes it.",
           "You can reopen this guide with Setup guide in the main window."
         ]
       }

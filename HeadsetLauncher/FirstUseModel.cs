@@ -121,6 +121,8 @@ namespace PFDMHeadset {
                 .Replace("{firmware}",Text(Facts,"firmware")).Replace("{endpoint}",Text(Facts,"wifi_endpoint"))
                 .Replace("{model}",Text(Facts,"model").Length>0?Text(Facts,"model"):"—");
         }
+        // The cable works and the headset has shown its question for a while, and nobody answered: say where it is and how to get it again.
+        internal bool AskedInVain(bool delayed) { return Screen=="authorization"&&delayed&&!CanContinue&&Text(Facts,"usb")=="unauthorized"; }
         internal string Status(string language,bool delayed) {
             if(Detail!=null)return Detail;
             if(Screen=="welcome"||Screen=="issue")return "";
@@ -133,6 +135,7 @@ namespace PFDMHeadset {
             // These two pages come after the cable has done its work: what can be missing here is Wi-Fi, or unplugging the cable.
             if(Screen=="disconnect"||Screen=="wifi_check")return Common(WifiVerified?"disconnect_waiting":"wifi_not_detected",language);
             // The headset is on the cable and its question is open inside it: the cable is fine.
+            if(AskedInVain(delayed))return Common("authorization_missing",language);
             if(Screen=="authorization"&&(!delayed||Text(Facts,"usb")=="unauthorized"))return Common("authorization_waiting",language);
             return Common(delayed?"not_detected":"waiting",language);
         }

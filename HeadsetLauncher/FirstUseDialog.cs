@@ -14,6 +14,7 @@ namespace PFDMHeadset {
         readonly FirstUseModel model;
         readonly Func<Action<string>,Task<Dictionary<string,object>>> pair;
         readonly Func<IWin32Window,bool> pairByCode;
+        readonly Action<IWin32Window> checkSteamLink;
         readonly Action beginMirror;
         readonly Func<string,bool> mirrorPainted;
         readonly Func<Task<bool>> closeMirror;
@@ -49,8 +50,11 @@ namespace PFDMHeadset {
                 Action startTest,Func<string,bool> painted,Func<Task<bool>> stopTest) : this(folder,pairing,startTest,painted,stopTest,null) {}
         // pairingByCode: opens the Wi-Fi pairing-by-code window over this guide and says whether it paired; null leaves the button out.
         internal FirstUseDialog(string folder,Func<Action<string>,Task<Dictionary<string,object>>> pairing,
-                Action startTest,Func<string,bool> painted,Func<Task<bool>> stopTest,Func<IWin32Window,bool> pairingByCode) {
-            appFolder=folder;model=new FirstUseModel(Path.Combine(folder,@"FirstUse\content.json"));
+                Action startTest,Func<string,bool> painted,Func<Task<bool>> stopTest,Func<IWin32Window,bool> pairingByCode) : this(folder,pairing,startTest,painted,stopTest,pairingByCode,null) {}
+        // steamLinkCheck: opens "Check Steam Link" over the last page; null leaves the button out.
+        internal FirstUseDialog(string folder,Func<Action<string>,Task<Dictionary<string,object>>> pairing,
+                Action startTest,Func<string,bool> painted,Func<Task<bool>> stopTest,Func<IWin32Window,bool> pairingByCode,Action<IWin32Window> steamLinkCheck) {
+            checkSteamLink=steamLinkCheck;appFolder=folder;model=new FirstUseModel(Path.Combine(folder,@"FirstUse\content.json"));
             pair=pairing;pairByCode=pairingByCode;beginMirror=startTest;mirrorPainted=painted;closeMirror=stopTest;
             mirrorStop=new FirstUseStopCheck(closeMirror);
             var layout=FirstUseModel.Map(model.Content["layout"]);
@@ -91,7 +95,7 @@ namespace PFDMHeadset {
             var view=model.View("en");title.Text=Convert.ToString(view["title"]);progress.Text=Convert.ToString(view["progress"]);
             body.Text=String.Join(Environment.NewLine,(string[])view["lines"]);
             state.Text=model.Status("en",DateTime.UtcNow-waitingSince>TimeSpan.FromSeconds(12));
-            state.ForeColor=model.Screen=="issue"||model.Screen=="developer"?Theme.Accent:model.CanContinue?Theme.Good:Theme.Muted;
+            state.ForeColor=model.Screen=="issue"||model.Screen=="developer"||model.AskedInVain(DateTime.UtcNow-waitingSince>TimeSpan.FromSeconds(12))?Theme.Accent:model.CanContinue?Theme.Good:Theme.Muted;
             note.Text=model.Common(model.Screen=="developer"||model.Screen=="finish"?"developer_gap":"permission_note","en");  // no "put the headset on" once setup is done
             back.Enabled=!busy&&stopDestination==null&&model.History.Count>0;check.Enabled=!busy&&stopDestination==null&&model.Screen!="welcome"&&model.Screen!="finish";
             next.Enabled=!busy&&stopDestination==null&&model.CanContinue;
@@ -106,6 +110,8 @@ namespace PFDMHeadset {
                 if(pairByCode!=null)AddAction(model.Common("pair_code","en"),async delegate {await PairByCode();},model.Common("pair_code_help","en"));
             }
             else if(model.Screen=="usb")AddAction(model.Common("driver","en"),delegate {InstallDriver();},model.Common("driver_help","en"));
+            else if(model.Screen=="authorization")AddAction(model.Common("ask_again","en"),async delegate {await AskAgain();},model.Common("ask_again_help","en"));
+            else if(model.Screen=="finish"&&checkSteamLink!=null)AddAction(model.Common("steam_link","en"),delegate {checkSteamLink(this);},model.Common("steam_link_help","en"));
             else if(model.CanUseAnother)AddAction(model.Common("another","en"),async delegate {model.UseAnother();waitingSince=DateTime.UtcNow;Render();await Check();},model.Common("another_help","en"));
             else if(model.Screen=="wifi")AddAction(model.Common("pair","en"),async delegate {await Pair();},model.Common("pair_help","en"));
             else if(model.Screen=="image"&&!model.MirrorStarted)AddAction(model.Common("mirror","en"),delegate {
@@ -126,6 +132,18 @@ namespace PFDMHeadset {
             if(allowClose||IsDisposed)return;
             if(!paired) {Render();return;}
             model.Choose("unsure");waitingSince=DateTime.UtcNow;Render();await Check();
+        }
+        // The question may have been dismissed, or gone with the screen. Asking the cable to start over makes the headset show it again.
+        async Task AskAgain() {
+            if(allowClose||IsDisposed||busy||model.Screen!="authorization")return;
+            busy=true;Render();state.Text=model.Common("asking_again","en");state.ForeColor=Theme.Accent;
+            await Settle();
+            if(allowClose||IsDisposed)return;
+            try {await TrackOperation(Task.Run(delegate {return RunHelper("ask",null,false);}),"ask");}
+            catch(Exception) {}      // the check below says how the cable is
+            busy=false;
+            if(allowClose||IsDisposed)return;
+            waitingSince=DateTime.UtcNow;await Check();
         }
         string driverNote;
         // The manufacturer's USB driver ships with the app. Windows itself asks for administrator permission.

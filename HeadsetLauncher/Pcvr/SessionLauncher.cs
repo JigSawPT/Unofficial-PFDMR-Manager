@@ -97,7 +97,7 @@ namespace Pfdm.PcvrCandidate {
   private readonly CheckBox linkPicture=new CheckBox();
   internal const string SharperPictureText="Sharper picture through Steam Link";
   // Which OpenXR runtime Windows gives OpenXR games (OpenVR games do not use it). Read only; the button starts the elevated helper.
-  private readonly Button closeSteamVr=new Button();private bool closingSteamVr;
+  private readonly Button checkSteamLink=new Button();private readonly Button closeSteamVr=new Button();private bool closingSteamVr;
   private readonly Label openXrLine=new Label();private readonly Button openXrSteamVr=new Button(),openXrDesktop=new Button();private OpenXrState openXrState;private bool openXrBusy;private string openXrNote,openXrNoteValue;
   private Process link;private string linkName,linkRun,linkLog,linkFile,linkWaitKey;private long linkWaitStart;private volatile string linkStop;private bool linkStopping,pendingLinkStop,linkStoppingNotified,keepWarningStatus;private List<ProcessPin> pendingCloseGames;private readonly object linkLogLock=new object();
   protected override bool ShowWithoutActivation { get { return testInput; } }
@@ -244,8 +244,13 @@ namespace Pfdm.PcvrCandidate {
    closeSteamVr.Name="pcCloseSteamVR";closeSteamVr.Text="Close SteamVR";closeSteamVr.Size=new Size(150,36);closeSteamVr.Enabled=false;closeSteamVr.Anchor=AnchorStyles.Top|AnchorStyles.Right;
    closeSteamVr.AccessibleDescription=PFDMHeadset.HoverHelp.Text["Close SteamVR"];closeSteamVr.Click+=async delegate{await CloseSteamVrPressed();};
    PFDMHeadset.Theme.Button(closeSteamVr,PFDMHeadset.Theme.Kind.Secondary);
+   // On the title's line, free at every width: what to press when Steam Link shows error 450.
+   checkSteamLink.Name="pcCheckSteamLink";checkSteamLink.Text="Check Steam Link";checkSteamLink.Size=new Size(170,30);checkSteamLink.Anchor=AnchorStyles.Top|AnchorStyles.Right;
+   checkSteamLink.Click+=delegate{if(link!=null||closing)return;PFDMHeadset.SteamLinkCheckDialog.Open(this,Path.Combine(workspace,"HeadsetLauncher"),false);};
+   PFDMHeadset.Theme.Button(checkSteamLink,PFDMHeadset.Theme.Kind.Secondary);
    inner.Layout+=delegate{
     int width=inner.ClientSize.Width;
+    checkSteamLink.Location=new Point(Math.Max(0,width-checkSteamLink.Width),0);
     if(compact){
      int gap=(int)Math.Round(8*PFDMHeadset.Theme.Scale(inner));
      closeSteamVr.Location=new Point(width-closeSteamVr.Width,openXrSteamVr.Top);
@@ -260,7 +265,7 @@ namespace Pfdm.PcvrCandidate {
     linkStatus.Width=openXrLine.Width=width;
     openXrDesktop.Width=Math.Max(0,Math.Min((int)Math.Round(330*PFDMHeadset.Theme.Scale(inner)),width-openXrDesktop.Left));
    };
-   inner.Controls.AddRange(new Control[]{linkHeading,linkSteam,linkDesktop,linkButton,linkControllers,linkPicture,linkStatus,openXrLine,openXrSteamVr,openXrDesktop,closeSteamVr});host.Controls.Add(box);Controls.Add(host);host.SendToBack();monitorHost.BringToFront();linkHost=host;UpdateLinkControls();RefreshOpenXr();
+   inner.Controls.AddRange(new Control[]{linkHeading,linkSteam,linkDesktop,linkButton,linkControllers,linkPicture,linkStatus,openXrLine,openXrSteamVr,openXrDesktop,closeSteamVr,checkSteamLink});host.Controls.Add(box);Controls.Add(host);host.SendToBack();monitorHost.BringToFront();linkHost=host;UpdateLinkControls();RefreshOpenXr();
   }
   // The connection card ends under the last line it shows, so no empty band stays when the
   // OpenXR line is hidden; the window grows or shrinks by the same amount, unless it is maximized.
@@ -450,7 +455,7 @@ namespace Pfdm.PcvrCandidate {
   internal bool HasGameMirrorOperation { get { return run!=null||preparation!=null; } }
   internal event Action LinkStopping;
   private bool LinkRunning { get { Process current=link;if(current==null)return false;try{return !current.HasExited;}catch(InvalidOperationException){return false;} } }
-  private void UpdateLinkControls(){linkSteam.Enabled=linkDesktop.Enabled=link==null&&!closing;linkControllers.Enabled=link==null&&!closing;linkPicture.Enabled=link==null&&!closing&&linkSteam.Checked;linkButton.Text=link==null?"Connect":"Disconnect";linkButton.Enabled=link==null?!closing&&CanStart():!linkStopping;
+  private void UpdateLinkControls(){checkSteamLink.Enabled=link==null&&!closing;linkSteam.Enabled=linkDesktop.Enabled=link==null&&!closing;linkControllers.Enabled=link==null&&!closing;linkPicture.Enabled=link==null&&!closing&&linkSteam.Checked;linkButton.Text=link==null?"Connect":"Disconnect";linkButton.Enabled=link==null?!closing&&CanStart():!linkStopping;
    // Only Connect has the main-button colour.
    PFDMHeadset.Theme.Button(linkButton,link==null?PFDMHeadset.Theme.Kind.Primary:PFDMHeadset.Theme.Kind.Secondary);}
   private void LinkLog(string path,string line,bool error){if(line==null||String.IsNullOrEmpty(path))return;try{lock(linkLogLock)File.AppendAllText(path,DateTime.Now.ToString("HH:mm:ss",CultureInfo.InvariantCulture)+" "+(error?"[error] ":"")+line+Environment.NewLine,Encoding.UTF8);}catch(IOException){}catch(UnauthorizedAccessException){}}
